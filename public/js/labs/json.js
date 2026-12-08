@@ -32,7 +32,7 @@ function parse() {
   } catch (e) {
     const at = where(text, e.message);
     const extra = hint(text);
-    const err = Error((at ? `Line ${at.line}, column ${at.col}: ` : '') + e.message.replace(/ in JSON at position \d+.*$/s, '').replace(/, ".*" is not valid JSON$/s, '') + (extra ? ` · ${extra}` : ''));
+    const err = Error((at ? `Line ${at.line}, column ${at.col}: ` : '') + e.message.replace(/ in JSON at position \d+.*$/s, '').replace(/, .*is not valid JSON$/s, '') + (extra ? ` · ${extra}` : ''));
     err.at = at;
     throw err;
   }
