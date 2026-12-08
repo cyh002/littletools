@@ -255,3 +255,28 @@ table.ref td { max-width: none; color: #b9b2a2; }
   .flow { flex-direction: column; gap: 1rem; }
 }
 @media (max-width: 760px) { .top .docs-link { margin-left: auto; } }
+
+/* JSON output tree */
+.json-tree {
+  min-height: min(29rem, 65vh);
+  max-height: 65vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  background: var(--field);
+  border: 1px solid var(--line-hi);
+  border-radius: 6px;
+  padding: .6rem .7rem;
+  font: 13px/1.55 var(--mono);
+}
+.json-tree summary { cursor: pointer; }
+.json-tree summary::marker { color: var(--muted); }
+.json-tree summary:hover::marker { color: var(--gold-hi); }
+.json-tree details[open] > summary > .json-count { display: none; }
+.json-children { margin-inline-start: .35rem; padding-inline-start: .75rem; border-inline-start: 1px solid var(--line-hi); }
+.json-key { color: var(--gold-text); }
+.json-string { color: #a8cd9f; }
+.json-number { color: #98c7f1; }
+.json-boolean { color: #f0a98d; }
+.json-null { color: #c8b5e6; }
+.json-count { color: #a49b89; }
