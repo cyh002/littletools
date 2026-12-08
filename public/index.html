@@ -1,10 +1,295 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LittleTools — developer workbench</title><meta name="description" content="Four small developer utilities for everyday work."><link rel="stylesheet" href="/style.css"><script type="module" src="/js/app.js"></script></head><body>
-<header><a class="brand" href="/">little<span>tools</span><small> / workbench</small></a><span class="meta">v0.1 · synthetic data only</span></header>
-<main><div class="hero"><p class="eyebrow">PERSONAL INFRASTRUCTURE / 01</p><h1>Small tools.<br>Less friction.</h1><p>Four independent labs for exploring data and debugging integrations.</p></div>
-<nav aria-label="Developer tools" class="tabs"><a href="#regex" data-tab="regex">01 Regex</a><a href="#sql" data-tab="sql">02 SQL</a><a href="#mock" data-tab="mock">03 Mock API</a><a href="#webhook" data-tab="webhook">04 Webhooks</a></nav>
-<section id="regex" class="lab"><div class="section-head"><div><p class="eyebrow">01 / LOCAL</p><h2>Regex lab</h2><p>Build expressions, inspect matches and capture groups. JavaScript regex syntax.</p></div><span class="tag">Browser only</span></div><div class="columns"><div class="panel"><label for="preset">Pattern starter</label><select id="preset"><option value="">Custom pattern</option><option value="email">Email (basic)</option><option value="url">HTTP URL</option><option value="date">ISO date</option><option value="uuid">UUID</option><option value="digits">Digits</option><option value="whitespace">Whitespace</option></select><label for="pattern">Expression</label><input id="pattern" value="(\w+)@(\w+\.\w+)" spellcheck="false"><fieldset><legend>Flags</legend><div class="flags"><label><input type="checkbox" value="g" checked> g</label><label><input type="checkbox" value="i"> i</label><label><input type="checkbox" value="m"> m</label><label><input type="checkbox" value="s"> s</label><label><input type="checkbox" value="u"> u</label></div></fieldset><label for="sample">Test text</label><textarea id="sample" rows="7" spellcheck="false">Write to hello@example.com or test@little.tools.</textarea><div class="actions"><button id="regex-run">Test pattern</button><button class="secondary" id="regex-copy">Copy regex</button></div><p class="status" id="regex-status" role="status"></p></div><div class="panel"><h3>Matches</h3><pre id="regex-highlight" class="preview"></pre><h3>Capture groups</h3><div id="regex-results" class="results"></div></div></div></section>
-<section id="sql" class="lab" hidden><div class="section-head"><div><p class="eyebrow">02 / LOCAL</p><h2>SQL lab</h2><p>SQLite in a dedicated browser worker. No data leaves the browser.</p></div><span class="tag">Browser only</span></div><div class="columns"><div class="panel"><label for="query">SQL editor</label><textarea id="query" rows="10" spellcheck="false">SELECT country, COUNT(*) AS customers, SUM(spend) AS total_spend
-FROM customers GROUP BY country ORDER BY total_spend DESC;</textarea><div class="actions"><button id="sql-run">Run SQL</button><button id="sql-reset" class="secondary">Reset sample DB</button></div><label for="csv-file">Import CSV (up to 1 MB)</label><input type="file" id="csv-file" accept=".csv,text/csv"><label for="table-name">Table name</label><input id="table-name" value="imported_data"><button id="sql-import" class="secondary">Import as text columns</button><p class="status" id="sql-status" role="status">SQL engine loads on first use.</p></div><div class="panel"><div class="panel-head"><h3>Results</h3><button id="sql-export" class="secondary" disabled>Export CSV</button></div><div id="sql-results" class="table-wrap"></div><h3>Schema</h3><pre id="sql-schema" class="preview"></pre></div></div></section>
-<section id="mock" class="lab" hidden><div class="section-head"><div><p class="eyebrow">03 / REMOTE</p><h2>Mock API lab</h2><p>Publish disposable JSON endpoints for integration tests. Management is authenticated.</p></div><span class="tag">Isolated Worker + D1</span></div><div class="columns"><div class="panel"><div class="connection" data-connection="mock"></div><label for="mock-slug">Endpoint name</label><input id="mock-slug" value="customers" maxlength="48"><label for="mock-method">Method</label><select id="mock-method"><option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option></select><label for="mock-code">HTTP status</label><select id="mock-code"><option>200</option><option>201</option><option>400</option><option>401</option><option>403</option><option>404</option><option>409</option><option>429</option><option>500</option><option>503</option></select><label for="mock-json">Public JSON response (synthetic only)</label><textarea id="mock-json" rows="8">{"customers":[{"id":1,"name":"Sample","status":"active"}]}</textarea><div class="actions"><button id="mock-save">Publish endpoint</button><button id="mock-list" class="secondary">Refresh</button></div><p id="mock-status" class="status" role="status"></p></div><div class="panel"><h3>Published endpoints</h3><div id="mock-results" class="results"><p class="muted">Connect your deployed Worker to begin.</p></div><h3>Test response</h3><pre id="mock-preview" class="preview"></pre></div></div></section>
-<section id="webhook" class="lab" hidden><div class="section-head"><div><p class="eyebrow">04 / REMOTE</p><h2>Webhook inspector</h2><p>Inspect test requests without collecting credentials or customer data.</p></div><span class="tag">Isolated Worker + D1</span></div><div class="columns"><div class="panel"><div class="connection" data-connection="webhook"></div><p class="notice">Metadata-only by default. Optional JSON capture is best-effort redacted, not a security guarantee. Never send production traffic or secrets.</p><label class="check"><input id="hook-capture" type="checkbox"> Capture synthetic JSON bodies</label><div class="actions"><button id="hook-create">Create test endpoint</button><button id="hook-list" class="secondary">Refresh endpoints</button></div><p id="hook-status" class="status" role="status"></p><div id="hook-endpoints" class="results"></div></div><div class="panel"><h3>Received requests</h3><p class="muted" id="hook-selected">Choose an endpoint. Requests expire after 24 hours.</p><div class="actions"><button id="hook-refresh" class="secondary" disabled>Refresh requests</button><button id="hook-clear" class="secondary" disabled>Clear requests</button></div><div id="hook-requests" class="results"></div></div></div></section>
-<footer><span>littletools / independent by design</span><span>Regex & SQL: local · API labs: private management</span></footer></main></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="dark">
+  <title>little tools</title>
+  <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs and webhooks.">
+  <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css?v=2">
+  <script type="module" src="/js/app.js?v=2"></script>
+</head>
+<body>
+<header class="top">
+  <a class="back" href="https://link.chriscyanya.com/">← link</a>
+  <a class="brand" href="/"><img src="/img/wrench.svg" alt="" width="20" height="20">little<span>tools</span></a>
+  <span class="meta">synthetic data only</span>
+</header>
+
+<main>
+  <div class="hero">
+    <p class="eyebrow">// workbench</p>
+    <h1>small tools, less friction.</h1>
+    <p>Things I reach for when debugging. The first four run entirely in your browser.</p>
+  </div>
+
+  <nav class="keys" aria-label="Tools">
+    <a href="#regex" data-tab="regex"><kbd>1</kbd>Regex</a>
+    <a href="#sql" data-tab="sql"><kbd>2</kbd>SQL</a>
+    <a href="#json" data-tab="json"><kbd>3</kbd>JSON</a>
+    <a href="#decode" data-tab="decode"><kbd>4</kbd>Decode</a>
+    <a href="#mock" data-tab="mock" class="remote"><kbd>5</kbd>Mock API</a>
+    <a href="#webhook" data-tab="webhook" class="remote"><kbd>6</kbd>Webhooks</a>
+  </nav>
+
+  <!-- 01 Regex -->
+  <section id="regex" class="lab">
+    <div class="section-head">
+      <div><h2>Regex</h2><p>JavaScript syntax. Matches update as you type; share links keep everything in the URL.</p></div>
+      <span class="tag local">in browser</span>
+    </div>
+    <div class="columns">
+      <div class="panel">
+        <label for="preset">Start from</label>
+        <select id="preset">
+          <option value="">Custom pattern</option>
+          <option value="email">Email (basic)</option>
+          <option value="url">HTTP URL</option>
+          <option value="date">ISO date</option>
+          <option value="time">Time (HH:MM[:SS])</option>
+          <option value="uuid">UUID</option>
+          <option value="ipv4">IPv4 address</option>
+          <option value="sgphone">SG phone number</option>
+          <option value="postal">6-digit postal code</option>
+          <option value="hex">Hex colour</option>
+          <option value="logline">Log line (named groups)</option>
+          <option value="digits">Digits</option>
+          <option value="whitespace">Whitespace</option>
+        </select>
+        <label for="pattern">Expression</label>
+        <div class="regex-input"><span>/</span><input id="pattern" value="(\w+)@(\w+\.\w+)" spellcheck="false" autocomplete="off"><span>/</span></div>
+        <fieldset>
+          <legend>Flags</legend>
+          <div class="flags">
+            <label title="global: find every match"><input type="checkbox" value="g" checked> g</label>
+            <label title="ignore case"><input type="checkbox" value="i"> i</label>
+            <label title="multiline: ^ and $ match each line"><input type="checkbox" value="m"> m</label>
+            <label title="dotAll: . also matches newlines"><input type="checkbox" value="s"> s</label>
+            <label title="unicode"><input type="checkbox" value="u"> u</label>
+          </div>
+        </fieldset>
+        <details class="cheatsheet">
+          <summary>Cheatsheet <span class="muted">click to insert</span></summary>
+          <div id="regex-cheatsheet" class="tokens"></div>
+        </details>
+        <label for="sample">Test text</label>
+        <textarea id="sample" rows="7" spellcheck="false">Write to hello@example.com or test@little.tools.</textarea>
+        <label class="check"><input id="regex-replace-on" type="checkbox"> Replace</label>
+        <div id="regex-replace-box">
+          <label for="replacement">Replace with <span class="muted">($1, $&lt;name&gt;, $&amp;)</span></label>
+          <input id="replacement" value="[$1 at $2]" spellcheck="false" autocomplete="off">
+        </div>
+        <div class="actions">
+          <button id="regex-copy" class="secondary" type="button">Copy /regex/</button>
+          <button id="regex-share" class="secondary" type="button">Copy share link</button>
+        </div>
+        <p class="status" id="regex-status" role="status"></p>
+      </div>
+      <div class="panel">
+        <h3>Matches</h3>
+        <pre id="regex-highlight" class="preview"></pre>
+        <div id="regex-replaced-box">
+          <div class="panel-head"><h3>After replace</h3><button id="regex-copy-out" class="secondary small" type="button">Copy</button></div>
+          <pre id="regex-replaced" class="preview"></pre>
+        </div>
+        <h3>Groups</h3>
+        <div id="regex-results" class="results"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 SQL -->
+  <section id="sql" class="lab" hidden>
+    <div class="section-head">
+      <div><h2>SQL</h2><p>SQLite in a browser worker, with a small sample shop. Drop a CSV anywhere here to query it.</p></div>
+      <span class="tag local">in browser</span>
+    </div>
+    <div class="columns">
+      <div class="panel">
+        <div class="panel-head">
+          <label for="query">Query <span class="muted">Ctrl+Enter runs · selects run alone</span></label>
+          <select id="sql-example" class="compact" aria-label="Example queries">
+            <option value="">Examples…</option>
+            <option value="group">GROUP BY</option>
+            <option value="join">JOIN</option>
+            <option value="left">LEFT JOIN · missing</option>
+            <option value="window">Window function</option>
+            <option value="cte">CTE · running total</option>
+          </select>
+        </div>
+        <textarea id="query" rows="10" spellcheck="false">SELECT country, COUNT(*) AS customers, SUM(spend) AS total_spend
+FROM customers
+GROUP BY country
+ORDER BY total_spend DESC;</textarea>
+        <div class="actions">
+          <button id="sql-run" type="button">Run</button>
+          <button id="sql-reset" class="secondary" type="button">Reset sample DB</button>
+        </div>
+        <p class="status" id="sql-status" role="status">The SQL engine loads when you open this tab.</p>
+        <h3>Import a CSV <span class="muted">up to 1 MB</span></h3>
+        <input type="file" id="csv-file" accept=".csv,text/csv" aria-label="CSV file">
+        <div class="row">
+          <div><label for="table-name">Table name</label><input id="table-name" value="imported_data"></div>
+          <label class="check"><input id="csv-typed" type="checkbox" checked> Detect number columns</label>
+        </div>
+        <button id="sql-import" class="secondary" type="button">Import</button>
+        <h3 class="spaced">Tables</h3>
+        <div id="sql-schema" class="schema"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Results</h3>
+          <div class="actions tight">
+            <button id="sql-markdown" class="secondary small" type="button" disabled>Copy as Markdown</button>
+            <button id="sql-export" class="secondary small" type="button" disabled>Export CSV</button>
+          </div>
+        </div>
+        <div id="sql-results"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 JSON -->
+  <section id="json" class="lab" hidden>
+    <div class="section-head">
+      <div><h2>JSON</h2><p>Format, minify, sort keys, and find exactly where it's broken. Pull values out by path.</p></div>
+      <span class="tag local">in browser</span>
+    </div>
+    <div class="columns">
+      <div class="panel">
+        <label for="json-in">Input <span class="muted">formats on paste · Ctrl+Enter</span></label>
+        <textarea id="json-in" rows="14" spellcheck="false"></textarea>
+        <div class="actions">
+          <button id="json-format" type="button">Format</button>
+          <button id="json-minify" class="secondary" type="button">Minify</button>
+          <button id="json-sort" class="secondary" type="button">Sort keys</button>
+          <button id="json-escape" class="secondary" type="button">As string</button>
+          <select id="json-indent" class="compact" aria-label="Indent">
+            <option value="2">2 spaces</option>
+            <option value="4">4 spaces</option>
+            <option value="tab">Tabs</option>
+          </select>
+        </div>
+        <p class="status" id="json-status" role="status"></p>
+        <label for="json-path">Path <span class="muted">e.g. order.items[0].sku or order.items[*].price</span></label>
+        <input id="json-path" value="order.items[*].sku" spellcheck="false" autocomplete="off">
+        <pre id="json-path-out" class="preview"></pre>
+        <p class="status" id="json-path-status" role="status"></p>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Output</h3>
+          <div class="actions tight">
+            <button id="json-swap" class="secondary small" type="button" title="Use the output as the new input">↰ Use as input</button>
+            <button id="json-copy" class="secondary small" type="button">Copy</button>
+            <button id="json-download" class="secondary small" type="button">Download</button>
+          </div>
+        </div>
+        <textarea id="json-out" rows="22" spellcheck="false" readonly aria-label="Output"></textarea>
+        <p class="muted mono" id="json-stats"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 Decode -->
+  <section id="decode" class="lab" hidden>
+    <div class="section-head">
+      <div><h2>Decode</h2><p>Paste a JWT, Base64, a URL, percent-encoding or a Unix timestamp. It works out which.</p></div>
+      <span class="tag local">in browser</span>
+    </div>
+    <div class="columns">
+      <div class="panel">
+        <div class="panel-head"><label for="decode-in">Input <span id="decode-kind" class="pill"></span></label><button id="decode-clear" class="secondary small" type="button">Clear</button></div>
+        <textarea id="decode-in" rows="8" spellcheck="false" autocomplete="off"></textarea>
+        <p class="status" id="decode-status" role="status"></p>
+        <p class="notice">Nothing leaves this tab, but treat live tokens like passwords anyway: prefer expired or test ones.</p>
+        <h3 class="spaced">Encode the input instead</h3>
+        <div class="actions">
+          <button class="secondary" type="button" data-encode="b64">Base64</button>
+          <button class="secondary" type="button" data-encode="b64url">Base64URL</button>
+          <button class="secondary" type="button" data-encode="url">URL-encode</button>
+          <button class="secondary" type="button" data-encode="hex">Hex</button>
+          <button class="secondary" type="button" data-encode="now">Now → timestamp</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Decoded</h3>
+        <div id="decode-out" class="results"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 Mock API -->
+  <section id="mock" class="lab" hidden>
+    <div class="section-head">
+      <div><h2>Mock API</h2><p>Publish throwaway JSON endpoints to test integrations against. Needs your own Worker.</p></div>
+      <span class="tag remote">Worker + D1</span>
+    </div>
+    <div class="columns">
+      <div class="panel">
+        <div class="connection" data-connection="mock"></div>
+        <div class="row three">
+          <div><label for="mock-slug">Endpoint name</label><input id="mock-slug" value="customers" maxlength="48" spellcheck="false" autocomplete="off"></div>
+          <div><label for="mock-method">Method</label>
+            <select id="mock-method"><option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option></select></div>
+          <div><label for="mock-code">Status</label>
+            <select id="mock-code"><option>200</option><option>201</option><option>400</option><option>401</option><option>403</option><option>404</option><option>409</option><option>429</option><option>500</option><option>503</option></select></div>
+        </div>
+        <div class="panel-head"><label for="mock-json">JSON response <span class="muted">synthetic only</span></label><button id="mock-format" class="secondary small" type="button">Format</button></div>
+        <textarea id="mock-json" rows="8" spellcheck="false">{"customers":[{"id":1,"name":"Sample","status":"active"}]}</textarea>
+        <p class="status" id="mock-json-status" role="status"></p>
+        <div class="actions">
+          <button id="mock-save" type="button">Publish</button>
+          <button id="mock-list" class="secondary" type="button">Connect / refresh</button>
+        </div>
+        <p id="mock-status" class="status" role="status"></p>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Endpoints</h3><span id="mock-count" class="muted mono"></span></div>
+        <div id="mock-results" class="results"><p class="muted">Enter your Worker URL and token, then Connect. Setup is in the README.</p></div>
+        <h3 class="spaced">Last test</h3>
+        <pre id="mock-preview" class="preview"></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 Webhooks -->
+  <section id="webhook" class="lab" hidden>
+    <div class="section-head">
+      <div><h2>Webhooks</h2><p>Get a URL, point an integration at it, see what arrives. Needs your own Worker.</p></div>
+      <span class="tag remote">Worker + D1</span>
+    </div>
+    <div class="columns">
+      <div class="panel">
+        <div class="connection" data-connection="webhook"></div>
+        <p class="notice">Metadata only by default. JSON capture redacts keys like token or password, but it's best effort: never send production traffic or secrets.</p>
+        <label class="check"><input id="hook-capture" type="checkbox"> Capture synthetic JSON bodies</label>
+        <div class="actions">
+          <button id="hook-create" type="button">New endpoint</button>
+          <button id="hook-list" class="secondary" type="button">Connect / refresh</button>
+        </div>
+        <p id="hook-status" class="status" role="status"></p>
+        <div id="hook-endpoints" class="results"></div>
+      </div>
+      <div class="panel">
+        <h3>Received</h3>
+        <p class="muted" id="hook-selected">Choose an endpoint. Requests expire after 24 hours.</p>
+        <div class="actions">
+          <button id="hook-refresh" class="secondary" type="button" disabled>Refresh</button>
+          <label class="check"><input id="hook-live" type="checkbox" disabled> Live (every 5 s)</label>
+          <button id="hook-clear" class="secondary" type="button" disabled>Clear</button>
+        </div>
+        <div id="hook-requests" class="results"></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>littletools · no accounts, no tracking</span>
+    <span>press 1–6 to switch</span>
+  </footer>
+</main>
+</body>
+</html>
