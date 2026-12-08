@@ -15,11 +15,20 @@ export function validate(v){
   if(iv.length!==12||cipher.length<17)throw Error('Invalid paste');
   return {v:1,iv:v.iv,ciphertext:v.ciphertext};
 }
-export function reserve(old,ip,now,id){
+export function creationLimit(old,ip,now,direct=false){
   const hour=Math.floor(now/HOUR),day=Math.floor(now/DAY);
-  const state={hour,day,daily:old?.day===day?old.daily:0,ips:old?.hour===hour?{...old.ips}:{},active:(old?.active||[]).filter(x=>x.expires>now)};
-  if(state.active.length>=100||state.daily>=300||(state.ips[ip]||0)>=3)return null;
-  state.daily++;state.ips[ip]=(state.ips[ip]||0)+1;state.active.push({id,expires:now+TTL});
+  if((old?.active||[]).filter(x=>x.expires>now).length>=100)return 'Too many active transfers. Try again in five minutes.';
+  if(old?.day===day&&old.daily>=300)return 'Daily transfer limit reached. Try again tomorrow (UTC).';
+  const count=old?.hour===hour?(direct?old.directIps?.[ip]:old.ips?.[ip])||0:0;
+  if(count>=(direct?12:3))return direct?'Pairing creation limit: 12 per IP per hour. Try again at the next hour.':'Text creation limit: 3 per IP per hour. Try again at the next hour.';
+  return null;
+}
+export function reserve(old,ip,now,id,direct=false){
+  const hour=Math.floor(now/HOUR),day=Math.floor(now/DAY);
+  const state={hour,day,daily:old?.day===day?old.daily:0,ips:old?.hour===hour?{...old.ips}:{},directIps:old?.hour===hour?{...old.directIps}:{},active:(old?.active||[]).filter(x=>x.expires>now)};
+  if(creationLimit(old,ip,now,direct))return null;
+  const ips=direct?state.directIps:state.ips;
+  state.daily++;ips[ip]=(ips[ip]||0)+1;state.active.push({id,expires:now+TTL});
   return state;
 }
 export async function ipKey(secret,ip,now){
