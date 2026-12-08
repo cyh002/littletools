@@ -60,7 +60,7 @@ export default {async fetch(req,env){
     const r=await stub(env,'registry').fetch('https://internal/quick-receive',{method:'POST',body:JSON.stringify({ip,code:input.code})});
     if(!r.ok)return r;
     const record=await r.json();
-    try{return json({text:await openQuick(record,env.TURNSTILE_SECRET),expires:record.expires});}
+    try{const text=await openQuick(record,env.TURNSTILE_SECRET);return expired(record,Date.now())?fail(410,'Paste expired'):json({text,expires:record.expires});}
     catch{return fail(410,'Paste unavailable');}
   }
   const read=path.match(/^\/api\/paste\/([a-f0-9]{32})$/);
@@ -81,7 +81,8 @@ export class PasteStore {
     const u=new URL(req.url),s=this.ctx.storage;
     if(u.pathname==='/reserve'&&req.method==='POST'){
       const {id,ip,now}=await req.json();
-      const ok=await s.transaction(async tx=>{
+      const ok=await s.transaction(async ()=>{
+      const tx=s; // SQLite-backed storage: operations on ctx.storage participate in this transaction.
         const old=await tx.get('limits'),next=reserve(old,ip,now,id);
         if(!next)return false;
         await cleanRegistry(tx,old,now);await tx.put('limits',next);
@@ -92,7 +93,8 @@ export class PasteStore {
     }
     if(u.pathname==='/quick-create'&&req.method==='POST'){
       const {ip,record}=await req.json();
-      const result=await s.transaction(async tx=>{
+      const result=await s.transaction(async ()=>{
+      const tx=s; // SQLite-backed storage: operations on ctx.storage participate in this transaction.
         const now=Date.now(),old=await tx.get('limits');
         const next=reserve(old,ip,now,randomId());if(!next)return null;
         await cleanRegistry(tx,old,now);
@@ -109,7 +111,8 @@ export class PasteStore {
     if(u.pathname==='/quick-receive'&&req.method==='POST'){
       const {ip,code}=await req.json();
       if(!validCode(code))return fail(400,'Invalid code');
-      const result=await s.transaction(async tx=>{
+      const result=await s.transaction(async ()=>{
+      const tx=s; // SQLite-backed storage: operations on ctx.storage participate in this transaction.
         const now=Date.now(),next=attempt(await tx.get('attempts'),ip,now);
         if(!next)return {status:429};
         await tx.put('attempts',next);await armRegistry(tx,await tx.get('limits'),now,next);
@@ -123,14 +126,16 @@ export class PasteStore {
     if(u.pathname==='/create'&&req.method==='POST'){
       const record=await req.json();
       if(expired(record,Date.now()))return fail(410,'Expired');
-      const ok=await s.transaction(async tx=>{
+      const ok=await s.transaction(async ()=>{
+      const tx=s; // SQLite-backed storage: operations on ctx.storage participate in this transaction.
         if(await tx.get('paste'))return false;
         await tx.put('paste',record);await tx.setAlarm(record.expires);return true;
       });
       return json({ok},ok?201:409);
     }
     if(u.pathname==='/read'&&req.method==='GET'){
-      const result=await s.transaction(async tx=>{
+      const result=await s.transaction(async ()=>{
+      const tx=s; // SQLite-backed storage: operations on ctx.storage participate in this transaction.
         const record=await tx.get('paste');
         if(expired(record,Date.now())){
           if(record)await tx.delete('paste');
@@ -146,7 +151,8 @@ export class PasteStore {
   }
   async alarm(){
     const s=this.ctx.storage;
-    await s.transaction(async tx=>{
+    await s.transaction(async ()=>{
+      const tx=s; // SQLite-backed storage: operations on ctx.storage participate in this transaction.
       const now=Date.now(),paste=await tx.get('paste');
       if(paste){if(expired(paste,now))await tx.delete('paste');else await tx.setAlarm(paste.expires);return;}
       const old=await tx.get('limits');await cleanRegistry(tx,old,now);
