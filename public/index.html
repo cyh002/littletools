@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks and endpoint diagnostics.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=4">
-  <script type="module" src="/js/app.js?v=5"></script>
+  <link rel="stylesheet" href="/style.css?v=5">
+  <script type="module" src="/js/app.js?v=6"></script>
 </head>
 <body>
 <header class="top">
@@ -359,13 +359,9 @@ ORDER BY total_spend DESC;</textarea>
   </section>
 
   <section id="paste" class="lab" hidden>
-    <div class="section-head"><div><h2>Five-minute Paste</h2><p>Move text or files between devices with a six-digit code. Optional encrypted links. Each paste expires five minutes after creation.</p></div><span class="tag remote">encrypted · temporary</span></div>
-    <div class="panel">
-      <p>Quick codes are single-use, guessable and encrypted at rest by the server. Optional browser-encrypted links contain their decryption key. No public directory, HTML rendering or accounts. Direct file transfer does not upload files to our server.</p>
-      <p class="notice">Anyone with the full link can read it. Never paste live credentials, personal or customer data. Expiry prevents further retrieval, not copying or screenshots.</p>
-      <div class="actions"><a href="https://paste.chriscyanya.com/" target="_blank" rel="noopener noreferrer">Open five-minute transfer →</a> <a href="https://paste.chriscyanya.com/direct" target="_blank" rel="noopener noreferrer">Direct file / text transfer →</a></div>
-      <p class="muted">8 KiB text · 100 MiB direct file · five-minute pairing · separate service</p>
-    </div>
+    <div class="section-head"><div><h2>Transfer</h2></div></div>
+    <p id="paste-loading" class="muted" role="status">Loading transfer…</p>
+    <iframe id="paste-frame" title="Send or receive text and files" data-src="https://paste.chriscyanya.com/embed/" width="100%" height="780" sandbox="allow-scripts allow-same-origin allow-forms allow-downloads" allow="clipboard-write https://paste.chriscyanya.com" referrerpolicy="no-referrer"></iframe>
   </section>
 
   <footer>
