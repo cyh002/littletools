@@ -280,3 +280,7 @@ table.ref td { max-width: none; color: #b9b2a2; }
 .json-boolean { color: #f0a98d; }
 .json-null { color: #c8b5e6; }
 .json-count { color: #a49b89; }
+
+/* Keep JSON output readable even with long values. */
+.json-tree { color: var(--ink); }
+#json-out { min-height: min(29rem, 65vh); }

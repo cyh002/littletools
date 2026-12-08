@@ -1,7 +1,7 @@
 // Entry point: wires up every lab and switches between them with the URL hash (#regex, #sql, …).
 import * as regex from './labs/regex.js';
 import * as sql from './labs/sql.js';
-import * as json from './labs/json.js';
+import * as json from './labs/json.js?v=5';
 import * as decode from './labs/decode.js';
 import * as remote from './labs/remote.js';
 import * as endpoint from './labs/endpoint.js';
