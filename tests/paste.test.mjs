@@ -136,7 +136,10 @@ test('direct pairing shares quotas, caps polling and cleans expired offers',asyn
   const a=await (await start()).json();
   for(let i=0;i<80;i++)assert.equal((await store.fetch(req('direct-poll',{code:a.code,hash:'sender'}))).status,200);
   assert.equal((await store.fetch(req('direct-poll',{code:a.code,hash:'sender'}))).status,429);
-  assert.equal((await start()).status,201);assert.equal((await start()).status,201);assert.equal((await start()).status,429);
+  for(let i=1;i<12;i++)assert.equal((await start()).status,201);
+  const limited=await start();assert.equal(limited.status,429);assert.match((await limited.json()).error,/12 per IP per hour/);
+  for(let i=0;i<3;i++)assert.equal((await store.fetch(req('reserve',{id:'text'+i,ip:'sender',now:Date.now()}))).status,200);
+  assert.equal((await store.fetch(req('reserve',{id:'fourth',ip:'sender',now:Date.now()}))).status,429);
   const old=await ctx.storage.get('limits');old.active.forEach(v=>v.expires=Date.now()-1);await ctx.storage.put('limits',old);
   await store.alarm();assert.equal([...ctx.map.keys()].some(k=>k.startsWith('direct:')),false);
 });
