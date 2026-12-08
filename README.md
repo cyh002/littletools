@@ -11,6 +11,8 @@ A small developer workbench for tools.chriscyanya.com, reached from the Tools ke
 | 5 | Mock API | Publish, edit, test and delete synthetic JSON endpoints; copy curl | Dedicated Worker + D1 |
 | 6 | Webhooks | Random endpoints, live view, metadata-only default, optional redacted JSON | Separate Worker + D1 |
 
+How to use each lab, with try-it links and expected results: https://tools.chriscyanya.com/docs (source: `public/docs/`).
+
 Number keys 1–6 switch labs. Code layout: `public/js/app.js` (tab router), `public/js/ui.js` (shared helpers), one file per lab in `public/js/labs/`, workers in `public/js/*-worker.js` / `sql-engine.js`.
 
 ## Deploy
