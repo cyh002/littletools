@@ -6,10 +6,10 @@
   <meta name="robots" content="noindex">
   <meta name="color-scheme" content="dark">
   <title>little tools</title>
-  <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs and webhooks.">
+  <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks and endpoint diagnostics.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css?v=3">
-  <script type="module" src="/js/app.js?v=2"></script>
+  <script type="module" src="/js/app.js?v=3"></script>
 </head>
 <body>
 <header class="top">
@@ -33,6 +33,7 @@
     <a href="#decode" data-tab="decode"><kbd>4</kbd>Decode</a>
     <a href="#mock" data-tab="mock" class="remote"><kbd>5</kbd>Mock API</a>
     <a href="#webhook" data-tab="webhook" class="remote"><kbd>6</kbd>Webhooks</a>
+    <a href="#endpoint" data-tab="endpoint"><kbd>7</kbd>Endpoint</a>
   </nav>
 
   <!-- 01 Regex -->
@@ -287,9 +288,70 @@ ORDER BY total_spend DESC;</textarea>
     </div>
   </section>
 
+  <!-- 07 Endpoint Lab -->
+  <section id="endpoint" class="lab" hidden>
+    <div class="section-head"><div><h2>Endpoint Lab</h2><p>Diagnose model APIs, gateways, MCP and REST directly from your browser.</p></div><span class="tag local">direct requests</span></div>
+    <div class="columns">
+      <div class="panel">
+        <p class="notice">Use synthetic data and scoped test credentials only. Requests go to the exact host you choose, not a LittleTools proxy. CORS must allow this site. Inference can incur charges; tools can change remote systems.</p>
+        <label for="ep-url">Base URL (LLM) or exact URL (REST / MCP)</label>
+        <input id="ep-url" placeholder="https://gateway.example.com/v1" autocomplete="off" spellcheck="false">
+        <label for="ep-auth">Authentication</label>
+        <select id="ep-auth"><option value="none">None / custom headers</option><option value="bearer">Bearer token</option><option value="key">API key header</option></select>
+        <label for="ep-key-name">API key header name (if selected)</label><input id="ep-key-name" value="x-api-key" autocomplete="off">
+        <label for="ep-secret">Test credential (memory only)</label><input id="ep-secret" type="password" autocomplete="off" spellcheck="false">
+        <label for="ep-headers">Additional headers (JSON object; memory only)</label><textarea id="ep-headers" rows="3" spellcheck="false" autocomplete="off" placeholder='{"api-version":"2025-01-01"}'></textarea>
+        <details open>
+          <summary>Models &amp; gateways</summary>
+          <p class="muted">OpenAI-compatible base URL, including /v1 when required. Enter an exact model ID if discovery isn't supported.</p>
+          <label for="ep-model">Model ID</label><input id="ep-model" list="ep-models" autocomplete="off" spellcheck="false"><datalist id="ep-models"></datalist>
+          <label for="ep-prompt">Synthetic prompt</label><textarea id="ep-prompt" rows="2">Reply with the word hello.</textarea>
+          <div class="actions"><button id="ep-models-run" data-ep-run type="button" class="secondary">Discover models</button></div>
+          <fieldset><legend>Diagnostic suite</legend>
+            <label class="check"><input id="ep-test-models" type="checkbox" checked> Model discovery</label>
+            <label class="check"><input id="ep-test-chat" type="checkbox" checked> Chat completions</label>
+            <label class="check"><input id="ep-test-responses" type="checkbox"> Responses API</label>
+            <label class="check"><input id="ep-test-stream" type="checkbox" checked> SSE streaming</label>
+            <label class="check"><input id="ep-test-tools" type="checkbox"> Tool calling (no execution)</label>
+            <label class="check"><input id="ep-test-json" type="checkbox"> JSON mode</label>
+            <label class="check"><input id="ep-test-embeddings" type="checkbox"> Embeddings (use embedding model ID)</label>
+          </fieldset>
+          <button id="ep-suite" data-ep-run type="button">Run selected tests</button>
+        </details>
+        <details>
+          <summary>MCP Streamable HTTP</summary>
+          <label for="ep-version">Protocol revision</label><select id="ep-version"><option value="2025-11-25">2025-11-25 (initialize / session)</option><option value="2026-07-28">2026-07-28 (stateless)</option></select>
+          <p class="muted">Use the full MCP URL, not a model base URL. Discovery lists advertised tools, resources and prompts (first page). Older HTTP+SSE and stdio are not supported.</p>
+          <button id="ep-mcp-run" data-ep-run type="button">Discover MCP</button>
+          <label for="ep-tool">Tool name (explicit execution)</label><input id="ep-tool" list="ep-tools" autocomplete="off"><datalist id="ep-tools"></datalist>
+          <label for="ep-args">Arguments (JSON object)</label><textarea id="ep-args" rows="3" autocomplete="off" spellcheck="false">{}</textarea>
+          <button id="ep-call" data-ep-run type="button" class="secondary">Call tool…</button>
+        </details>
+        <details>
+          <summary>REST request</summary>
+          <label for="ep-method">Method</label><select id="ep-method"><option>GET</option><option>HEAD</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option></select>
+          <label for="ep-body">JSON body (not sent for GET / HEAD)</label><textarea id="ep-body" rows="4" spellcheck="false">{}</textarea>
+          <button id="ep-rest-run" data-ep-run type="button">Send request</button>
+        </details>
+        <div class="actions"><button id="ep-cancel" type="button" class="secondary" disabled>Cancel</button><button id="ep-clear" type="button" class="secondary">Clear all</button></div>
+        <p id="ep-status" class="status" role="status">No requests sent yet.</p>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Diagnostics</h3><button id="ep-curl" type="button" class="secondary small">Copy cURL template</button></div>
+        <p class="muted">Expand a test for raw response, timing and visible header names. Responses may contain secrets; do not share them. cURL replaces header and query values; supply request.json separately and review the URL path.</p>
+        <div id="ep-results" class="results"></div>
+        <h3 class="spaced">Gateway comparison</h3>
+        <p class="muted">Save this run as a baseline, change the URL, re-enter matching credentials and repeat the same tests. Compare HTTP outcomes and elapsed time. Changing URL clears credentials.</p>
+        <div class="actions"><button id="ep-save-baseline" type="button" class="secondary">Save baseline</button><button id="ep-export" type="button" class="secondary">Export summary JSON</button></div>
+        <div id="ep-compare" class="results"></div>
+        <p class="notice">25-second timeout per request, 128 KiB response cap, at most 24 recent results. Summary export excludes URLs, header values, prompts and response bodies. Browser failures are inconclusive, not proof of downtime.</p>
+      </div>
+    </div>
+  </section>
+
   <footer>
     <span>littletools · no accounts, no tracking</span>
-    <span>press 1–6 to switch</span>
+    <span>press 1–7 to switch</span>
   </footer>
 </main>
 </body>

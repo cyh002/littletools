@@ -1,6 +1,6 @@
 # LittleTools
 
-A small developer workbench for tools.chriscyanya.com, reached from the Tools key on link.chriscyanya.com. Six labs, no shared databases, no accounts, no telemetry, no production or customer data.
+A small developer workbench for tools.chriscyanya.com, reached from the Tools key on link.chriscyanya.com. Seven labs, no shared databases, no accounts, no telemetry, no production or customer data.
 
 | Key | Lab | What it does | Runs in |
 |---|---|---|---|
@@ -10,10 +10,11 @@ A small developer workbench for tools.chriscyanya.com, reached from the Tools ke
 | 4 | Decode | Auto-detects JWTs (claims, expiry in SGT), Base64/Base64URL, URLs and query params, percent-encoding, Unix timestamps and dates; encodes back | Browser |
 | 5 | Mock API | Publish, edit, test and delete synthetic JSON endpoints; copy curl | Dedicated Worker + D1 |
 | 6 | Webhooks | Random endpoints, live view, metadata-only default, optional redacted JSON | Separate Worker + D1 |
+| 7 | Endpoint Lab | OpenAI-compatible model diagnostics, REST, MCP Streamable HTTP, gateway comparison, cURL templates and metadata export | Browser (direct HTTP) |
 
 How to use each lab, with try-it links and expected results: https://tools.chriscyanya.com/docs (source: `public/docs/`).
 
-Number keys 1–6 switch labs. Code layout: `public/js/app.js` (tab router), `public/js/ui.js` (shared helpers), one file per lab in `public/js/labs/`, workers in `public/js/*-worker.js` / `sql-engine.js`.
+Number keys 1–7 switch labs. Code layout: `public/js/app.js` (tab router), `public/js/ui.js` (shared helpers), one file per lab in `public/js/labs/`, workers in `public/js/*-worker.js` / `sql-engine.js`.
 
 ## Deploy
 
@@ -57,6 +58,10 @@ Never commit tokens or put them in URLs. Enter verified Worker base URLs and mat
 - Free quotas can be exhausted by public requests, even invalid ones. Per-endpoint limits do not cap all platform requests. Use edge rate limiting where available and disable Workers if abused. No paid upgrades without owner review.
 - SQL has 1 MB CSV cap, 100 columns, 10,000 rows, 20 statements, 1,000 result rows and a 10-second worker timeout. Results can be truncated; no durable data. Regex has a 1-second worker timeout.
 - Git is the recovery mechanism for code; test databases are disposable.
+
+## Endpoint Lab
+
+Direct browser requests only; no proxy, storage, new dependency or CSP change. Use scoped test credentials and synthetic inputs. CORS, private-network policy and browser restrictions can prevent requests; failures without HTTP evidence are inconclusive. Requests omit cookies, reject redirects, timeout after 25 seconds and cap responses at 128 KiB. MCP discovery is first-page only; OAuth, stdio and deprecated HTTP+SSE are not implemented. Explicit confirmation required for tool calls, inference suite and non-GET/HEAD REST requests. Export only metadata; inspect cURL placeholders and URL paths before sharing. Baseline comparisons are single-run observations, not statistical benchmarks.
 
 ## Verification
 
