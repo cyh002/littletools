@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks and endpoint diagnostics.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=3">
-  <script type="module" src="/js/app.js?v=4"></script>
+  <link rel="stylesheet" href="/style.css?v=4">
+  <script type="module" src="/js/app.js?v=5"></script>
 </head>
 <body>
 <header class="top">
@@ -162,7 +162,7 @@ ORDER BY total_spend DESC;</textarea>
     </div>
     <div class="columns">
       <div class="panel">
-        <label for="json-in">Input <span class="muted">formats on paste · Ctrl+Enter</span></label>
+        <label for="json-in">Input <span class="muted">formats valid JSON as you type · Ctrl+Enter</span></label>
         <textarea id="json-in" rows="14" spellcheck="false"></textarea>
         <div class="actions">
           <button id="json-format" type="button">Format</button>
@@ -191,12 +191,12 @@ ORDER BY total_spend DESC;</textarea>
           </div>
         </div>
         <div class="actions">
-          <button id="json-view" class="secondary small" type="button" aria-controls="json-tree json-out">Show raw</button>
-          <button id="json-expand" class="secondary small" type="button" aria-controls="json-tree">Expand all</button>
-          <button id="json-collapse" class="secondary small" type="button" aria-controls="json-tree">Collapse all</button>
+          <button id="json-view" class="secondary small" type="button" aria-controls="json-tree json-out" disabled>Show tree</button>
+          <button id="json-expand" class="secondary small" type="button" aria-controls="json-tree" hidden>Expand all</button>
+          <button id="json-collapse" class="secondary small" type="button" aria-controls="json-tree" hidden>Collapse all</button>
         </div>
-        <div id="json-tree" class="json-tree" role="region" aria-label="JSON output tree" tabindex="0"></div>
-        <textarea id="json-out" rows="22" spellcheck="false" readonly aria-label="Raw JSON output" hidden></textarea>
+        <div id="json-tree" class="json-tree" hidden role="region" aria-label="JSON output tree" tabindex="0"></div>
+        <textarea id="json-out" rows="22" spellcheck="false" readonly aria-label="Raw JSON output" placeholder="Formatted JSON will appear here."></textarea>
         <p class="muted mono" id="json-stats"></p>
       </div>
     </div>
