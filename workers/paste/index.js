@@ -20,7 +20,7 @@ export default {async fetch(req,env){
   const page=path.match(/^\/p\/([a-f0-9]{32})$/);
   const embedded=path==='/embed/'||path==='/embed/direct';
   if(req.method==='GET'&&(embedded||page||['/','/create.js','/read.js','/crypto.js','/style.css','/direct','/direct.js','/direct-core.js','/embed.js'].includes(path))){
-    const asset=embedded||page||path==='/'||path==='/direct'?new Request(new URL(page?'/reader.html':path==='/direct'||path==='/embed/direct'?'/direct.html':'/index.html',u)):req;
+    const asset=embedded||page||path==='/'||path==='/direct'?new Request(new URL(page?'/reader.html':'/direct.html',u)):req;
     const r=await env.ASSETS.fetch(asset);
     // The creator has Turnstile; the reader never loads a third-party script.
     const h=new Headers(r.headers);for(const [k,v] of Object.entries(basic))h.set(k,v);

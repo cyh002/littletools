@@ -113,3 +113,7 @@ Keep labs independent, no cross-project database bindings or credentials, no sen
 ## Inline Transfer UI
 
 Tab 8 now embeds the text and live file/text transfer interface, with internal mode tabs and no top-level navigation. The only new Pages CSP permission is `frame-src https://paste.chriscyanya.com/embed/`; other sites cannot frame LittleTools. Only `/embed/` and `/embed/direct` permit `https://tools.chriscyanya.com` as a frame ancestor; original pages, reader and API retain frame denial. The sandbox permits scripts, same-origin, forms and explicit downloads, not top navigation. Parent messages carry height only and are checked by origin and source. No CORS or API auth changes. Existing share URLs remain valid. Deploy the Paste Worker before Pages where possible; test embedded Turnstile, clipboard and file downloads on actual browsers. No new service or storage.
+
+### Single transfer interface
+
+The public root, `/direct`, `/embed/` and `/embed/direct` all show the same peer-to-peer Send/Receive interface. Text is optional alongside a file; the old asynchronous paste creation UI is retired. Legacy API routes and existing encrypted reader links remain compatible until expiry. Both devices must be online. Deploy the same Worker and Pages.
