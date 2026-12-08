@@ -78,7 +78,11 @@ export function getPath(value, path) {
   return tokens.includes('*') ? out : out[0];
 }
 
-function renderTree(value, key, comma = '', depth = 0) {
+// A DOM budget prevents very large or deeply nested JSON from freezing the viewer.
+// The complete formatted text always remains available in the raw output.
+const TREE_LIMIT = 3000;
+function renderTree(value, key, comma = '', depth = 0, budget = { remaining: TREE_LIMIT }) {
+  if (--budget.remaining < 0 || depth > 60) throw Error('Tree display limit exceeded. Full output is available in raw view.');
   const row = el('div');
   if (key !== undefined) row.append(el('span', JSON.stringify(key), 'json-key'), ': ');
 
@@ -97,7 +101,7 @@ function renderTree(value, key, comma = '', depth = 0) {
   }
 
   const details = el('details');
-  details.open = depth < 2;
+  details.open = depth < 4;
   const summary = el('summary');
   summary.append(...row.childNodes, start);
   const count = entries.length;
@@ -107,29 +111,59 @@ function renderTree(value, key, comma = '', depth = 0) {
 
   const children = el('div', undefined, 'json-children');
   entries.forEach(([name, child], index) => {
-    children.append(renderTree(child, array ? undefined : name, index < count - 1 ? ',' : '', depth + 1));
+    children.append(renderTree(child, array ? undefined : name, index < count - 1 ? ',' : '', depth + 1, budget));
   });
   details.append(summary, children, el('div', end + comma));
   return details;
 }
 
+let treeAvailable = false;
 function setView(raw) {
-  $('json-out').hidden = !raw;
-  $('json-tree').hidden = raw;
-  $('json-view').textContent = raw ? 'Show tree' : 'Show raw';
-  $('json-expand').hidden = raw;
-  $('json-collapse').hidden = raw;
+  const tree = $('json-tree'), out = $('json-out'), toggle = $('json-view');
+  const useRaw = raw || !tree || !treeAvailable;
+  out.hidden = !useRaw;
+  if (tree) tree.hidden = useRaw;
+  if (toggle) {
+    toggle.textContent = useRaw ? 'Show tree' : 'Show raw';
+    toggle.disabled = !treeAvailable;
+  }
+  for (const id of ['json-expand', 'json-collapse']) {
+    const b = $(id);
+    if (b) b.hidden = useRaw;
+  }
+}
+function enableOutput(on) {
+  for (const id of ['json-copy', 'json-download', 'json-swap']) {
+    const b = $(id);
+    if (b) b.disabled = !on;
+  }
 }
 
 function show(output, value, raw = false) {
-  const tree = $('json-tree');
-  tree.replaceChildren(renderTree(JSON.parse(output)));
-  const foldable = Boolean(tree.querySelector('details'));
-  $('json-expand').disabled = !foldable;
-  $('json-collapse').disabled = !foldable;
+  // Commit the actual result first, and never hide it until a tree exists.
   $('json-out').value = output;
+  treeAvailable = false;
+  setView(true);
+  enableOutput(true);
+  const tree = $('json-tree');
+  let note = '';
+  if (tree) {
+    try {
+      tree.replaceChildren(renderTree(JSON.parse(output)));
+      treeAvailable = tree.childElementCount > 0;
+      const foldable = Boolean(tree.querySelector('details'));
+      for (const id of ['json-expand', 'json-collapse']) {
+        if ($(id)) $(id).disabled = !foldable;
+      }
+    } catch {
+      tree.replaceChildren();
+      note = ' · Tree unavailable; showing complete raw output';
+    }
+  }
   setView(raw);
-  $('json-stats').textContent = `${stats(value)} · ${new TextEncoder().encode(output).length.toLocaleString()} bytes`;
+  let description = '';
+  try { description = stats(value) + ' · '; } catch { /* deeply nested input */ }
+  $('json-stats').textContent = description + new TextEncoder().encode(output).length.toLocaleString() + ' bytes' + note;
   $('json-in').removeAttribute('aria-invalid');
 }
 
@@ -145,6 +179,14 @@ function apply(kind) {
     query();
   } catch (e) {
     $('json-in').setAttribute('aria-invalid', 'true');
+    $('json-out').value = '';
+    $('json-out').placeholder = 'No output — fix the JSON input to continue.';
+    $('json-tree')?.replaceChildren();
+    $('json-path-out').replaceChildren();
+    $('json-stats').textContent = '';
+    treeAvailable = false;
+    setView(true);
+    enableOutput(false);
     status('json-status', e.message, true);
     if (e.at) { // jump the caret to the problem
       $('json-in').focus();
@@ -171,16 +213,25 @@ export function init() {
   onSubmitKey($('json-in'), () => apply('format'));
   $('json-indent').onchange = () => apply('format');
   $('json-path').addEventListener('input', query);
-  $('json-view').onclick = () => setView($('json-out').hidden);
+  if ($('json-view')) $('json-view').onclick = () => setView($('json-out').hidden);
   for (const [action, open] of [['expand', true], ['collapse', false]]) {
-    $('json-' + action).onclick = () => {
-      for (const branch of $('json-tree').querySelectorAll('details')) branch.open = open;
+    const control = $('json-' + action);
+    if (control) control.onclick = () => {
+      for (const branch of $('json-tree')?.querySelectorAll('details') || []) branch.open = open;
     };
   }
   $('json-copy').onclick = (e) => copyWithFeedback(e.currentTarget, $('json-out').value);
   $('json-download').onclick = () => download('data.json', $('json-out').value, 'application/json');
   $('json-swap').onclick = () => { if ($('json-out').value) { $('json-in').value = $('json-out').value; apply('format'); } };
-  // Formatting on paste saves a click most of the time.
-  $('json-in').addEventListener('paste', () => setTimeout(() => apply('format'), 0));
+  // Input covers typing, paste and drag/drop. Avoid pulling focus or moving
+  // the caret while the user is still editing an incomplete document.
+  let pending;
+  $('json-in').addEventListener('input', () => {
+    clearTimeout(pending);
+    pending = setTimeout(() => {
+      try { parse(); } catch { return; }
+      apply('format');
+    }, 200);
+  });
   apply('format');
 }
