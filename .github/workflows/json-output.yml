@@ -1,0 +1,27 @@
+name: JSON output regression
+on:
+  pull_request:
+    paths:
+      - 'public/js/labs/json.js'
+      - 'public/js/app.js'
+      - 'public/index.html'
+      - 'public/style.css'
+      - 'tests/json-output.test.mjs'
+      - '.github/workflows/json-output.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'public/js/labs/json.js'
+      - 'tests/json-output.test.mjs'
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/json-output.test.mjs
