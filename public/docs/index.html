@@ -33,6 +33,7 @@
     <a href="#mock">5 Mock API</a>
     <a href="#webhook">6 Webhooks</a>
     <a href="#endpoint">7 Endpoint Lab</a>
+    <a href="#paste">8 Five-minute Paste</a>
     <a href="#check">5-minute check</a>
   </nav>
 
@@ -51,7 +52,7 @@
         <p>Talk to two small Cloudflare Workers you deploy once. Until then they show an empty list.</p>
       </div>
     </div>
-    <p class="tip"><kbd>1</kbd>–<kbd>7</kbd> switch tools · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> runs (SQL, JSON) · every result has a <strong>Copy</strong> button.</p>
+    <p class="tip"><kbd>1</kbd>–<kbd>8</kbd> switch tools · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> runs (SQL, JSON) · every result has a <strong>Copy</strong> button.</p>
   </section>
 
   <!-- Regex -->
@@ -273,6 +274,12 @@ ORDER BY revenue DESC;</pre><button class="secondary small" type="button" data-c
       <li><h3>REST and troubleshooting</h3><p>Send GET or HEAD to an exact URL, or explicitly confirm a JSON mutation. Expand the result to inspect response and timing. A browser network error can mean CORS, DNS, TLS, timeout, blocked redirect or policy. Copy the cURL template and fill placeholders in a trusted terminal. Export summary JSON omits URL, raw responses and credentials.</p></li>
     </ol>
     <p class="tip">No server proxy or stored credentials. Direct browser requests require CORS; no customer or production data. Clear all when done. Browser extensions and the destination server can still see inputs.</p>
+  </section>
+
+  <section id="paste" class="doc">
+    <div class="doc-head"><h2><kbd>8</kbd> Five-minute Paste</h2><span class="tag remote">encrypted</span></div>
+    <p><a class="try" href="/#paste">Open Paste →</a> Follow the link to the separate service once deployed. Enter a synthetic snippet (8 KiB max), complete the verification and copy the full link, including its fragment. The recipient opens the link to decrypt it in their browser.</p>
+    <p>The server rejects reads five minutes after creation and schedules deletion of ciphertext. Browser display is cleared on expiry. Clipboard copies, screenshots, browser history and platform backups are not controlled by the service. Do not share confidential data or run untrusted snippets.</p>
   </section>
 
   <!-- Check -->
