@@ -1,6 +1,6 @@
 import {TTL,HOUR,DAY,randomId,validate,reserve,ipKey,bounded,expired,validCode,randomCode,quickText,attempt,sealQuick,openQuick,QUICK_WINDOW,validToken,newToken,tokenHash,signal} from './core.js';
 const basic={'Cache-Control':'no-store, max-age=0','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','X-Robots-Tag':'noindex, nofollow, noarchive','Permissions-Policy':'camera=(), microphone=(), geolocation=()'};
-const policy=creator=>"default-src 'none'; script-src 'self'"+(creator?' https://challenges.cloudflare.com':'')+"; style-src 'self'; connect-src 'self'"+(creator?' https://challenges.cloudflare.com':'')+"; frame-src "+(creator?'https://challenges.cloudflare.com':"'none'")+"; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'";
+const policy=(creator,embedded=false)=>"default-src 'none'; script-src 'self'"+(creator?' https://challenges.cloudflare.com':'')+"; style-src 'self'; connect-src 'self'"+(creator?' https://challenges.cloudflare.com':'')+"; frame-src "+(creator?'https://challenges.cloudflare.com':"'none'")+"; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors "+(embedded?"https://tools.chriscyanya.com":"'none'")+"; object-src 'none'";
 function json(v,status=200){return new Response(JSON.stringify(v),{status,headers:{...basic,'Content-Security-Policy':policy(false),'Content-Type':'application/json; charset=utf-8'}});}
 const fail=(s,m)=>json({error:m},s);
 const ready=env=>env.PUBLIC_ENABLED==='true'&&!!env.TURNSTILE_SECRET&&!!env.TURNSTILE_SITE_KEY;
@@ -18,12 +18,14 @@ export default {async fetch(req,env){
   const u=new URL(req.url),path=u.pathname;
   if(u.hostname!==env.PUBLIC_HOST)return fail(404,'Not found');
   const page=path.match(/^\/p\/([a-f0-9]{32})$/);
-  if(req.method==='GET'&&(page||['/','/create.js','/read.js','/crypto.js','/style.css','/direct','/direct.js','/direct-core.js'].includes(path))){
-    const asset=page||path==='/'||path==='/direct'?new Request(new URL(page?'/reader.html':path==='/direct'?'/direct.html':'/index.html',u)):req;
+  const embedded=path==='/embed/'||path==='/embed/direct';
+  if(req.method==='GET'&&(embedded||page||['/','/create.js','/read.js','/crypto.js','/style.css','/direct','/direct.js','/direct-core.js','/embed.js'].includes(path))){
+    const asset=embedded||page||path==='/'||path==='/direct'?new Request(new URL(page?'/reader.html':path==='/direct'||path==='/embed/direct'?'/direct.html':'/index.html',u)):req;
     const r=await env.ASSETS.fetch(asset);
     // The creator has Turnstile; the reader never loads a third-party script.
     const h=new Headers(r.headers);for(const [k,v] of Object.entries(basic))h.set(k,v);
-    h.set('Content-Security-Policy',policy(path==='/'||path==='/direct'));
+    if(embedded)h.delete('X-Frame-Options');
+    h.set('Content-Security-Policy',policy(embedded||path==='/'||path==='/direct',embedded));
     return new Response(r.body,{status:r.status,headers:h});
   }
   if(path==='/config'&&req.method==='GET')return json({enabled:ready(env),siteKey:ready(env)?env.TURNSTILE_SITE_KEY:null});
