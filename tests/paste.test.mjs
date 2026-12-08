@@ -1,0 +1,77 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {encrypt,decrypt} from '../workers/paste/assets/crypto.js';
+import {TTL,HOUR,validate,reserve,bounded,expired,validId} from '../workers/paste/core.js';
+import worker,{PasteStore} from '../workers/paste/index.js';
+
+test('Web Crypto round trip including unicode; key never in record',async()=>{
+  const text='synthetic JSON {"message":"你好 🌱"}';
+  const {key,record}=await encrypt(text);
+  assert.equal(key.length,43);assert.equal(record.iv.length,16);
+  assert.deepEqual(Object.keys(record).sort(),['ciphertext','iv','v']);
+  assert.ok(!JSON.stringify(record).includes(text));assert.deepEqual(validate(record),record);
+  assert.equal(await decrypt(record,key),text);
+  const other=await encrypt('different');await assert.rejects(decrypt(record,other.key));
+  const mutated={...record,ciphertext:(record.ciphertext[0]==='A'?'B':'A')+record.ciphertext.slice(1)};
+  await assert.rejects(decrypt(mutated,key));
+});
+test('UTF-8 size bounds and invalid records',async()=>{
+  await assert.rejects(encrypt(''));await assert.rejects(encrypt('x'.repeat(8193)));
+  await assert.rejects(encrypt('你'.repeat(2731)));
+  const {record}=await encrypt('x'.repeat(8192));assert.equal(record.ciphertext.length,10944);
+  assert.deepEqual(validate(record),record);
+  assert.throws(()=>validate({...record,key:'not allowed'}));
+  assert.throws(()=>validate({...record,iv:'bad'}));
+  assert.throws(()=>validate({...record,ciphertext:'A'.repeat(10945)}));
+  assert.ok(validId('a'.repeat(32)));assert.ok(!validId('a'.repeat(31)));
+});
+test('creation limits and per-paste expiry',()=>{
+  let state;for(let i=0;i<3;i++)state=reserve(state,'ip',1000,'id'+i);
+  assert.equal(reserve(state,'ip',1001,'fourth'),null);
+  assert.equal(expired({expires:1000+TTL},1000+TTL-1),false);
+  assert.equal(expired({expires:1000+TTL},1000+TTL),true);
+  assert.ok(reserve(state,'ip',HOUR+1000,'later'));
+  let full;for(let i=0;i<100;i++)full=reserve(full,'ip'+i,1,'id'+i);
+  assert.equal(reserve(full,'other',1,'blocked'),null);
+  for(let h=1;h<3;h++)for(let i=0;i<100;i++)full=reserve(full,'ip'+i,h*HOUR+1,'h'+h+'i'+i);
+  assert.equal(full.daily,300);assert.equal(reserve(full,'other',3*HOUR+1,'blocked'),null);
+});
+test('bounded input rejects streamed and declared oversized body',async()=>{
+  await assert.rejects(bounded(new Request('https://example.com',{method:'POST',body:'x'.repeat(14337)})));
+  await assert.rejects(bounded(new Request('https://example.com',{method:'POST',headers:{'Content-Length':'14337'},body:'x'})));
+  assert.equal((await bounded(new Request('https://example.com',{method:'POST',body:'hello'}))).length,5);
+});
+function mock(){
+  const map=new Map();let alarm=null;
+  const storage={get:async k=>structuredClone(map.get(k)),put:async(k,v)=>map.set(k,structuredClone(v)),delete:async k=>map.delete(k),setAlarm:async v=>{alarm=v;},transaction:async fn=>fn()};
+  return {storage,map,get alarm(){return alarm;}};
+}
+const req=(path,body)=>new Request('https://internal/'+path,body===undefined?{}:{method:'POST',body:JSON.stringify(body)});
+test('storage accepts only one record, limits reads and removes expired ciphertext',async()=>{
+  const ctx=mock(),store=new PasteStore(ctx),{record}=await encrypt('sample');
+  const expires=Date.now()+TTL;
+  assert.equal((await store.fetch(req('create',{...record,expires,reads:0}))).status,201);
+  assert.equal(ctx.alarm,expires);
+  assert.equal((await store.fetch(req('create',{...record,expires,reads:0}))).status,409);
+  for(let i=0;i<30;i++){const r=await store.fetch(req('read'));assert.equal(r.status,200);assert.equal((await r.json()).ciphertext,record.ciphertext);}
+  assert.equal((await store.fetch(req('read'))).status,429);
+  const old=await ctx.storage.get('paste');await ctx.storage.put('paste',{...old,expires:Date.now()-1});
+  assert.equal((await store.fetch(req('read'))).status,410);assert.equal(ctx.map.has('paste'),false);
+});
+test('alarm removes expired data and reschedules early alarm',async()=>{
+  const ctx=mock(),store=new PasteStore(ctx),expires=Date.now()+TTL;
+  await ctx.storage.put('paste',{expires});
+  await store.alarm();assert.equal(ctx.alarm,expires);assert.equal(ctx.map.has('paste'),true);
+  await ctx.storage.put('paste',{expires:Date.now()-1});
+  await store.alarm();assert.equal(ctx.map.has('paste'),false);
+});
+test('public API disabled by default and reader excludes third-party scripts',async()=>{
+  const env={PUBLIC_HOST:'paste.chriscyanya.com',PUBLIC_ENABLED:'false',ASSETS:{fetch:async req=>new Response(new URL(req.url).pathname)}};
+  const base='https://paste.chriscyanya.com';
+  assert.equal((await worker.fetch(new Request(base+'/api/paste/'+'a'.repeat(32)),env)).status,503);
+  const reader=await worker.fetch(new Request(base+'/p/'+'a'.repeat(32)),env);
+  assert.equal(await reader.text(),'/reader.html');assert.ok(!reader.headers.get('Content-Security-Policy').includes('challenges.cloudflare.com'));
+  const creator=await worker.fetch(new Request(base+'/'),env);
+  assert.equal(await creator.text(),'/index.html');assert.ok(creator.headers.get('Content-Security-Policy').includes('challenges.cloudflare.com'));
+  assert.equal((await worker.fetch(new Request(base+'/reader.html'),env)).status,503);
+});
