@@ -1,0 +1,25 @@
+name: Five-minute paste tests
+on:
+  pull_request:
+    paths:
+      - 'workers/paste/**'
+      - 'tests/paste.test.mjs'
+      - '.github/workflows/paste.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'workers/paste/**'
+      - 'tests/paste.test.mjs'
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/paste.test.mjs
+      - run: node --check workers/paste/assets/create.js && node --check workers/paste/assets/read.js
