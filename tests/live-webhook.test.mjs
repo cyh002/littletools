@@ -18,6 +18,11 @@ test('preview redacts key-based secrets and restricts header values',()=>{
   assert.equal(e.headers['x-api-key'],'[hidden]');assert.equal(e.headers['x-custom'],'[hidden]');
   assert.equal(e.headers['content-type'],'application/json');assert.deepEqual(e.query,[['token','[hidden]'],['page','1']]);
 });
+test('URL-encoded form fields and repeated values are inferred',()=>{
+  const e=capture({method:'POST',headers:[['content-type','application/x-www-form-urlencoded']],query:[],body:'name=demo&tag=a&tag=b&token=secret',bytes:40,mode:'preview',at:1});
+  assert.equal(e.format,'form');assert.deepEqual(e.shape,{name:'string',tag:['string'],token:'string'});
+  assert.equal(JSON.parse(e.body).token,'[redacted]');
+});
 test('prototype keys are data, never mutate prototypes',()=>{
   const v=JSON.parse('{"__proto__":{"x":1},"constructor":"foo"}');
   assert.equal(Object.getPrototypeOf(redact(v)),Object.prototype);
