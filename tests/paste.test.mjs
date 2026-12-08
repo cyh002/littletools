@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {encrypt,decrypt} from '../workers/paste/assets/crypto.js';
-import {TTL,HOUR,validate,reserve,bounded,expired,validId} from '../workers/paste/core.js';
+import {TTL,HOUR,validate,reserve,bounded,expired,validId,validCode,randomCode,quickText,attempt,sealQuick,openQuick,QUICK_WINDOW} from '../workers/paste/core.js';
 import worker,{PasteStore} from '../workers/paste/index.js';
 
 test('Web Crypto round trip including unicode; key never in record',async()=>{
@@ -74,4 +74,42 @@ test('public API disabled by default and reader excludes third-party scripts',as
   const creator=await worker.fetch(new Request(base+'/'),env);
   assert.equal(await creator.text(),'/index.html');assert.ok(creator.headers.get('Content-Security-Policy').includes('challenges.cloudflare.com'));
   assert.equal((await worker.fetch(new Request(base+'/reader.html'),env)).status,503);
+});
+
+test('short codes preserve leading zeros; attempts include unsuccessful lookups',()=>{
+  assert.ok(validCode('000001'));assert.ok(!validCode('12345'));assert.ok(!validCode(123456));
+  for(let i=0;i<100;i++)assert.ok(validCode(randomCode()));
+  assert.throws(()=>quickText(' '));assert.throws(()=>quickText('x'.repeat(8193)));
+  let s;for(let i=0;i<5;i++)s=attempt(s,'ip',1);
+  assert.equal(attempt(s,'ip',1),null);assert.ok(attempt(s,'ip',QUICK_WINDOW));
+  s=undefined;for(let i=0;i<100;i++)s=attempt(s,'ip'+i,1);
+  assert.equal(attempt(s,'another',1),null);
+});
+test('quick transfers encrypted at rest with server-controlled key',async()=>{
+  const text='hello 你好',record=await sealQuick(text,'test secret');
+  assert.notEqual(record.ciphertext,text);assert.equal(await openQuick(record,'test secret'),text);
+  await assert.rejects(openQuick(record,'different secret'));
+});
+test('quick codes redeem exactly once, share creation quota, and expire',async()=>{
+  const ctx=mock(),store=new PasteStore(ctx),record=await sealQuick('example','secret');
+  const create=()=>store.fetch(req('quick-create',{ip:'sender',record}));
+  const a=await create();assert.equal(a.status,201);const first=await a.json();
+  assert.ok(validCode(first.code));assert.ok(first.expires>Date.now());assert.equal(ctx.alarm,first.expires);
+  const read=()=>store.fetch(req('quick-receive',{ip:'receiver',code:first.code}));
+  const received=await read();assert.equal(received.status,200);
+  assert.equal(await openQuick(await received.json(),'secret'),'example');
+  assert.equal((await read()).status,410);assert.equal(ctx.map.has('quick:'+first.code),false);
+  const b=await (await create()).json();assert.notEqual(b.code,first.code);
+  const old=await ctx.storage.get('quick:'+b.code);await ctx.storage.put('quick:'+b.code,{...old,expires:Date.now()-1});
+  assert.equal((await store.fetch(req('quick-receive',{ip:'receiver',code:b.code}))).status,410);
+  assert.equal((await create()).status,201);assert.equal((await create()).status,429);
+  for(let i=0;i<2;i++)await read();assert.equal((await read()).status,429);
+});
+test('registry alarm deletes unredeemed expired quick payloads',async()=>{
+  const ctx=mock(),store=new PasteStore(ctx);
+  const record=await sealQuick('example','secret'),r=await store.fetch(req('quick-create',{ip:'sender',record})),v=await r.json();
+  const state=await ctx.storage.get('limits');state.active[0].expires=Date.now()-1;
+  await ctx.storage.put('limits',state);
+  await store.alarm();assert.equal(ctx.map.has('quick:'+v.code),false);
+  assert.equal((await ctx.storage.get('limits')).active.length,0);
 });
