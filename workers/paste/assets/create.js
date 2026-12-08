@@ -31,7 +31,7 @@ function select(mode){
   msg(siteKey?'Complete verification.':'Checking availability…');verification();sync();
 }
 function notice(){
-  $('notice').textContent=direction==='receive'?'Non-sensitive text only. Codes are single-use.':$('private').checked?'Non-sensitive text only. Anyone with the full link can read it.':'Non-sensitive text only. Codes can be guessed.';
+  $('notice').textContent=direction==='receive'?'Non-sensitive text only. Codes are single-use.':$('private').checked?'Non-sensitive text only. Anyone with the full link can read it.':'Non-sensitive text only. Codes are guessable; the server can read quick transfers.';
 }
 $('send-tab').onclick=()=>{select('send');notice();};
 $('receive-tab').onclick=()=>{select('receive');notice();};
