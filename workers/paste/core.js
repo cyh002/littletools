@@ -36,3 +36,36 @@ export async function bounded(req,max=14336){
   const result=new Uint8Array(n);let i=0;for(const c of chunks){result.set(c,i);i+=c.length;}return result;
 }
 export const expired=(record,now)=>!record||record.expires<=now;
+
+export const QUICK_WINDOW=300000;
+export const validCode=code=>typeof code==='string'&&/^\d{6}$/.test(code);
+export function randomCode(){
+  const n=new Uint32Array(1),limit=Math.floor(4294967296/1000000)*1000000;
+  do{crypto.getRandomValues(n);}while(n[0]>=limit);
+  return String(n[0]%1000000).padStart(6,'0');
+}
+export function quickText(v){
+  if(typeof v!=='string'||!v.trim()||enc.encode(v).length>MAX_BYTES)throw Error('Invalid or oversized text');
+  return v;
+}
+export function attempt(old,ip,now){
+  const window=Math.floor(now/QUICK_WINDOW);
+  const next=old?.window===window?{window,total:old.total,ips:{...old.ips}}:{window,total:0,ips:{}};
+  if(next.total>=100||(next.ips[ip]||0)>=5)return null;
+  next.total++;next.ips[ip]=(next.ips[ip]||0)+1;return next;
+}
+const encode64=b=>btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+async function quickKey(secret){
+  const material=await crypto.subtle.importKey('raw',enc.encode(secret),'HKDF',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:enc.encode('littletools-paste-quick-v1'),info:enc.encode('at-rest-encryption')},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+export async function sealQuick(text,secret){
+  quickText(text);
+  const iv=crypto.getRandomValues(new Uint8Array(12)),key=await quickKey(secret);
+  const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(text));
+  return {iv:encode64(iv),ciphertext:encode64(new Uint8Array(ciphertext))};
+}
+export async function openQuick(record,secret){
+  const key=await quickKey(secret);
+  return new TextDecoder('utf-8',{fatal:true}).decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:decode64(record.iv,12)},key,decode64(record.ciphertext,MAX_CIPHER)));
+}
