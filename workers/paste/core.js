@@ -15,11 +15,13 @@ export function validate(v){
   if(iv.length!==12||cipher.length<17)throw Error('Invalid paste');
   return {v:1,iv:v.iv,ciphertext:v.ciphertext};
 }
-export function reserve(old,ip,now,id){
+export function reserve(old,ip,now,id,mode='paste'){
   const hour=Math.floor(now/HOUR),day=Math.floor(now/DAY);
   const state={hour,day,daily:old?.day===day?old.daily:0,ips:old?.hour===hour?{...old.ips}:{},active:(old?.active||[]).filter(x=>x.expires>now)};
-  if(state.active.length>=100||state.daily>=300||(state.ips[ip]||0)>=3)return null;
-  state.daily++;state.ips[ip]=(state.ips[ip]||0)+1;state.active.push({id,expires:now+TTL});
+  const bucket=mode==='direct'?'direct:'+ip:ip;
+  const limit=mode==='direct'?20:3;
+  if(state.active.length>=100||state.daily>=300||(state.ips[bucket]||0)>=limit)return null;
+  state.daily++;state.ips[bucket]=(state.ips[bucket]||0)+1;state.active.push({id,expires:now+TTL});
   return state;
 }
 export async function ipKey(secret,ip,now){
@@ -77,4 +79,12 @@ export function signal(v,type){
   if(typeof v!=='string'||enc.encode(v).length>16384||!v.startsWith('v=0')||!/^m=application /m.test(v)||/^m=(audio|video) /m.test(v)||!/^a=fingerprint:sha-256 /mi.test(v)||/^a=candidate:.* typ relay(?: |$)/mi.test(v))throw Error('Invalid data-channel SDP');
   if(!['offer','answer'].includes(type))throw Error('Invalid type');
   return v;
+}
+
+// Retry guidance without disclosing whether an untrusted pairing code exists.
+export function directLimitMessage(old,ip,now){
+  if((old?.active||[]).filter(x=>x.expires>now).length>=100)return 'All pairing slots are busy. Try again in 5 minutes.';
+  if(old?.day===Math.floor(now/DAY)&&old.daily>=300)return 'Daily transfer limit reached. Try again after 00:00 UTC.';
+  if(old?.hour===Math.floor(now/HOUR)&&(old.ips?.['direct:'+ip]||0)>=20){const mins=Math.max(1,Math.ceil((HOUR-now%HOUR)/60000));return 'Pairing creation limit reached (20/hour). Try again in '+mins+' min.';}
+  return 'Pairing temporarily unavailable. Try again shortly.';
 }
