@@ -1,0 +1,25 @@
+name: Live webhook tests
+on:
+  pull_request:
+    paths:
+      - 'workers/live-webhook/**'
+      - 'tests/live-webhook.test.mjs'
+      - '.github/workflows/live-webhook.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'workers/live-webhook/**'
+      - 'tests/live-webhook.test.mjs'
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/live-webhook.test.mjs
+      - run: node --check workers/live-webhook/assets/app.js

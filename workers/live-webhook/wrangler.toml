@@ -1,0 +1,34 @@
+name = "littletools-live-webhook"
+main = "index.js"
+compatibility_date = "2025-11-01"
+workers_dev = false
+preview_urls = false
+
+[vars]
+PUBLIC_ENABLED = "false"
+PUBLIC_HOST = "hooks.chriscyanya.com"
+TURNSTILE_SITE_KEY = ""
+
+[observability]
+enabled = false
+
+[assets]
+directory = "./assets"
+binding = "ASSETS"
+run_worker_first = true
+
+[[routes]]
+pattern = "hooks.chriscyanya.com"
+custom_domain = true
+
+[[durable_objects.bindings]]
+name = "REGISTRY"
+class_name = "Registry"
+
+[[durable_objects.bindings]]
+name = "HOOKS"
+class_name = "Hook"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Registry", "Hook"]

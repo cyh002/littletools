@@ -266,11 +266,13 @@ ORDER BY total_spend DESC;</textarea>
   <!-- 06 Webhooks -->
   <section id="webhook" class="lab" hidden>
     <div class="section-head">
-      <div><h2>Webhooks</h2><p>Get a URL, point an integration at it, see what arrives. Needs your own Worker.</p></div>
+      <div><h2>Webhooks</h2><p>Inspect HTTP requests live, or connect your own private Worker below.</p></div>
       <span class="tag remote">Worker + D1</span>
     </div>
     <div class="columns">
       <div class="panel">
+        <p class="notice"><strong>Public live inspector</strong> · temporary URLs, no account, no stored incoming payloads. <a href="https://hooks.chriscyanya.com/" target="_blank" rel="noopener noreferrer">Open when deployed →</a></p>
+        <h3>Private Worker (existing)</h3>
         <div class="connection" data-connection="webhook"></div>
         <p class="notice">Metadata only by default. JSON capture redacts keys like token or password, but it's best effort: never send production traffic or secrets.</p>
         <label class="check"><input id="hook-capture" type="checkbox"> Capture synthetic JSON bodies</label>

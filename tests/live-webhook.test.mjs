@@ -1,0 +1,79 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {TTL,MAX_BODY,shape,redact,capture,options,reserve,readBounded,digest,same} from '../workers/live-webhook/core.js';
+import {Hook,Registry} from '../workers/live-webhook/index.js';
+test('shape hides values and preserves nested types',()=>{
+  const v={event:'test',data:{ok:true,count:4,items:[{name:'a'}]},nothing:null};
+  assert.deepEqual(shape(v),{event:'string',data:{ok:'boolean',count:'number',items:[{name:'string'}]},nothing:'null'});
+});
+test('shape mode does not include body or header and query values',()=>{
+  const e=capture({method:'POST',headers:[['content-type','application/json'],['authorization','secret'],['cf-connecting-ip','1.2.3.4']],query:[['secret','hidden']],body:'{"name":"Alice"}',bytes:16,mode:'shape',at:1});
+  assert.equal(e.body,null);assert.deepEqual(e.shape,{name:'string'});
+  assert.equal(e.headers.authorization,'[hidden]');assert.equal(e.headers['content-type'],'[hidden]');
+  assert.equal(e.headers['cf-connecting-ip'],undefined);assert.deepEqual(e.query,[['secret','[hidden]']]);
+});
+test('preview redacts key-based secrets and restricts header values',()=>{
+  const e=capture({method:'POST',headers:[['content-type','application/json'],['x-api-key','private'],['x-custom','unknown']],query:[['token','t'],['page','1']],body:'{"token":"abc","data":{"email":"a@example.com","ok":true}}',bytes:70,mode:'preview',at:1});
+  assert.deepEqual(JSON.parse(e.body),{token:'[redacted]',data:{email:'[redacted]',ok:true}});
+  assert.equal(e.headers['x-api-key'],'[hidden]');assert.equal(e.headers['x-custom'],'[hidden]');
+  assert.equal(e.headers['content-type'],'application/json');assert.deepEqual(e.query,[['token','[hidden]'],['page','1']]);
+});
+test('URL-encoded form fields and repeated values are inferred',()=>{
+  const e=capture({method:'POST',headers:[['content-type','application/x-www-form-urlencoded']],query:[],body:'name=demo&tag=a&tag=b&token=secret',bytes:40,mode:'preview',at:1});
+  assert.equal(e.format,'form');assert.deepEqual(e.shape,{name:'string',tag:['string'],token:'string'});
+  assert.equal(JSON.parse(e.body).token,'[redacted]');
+});
+test('prototype keys are data, never mutate prototypes',()=>{
+  const v=JSON.parse('{"__proto__":{"x":1},"constructor":"foo"}');
+  assert.equal(Object.getPrototypeOf(redact(v)),Object.prototype);
+  assert.equal(Object.hasOwn(shape(v),'__proto__'),true);assert.equal({}.x,undefined);
+});
+test('configuration accepts only bounded JSON object and permitted status',()=>{
+  assert.deepEqual(options({mode:'shape',status:202}),{mode:'shape',status:202,response:{ok:true}});
+  assert.throws(()=>options({mode:'preview',status:302}));
+  assert.throws(()=>options({mode:'shape',status:200,response:{big:'x'.repeat(1024)}}));
+  assert.throws(()=>options({mode:'shape',status:200,response:[]}));
+});
+test('quota reserves at most three per IP per hour, 100 active and 300 per day',()=>{
+  let s;for(let i=0;i<3;i++)s=reserve(s,'ip',1,'id'+i);
+  assert.equal(reserve(s,'ip',1,'extra'),null);
+  assert.ok(reserve(s,'ip',TTL+1,'later'));
+  s=null;for(let i=0;i<100;i++)s=reserve(s,'ip'+i,1,'id'+i);
+  assert.equal(reserve(s,'another',1,'extra'),null);
+  for(let h=1;h<3;h++)for(let i=0;i<100;i++)s=reserve(s,'ip'+i,h*TTL+1,'h'+h+'id'+i);
+  assert.equal(s.daily,300);assert.equal(reserve(s,'next',3*TTL+1,'extra'),null);
+});
+test('bounded stream rejects oversized requests even without Content-Length',async()=>{
+  await assert.rejects(readBounded(new Request('https://example.com',{method:'POST',body:'x'.repeat(MAX_BODY+1)}),MAX_BODY));
+  const a=await readBounded(new Request('https://example.com',{method:'POST',body:'hello'}),MAX_BODY);assert.equal(a.length,5);
+});
+test('listener tokens are hashed and compared exactly',async()=>{
+  const a=await digest('secret'),b=await digest('other');assert.equal(a.length,64);assert.equal(same(a,a),true);assert.equal(same(a,b),false);
+});
+function fakeContext(){
+  const map=new Map(),sent=[],ws={readyState:1,send:v=>sent.push(JSON.parse(v)),close(){this.readyState=3;}};
+  const storage={get:async k=>structuredClone(map.get(k)),put:async(k,v)=>map.set(k,structuredClone(v)),delete:async k=>map.delete(k),setAlarm:async()=>{},deleteAlarm:async()=>{},deleteAll:async()=>map.clear()};
+  storage.transaction=async fn=>fn(storage);
+  return {storage,map,sent,ws,getWebSockets:()=>ws.readyState===1?[ws]:[]};
+}
+test('hook relay stores only configuration, and stops after 50 or expiry',async()=>{
+  const ctx=fakeContext(),hook=new Hook(ctx),secret='sensitive-example';
+  await hook.fetch(new Request('https://internal/init',{method:'POST',body:JSON.stringify({mode:'preview',status:202,response:{ok:true},hash:'hash',expires:Date.now()+TTL,count:49})}));
+  const req=()=>new Request('https://hooks.chriscyanya.com/w/abc',{method:'POST',body:JSON.stringify({message:secret})});
+  assert.equal((await hook.fetch(req())).status,202);assert.equal(ctx.sent.length,1);assert.ok(ctx.sent[0].event.body.includes(secret));
+  assert.equal(ctx.map.size,1);assert.equal(JSON.stringify([...ctx.map]).includes(secret),false);assert.equal((await hook.fetch(req())).status,429);
+  await hook.alarm();assert.equal(ctx.map.size,0);assert.equal(ctx.ws.readyState,3);assert.equal((await hook.fetch(req())).status,410);
+});
+test('unknown or disconnected listeners cannot capture',async()=>{
+  const ctx=fakeContext(),hook=new Hook(ctx);
+  const req=()=>new Request('https://hooks.chriscyanya.com/w/abc',{method:'POST',body:'test'});
+  assert.equal((await hook.fetch(req())).status,410);
+  await hook.fetch(new Request('https://internal/init',{method:'POST',body:JSON.stringify({mode:'shape',status:200,response:{ok:true},hash:'hash',expires:Date.now()+TTL,count:0})}));
+  ctx.ws.readyState=3;assert.equal((await hook.fetch(req())).status,409);assert.equal(ctx.sent.length,0);assert.equal((await ctx.storage.get('config')).count,0);
+});
+test('listener rejects wrong credential before upgrading',async()=>{
+  const ctx=fakeContext(),hook=new Hook(ctx);
+  await hook.fetch(new Request('https://internal/init',{method:'POST',body:JSON.stringify({mode:'shape',status:200,response:{},hash:await digest('a'.repeat(64)),expires:Date.now()+TTL,count:0})}));
+  const r=await hook.fetch(new Request('https://hooks.chriscyanya.com/listen/abc',{headers:{'Sec-WebSocket-Protocol':'littletools-v1, lt.'+'b'.repeat(64)}}));
+  assert.equal(r.status,403);
+});
