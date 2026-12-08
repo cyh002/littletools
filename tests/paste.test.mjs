@@ -136,7 +136,8 @@ test('direct pairing shares quotas, caps polling and cleans expired offers',asyn
   const a=await (await start()).json();
   for(let i=0;i<80;i++)assert.equal((await store.fetch(req('direct-poll',{code:a.code,hash:'sender'}))).status,200);
   assert.equal((await store.fetch(req('direct-poll',{code:a.code,hash:'sender'}))).status,429);
-  assert.equal((await start()).status,201);assert.equal((await start()).status,201);assert.equal((await start()).status,429);
+  for(let i=1;i<20;i++)assert.equal((await start()).status,201);
+  const limited=await start();assert.equal(limited.status,429);assert.match((await limited.json()).error,/20\/hour/);
   const old=await ctx.storage.get('limits');old.active.forEach(v=>v.expires=Date.now()-1);await ctx.storage.put('limits',old);
   await store.alarm();assert.equal([...ctx.map.keys()].some(k=>k.startsWith('direct:')),false);
 });
@@ -161,4 +162,14 @@ test('only designated transfer embed routes permit LittleTools framing',async()=
     assert.equal(response.headers.get('X-Frame-Options'),'DENY');
     assert.match(response.headers.get('Content-Security-Policy'),/frame-ancestors 'none'/);
   }
+});
+
+test('direct sessions have independent hourly allowance while preserving paste and global limits',()=>{
+  let state;const now=1000;
+  for(let i=0;i<3;i++)state=reserve(state,'ip',now,'p'+i);
+  assert.equal(reserve(state,'ip',now,'blocked'),null);
+  for(let i=0;i<20;i++){state=reserve(state,'ip',now,'d'+i,'direct');assert.ok(state);}
+  assert.equal(reserve(state,'ip',now,'blocked','direct'),null);
+  assert.equal(state.daily,23);assert.equal(state.active.length,23);
+  assert.ok(reserve(state,'ip',HOUR+now,'new','direct'));
 });
