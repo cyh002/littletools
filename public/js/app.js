@@ -6,7 +6,7 @@ import * as decode from './labs/decode.js';
 import * as remote from './labs/remote.js';
 import * as endpoint from './labs/endpoint.js';
 
-const LABS = ['regex', 'sql', 'json', 'decode', 'mock', 'webhook', 'endpoint'];
+const LABS = ['regex', 'sql', 'json', 'decode', 'mock', 'webhook', 'endpoint', 'paste'];
 
 function show() {
   // The hash can carry lab state after a "?", e.g. #regex?p=…
@@ -23,7 +23,7 @@ function show() {
   if (id === 'sql') sql.load(); // the SQLite WASM only downloads when someone opens SQL
 }
 
-// Number keys 1-7 jump between labs, unless you're typing in a field.
+// Number keys 1-8 jump between labs, unless you're typing in a field.
 document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return;
   const n = Number(e.key);

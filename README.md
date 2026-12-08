@@ -1,6 +1,6 @@
 # LittleTools
 
-A small developer workbench for tools.chriscyanya.com, reached from the Tools key on link.chriscyanya.com. Seven labs, no shared databases, no accounts, no telemetry, no production or customer data.
+A small developer workbench for tools.chriscyanya.com, reached from the Tools key on link.chriscyanya.com. Eight labs, no shared databases, no accounts, no telemetry, no production or customer data.
 
 | Key | Lab | What it does | Runs in |
 |---|---|---|---|
@@ -11,10 +11,11 @@ A small developer workbench for tools.chriscyanya.com, reached from the Tools ke
 | 5 | Mock API | Publish, edit, test and delete synthetic JSON endpoints; copy curl | Dedicated Worker + D1 |
 | 6 | Webhooks | Random endpoints, live view, metadata-only default, optional redacted JSON | Separate Worker + D1 |
 | 7 | Endpoint Lab | OpenAI-compatible model diagnostics, REST, MCP Streamable HTTP, gateway comparison, cURL templates and metadata export | Browser (direct HTTP) |
+| 8 | Five-minute Paste | Share encrypted synthetic text with a link, expires after five minutes | Separate Worker + SQLite Durable Objects |
 
 How to use each lab, with try-it links and expected results: https://tools.chriscyanya.com/docs (source: `public/docs/`).
 
-Number keys 1–7 switch labs. Code layout: `public/js/app.js` (tab router), `public/js/ui.js` (shared helpers), one file per lab in `public/js/labs/`, workers in `public/js/*-worker.js` / `sql-engine.js`.
+Number keys 1–8 switch labs. Code layout: `public/js/app.js` (tab router), `public/js/ui.js` (shared helpers), one file per lab in `public/js/labs/`, workers in `public/js/*-worker.js` / `sql-engine.js`.
 
 ## Deploy
 
@@ -84,6 +85,18 @@ The existing private Worker + D1 remains unchanged. The new standalone inspector
 6. Rollback: redeploy checked-in disabled config, remove the public link if desired, and leave the existing private webhook Worker untouched.
 
 Unit tests exercise the pure helpers and mocked Durable Object state; real Cloudflare WebSocket, Turnstile, alarm, and concurrency behavior need deployment smoke tests. No security audit is claimed.
+
+## Five-minute Pastebin (optional, disabled by default)
+
+Standalone `https://paste.chriscyanya.com/`, linked from tab 8. Every paste has its own random 128-bit ID and browser-generated AES-256-GCM key with a 96-bit IV. The key is in the URL fragment and is not included in the HTTP request. The server stores only ciphertext, IV, version, expiry and retrieval count. There is no public list, search, HTML execution or uploads. Reader pages have no third-party scripts. The creator uses Turnstile, so its script is part of the trusted frontend. Browser extensions, malicious deployment changes, shared full URLs and copied content remain risks; this is not a secret manager.
+
+Expiry is five minutes **per paste**, not a global wipe. Reads are rejected immediately once the server's expiry time is reached, even if the deletion alarm is delayed. Alarms remove active ciphertext storage; Cloudflare may retain encrypted data in point-in-time recovery/backups and traffic metadata. No claim of secure erasure. Browser display is cleared at expiry but local copies and screenshots cannot be revoked. Only synthetic data.
+
+Limits: 8 KiB UTF-8 plaintext, 30 ciphertext retrievals per paste, 100 active reservations, 3 creations per IP per UTC hour, 300/day. Global quotas can still be exhausted with invalid requests; configure edge rate limits on create and read routes. Rate registry stores short-lived keyed IP hashes/counters, no raw IPs in app storage. No additional database or cross-project bindings.
+
+Deploy only after testing: create a Turnstile widget restricted to paste.chriscyanya.com, verify domain availability, then run `npm test` and `npx wrangler deploy --config workers/paste/wrangler.toml`. Set TURNSTILE_SECRET using `npx wrangler secret put TURNSTILE_SECRET --config workers/paste/wrangler.toml`. Configure WAF/rate limits and check logging settings, then deliberately enable with `npx wrangler deploy --config workers/paste/wrangler.toml --var PUBLIC_ENABLED:true --var TURNSTILE_SITE_KEY:YOUR_PUBLIC_SITE_KEY`. The checked-in default is disabled. Roll back by deploying the disabled config; this blocks reads and creates while scheduled deletion continues. Do not commit secrets or change plans.
+
+Test two browsers with a real widget: round trip, wrong/missing key, expiration and deletion, size and quota limits, no plaintext in network payloads, no script execution from pasted HTML, no third-party reader scripts, and no platform payload logging. Unit tests use Node Web Crypto and mocked DO storage, not a live Cloudflare deployment.
 
 ## Verification
 
