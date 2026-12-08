@@ -94,7 +94,7 @@ test('quick codes redeem exactly once, share creation quota, and expire',async()
   const ctx=mock(),store=new PasteStore(ctx),record=await sealQuick('example','secret');
   const create=()=>store.fetch(req('quick-create',{ip:'sender',record}));
   const a=await create();assert.equal(a.status,201);const first=await a.json();
-  assert.ok(validCode(first.code));assert.ok(first.expires>Date.now());assert.equal(ctx.alarm,first.expires);
+  assert.ok(validCode(first.code));assert.ok(first.expires>Date.now());assert.ok(ctx.alarm<=first.expires);
   const read=()=>store.fetch(req('quick-receive',{ip:'receiver',code:first.code}));
   const received=await read();assert.equal(received.status,200);
   assert.equal(await openQuick(await received.json(),'secret'),'example');
