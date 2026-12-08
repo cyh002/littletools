@@ -1,13 +1,17 @@
 # LittleTools
 
-An independent developer workbench for tools.chriscyanya.com. Four labs, no shared databases, no accounts, no telemetry, no production or customer data.
+A small developer workbench for tools.chriscyanya.com, reached from the Tools key on link.chriscyanya.com. Six labs, no shared databases, no accounts, no telemetry, no production or customer data.
 
-| Lab | Features | Runtime |
-|---|---|---|
-| Regex | Live matching, groups, flags, presets, timeout | Browser Web Worker |
-| SQL | SQLite, sample data, CSV import/export, schema explorer | Local sql.js WASM worker |
-| Mock API | Publish, update, test and delete synthetic JSON endpoints | Dedicated Worker + D1 |
-| Webhooks | Random endpoints, metadata-only default, optional redacted JSON | Separate Worker + D1 |
+| Key | Lab | What it does | Runs in |
+|---|---|---|---|
+| 1 | Regex | Live matches, capture and named groups table, replace preview, cheatsheet, share links (state in the URL hash) | Browser Web Worker |
+| 2 | SQL | SQLite with a sample shop (customers, orders), example queries, CSV import with number detection, drag and drop, Ctrl+Enter, CSV / Markdown export | Local sql.js WASM worker |
+| 3 | JSON | Format, minify, sort keys, escape as a string, line/column errors with plain-English hints, path queries like `items[*].sku` | Browser |
+| 4 | Decode | Auto-detects JWTs (claims, expiry in SGT), Base64/Base64URL, URLs and query params, percent-encoding, Unix timestamps and dates; encodes back | Browser |
+| 5 | Mock API | Publish, edit, test and delete synthetic JSON endpoints; copy curl | Dedicated Worker + D1 |
+| 6 | Webhooks | Random endpoints, live view, metadata-only default, optional redacted JSON | Separate Worker + D1 |
+
+Number keys 1–6 switch labs. Code layout: `public/js/app.js` (tab router), `public/js/ui.js` (shared helpers), one file per lab in `public/js/labs/`, workers in `public/js/*-worker.js` / `sql-engine.js`.
 
 ## Deploy
 
@@ -39,7 +43,7 @@ Generate two separate random tokens (openssl rand -hex 32 twice), keep in a pass
     npx wrangler secret put ADMIN_TOKEN --config workers/mock/wrangler.toml
     npx wrangler secret put ADMIN_TOKEN --config workers/webhook/wrangler.toml
 
-Never commit tokens or put them in URLs. Enter verified Worker base URLs and matching tokens in the UI; tokens are not saved by application code. Admin operations fail closed before a valid secret is configured.
+Never commit tokens or put them in URLs. Enter verified Worker base URLs and matching tokens in the UI; tokens are not saved by application code. The Worker base URL (not secret) is remembered in localStorage. Admin operations fail closed before a valid secret is configured.
 
 ## Security and blast radius
 
@@ -47,14 +51,14 @@ Never commit tokens or put them in URLs. Enter verified Worker base URLs and mat
 - Public mocks: JSON only, no custom headers/HTML/proxying, maximum 30 endpoints and 16 KiB response each.
 - Webhook: 10 owner-created endpoints, 50 newest requests per endpoint, 8 KiB payload, 120 accepted requests per endpoint per fixed hour. Request records hidden after 24 hours and removed by hourly cleanup. Platform backups/logs can have separate retention.
 - No header values, IP, raw URLs, queries or cookies stored by application code. Capture defaults to metadata only. Optional JSON redaction is key-based, best effort; secrets in arbitrary strings can remain. Never use real traffic.
-- No localStorage tokens; frontend compromise or malicious browser extensions can still steal inputs. Use synthetic data only, verify Worker URLs, keep secrets scoped. No third-party analytics.
+- No localStorage tokens (only the non-secret Worker URL is remembered); frontend compromise or malicious browser extensions can still steal inputs. Use synthetic data only, verify Worker URLs, keep secrets scoped. No third-party analytics.
 - Free quotas can be exhausted by public requests, even invalid ones. Per-endpoint limits do not cap all platform requests. Use edge rate limiting where available and disable Workers if abused. No paid upgrades without owner review.
 - SQL has 1 MB CSV cap, 100 columns, 10,000 rows, 20 statements, 1,000 result rows and a 10-second worker timeout. Results can be truncated; no durable data. Regex has a 1-second worker timeout.
 - Git is the recovery mechanism for code; test databases are disposable.
 
 ## Verification
 
-Run npm test (Node 22 built-in SQLite with D1 adapter), then npm run build and test the browser SQL sample and CSV import. Verify admin APIs return 401 without credentials, mock CRUD works, webhook metadata-only mode and redaction work, and hourly cleanup runs in Cloudflare. The local source package previously passed eight unit tests; live D1 and browser WASM were not verified. No security audit is claimed.
+Run npm test (Node 22 built-in SQLite with D1 adapter, plus the JSON/Decode helpers), then npm run build and test the browser SQL sample and CSV import. Verify admin APIs return 401 without credentials, mock CRUD works, webhook metadata-only mode and redaction work, and hourly cleanup runs in Cloudflare. v0.2: twelve unit tests pass; the UI was exercised in Chromium under the production CSP, including both API labs against `wrangler dev --local`. Live Cloudflare D1 was not exercised. No security audit is claimed.
 
 ## Maintenance contract
 
