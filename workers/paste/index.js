@@ -1,4 +1,4 @@
-import {TTL,HOUR,DAY,randomId,validate,reserve,ipKey,bounded,expired,validCode,randomCode,quickText,attempt,sealQuick,openQuick,QUICK_WINDOW} from './core.js';
+import {TTL,HOUR,DAY,randomId,validate,reserve,ipKey,bounded,expired,validCode,randomCode,quickText,attempt,sealQuick,openQuick,QUICK_WINDOW,validToken,newToken,tokenHash,signal} from './core.js';
 const basic={'Cache-Control':'no-store, max-age=0','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','X-Robots-Tag':'noindex, nofollow, noarchive','Permissions-Policy':'camera=(), microphone=(), geolocation=()'};
 const policy=creator=>"default-src 'none'; script-src 'self'"+(creator?' https://challenges.cloudflare.com':'')+"; style-src 'self'; connect-src 'self'"+(creator?' https://challenges.cloudflare.com':'')+"; frame-src "+(creator?'https://challenges.cloudflare.com':"'none'")+"; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'";
 function json(v,status=200){return new Response(JSON.stringify(v),{status,headers:{...basic,'Content-Security-Policy':policy(false),'Content-Type':'application/json; charset=utf-8'}});}
@@ -18,12 +18,12 @@ export default {async fetch(req,env){
   const u=new URL(req.url),path=u.pathname;
   if(u.hostname!==env.PUBLIC_HOST)return fail(404,'Not found');
   const page=path.match(/^\/p\/([a-f0-9]{32})$/);
-  if(req.method==='GET'&&(page||['/','/create.js','/read.js','/crypto.js','/style.css'].includes(path))){
-    const asset=page||path==='/'?new Request(new URL(page?'/reader.html':'/index.html',u)):req;
+  if(req.method==='GET'&&(page||['/','/create.js','/read.js','/crypto.js','/style.css','/direct','/direct.js','/direct-core.js'].includes(path))){
+    const asset=page||path==='/'||path==='/direct'?new Request(new URL(page?'/reader.html':path==='/direct'?'/direct.html':'/index.html',u)):req;
     const r=await env.ASSETS.fetch(asset);
     // The creator has Turnstile; the reader never loads a third-party script.
     const h=new Headers(r.headers);for(const [k,v] of Object.entries(basic))h.set(k,v);
-    h.set('Content-Security-Policy',policy(path==='/'));
+    h.set('Content-Security-Policy',policy(path==='/'||path==='/direct'));
     return new Response(r.body,{status:r.status,headers:h});
   }
   if(path==='/config'&&req.method==='GET')return json({enabled:ready(env),siteKey:ready(env)?env.TURNSTILE_SITE_KEY:null});
@@ -63,12 +63,32 @@ export default {async fetch(req,env){
     try{const text=await openQuick(record,env.TURNSTILE_SECRET);return expired(record,Date.now())?fail(410,'Paste expired'):json({text,expires:record.expires});}
     catch{return fail(410,'Paste unavailable');}
   }
+  const direct=path.match(/^\/api\/paste\/direct\/(start|join|answer|poll)$/);
+  if(direct&&req.method==='POST'){
+    if(!originOK(req,u))return fail(403,'Origin or content type rejected');
+    const op=direct[1];let input,body={};
+    try{
+      input=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await bounded(req,40000)));
+      if(op==='start')body.offer=signal(input.offer,'offer');
+      else {if(!validCode(input.code))throw Error();body.code=input.code;}
+      if(op==='answer')body.answer=signal(input.answer,'answer');
+      if(op==='answer'||op==='poll')body.hash=await tokenHash(input.token);
+    }catch{return fail(400,'Invalid signaling request');}
+    let token;
+    if(op==='start'||op==='join'){
+      const checked=await verify(input,req,env,op==='start'?'create_paste':'receive_paste');if(checked.error)return checked.error;
+      body.ip=await ipKey(env.TURNSTILE_SECRET,checked.ip,Date.now());token=newToken();body.hash=await tokenHash(token);
+    }
+    const result=await stub(env,'registry').fetch('https://internal/direct-'+op,{method:'POST',body:JSON.stringify(body)});
+    if(!result.ok||!token)return result;
+    return json({...await result.json(),token},result.status);
+  }
   const read=path.match(/^\/api\/paste\/([a-f0-9]{32})$/);
   if(read&&req.method==='GET')return stub(env,read[1]).fetch('https://internal/read');
   return fail(404,'Not found');
 }};
 async function cleanRegistry(tx,old,now){
-  for(const item of old?.active||[])if(item.expires<=now&&item.code)await tx.delete('quick:'+item.code);
+  for(const item of old?.active||[])if(item.expires<=now&&item.code)await tx.delete((item.direct?'direct:':'quick:')+item.code);
 }
 async function armRegistry(tx,state,now,attempts){
   const next=[Math.ceil((now+1)/HOUR)*HOUR,...(state?.active||[]).filter(x=>x.code&&x.expires>now).map(x=>x.expires)];
@@ -122,6 +142,48 @@ export class PasteStore {
         await tx.delete('quick:'+code);return {status:200,record};
       });
       return result.status===200?json(result.record):fail(result.status,result.status===429?'Too many attempts. Try again later.':'Code not found, expired or already received.');
+    }
+    if(u.pathname.startsWith('/direct-')&&req.method==='POST'){
+      const op=u.pathname.slice(8),input=await req.json();
+      const result=await s.transaction(async ()=>{
+        const tx=s,now=Date.now(),old=await tx.get('limits');
+        if(op==='start'){
+          const next=reserve(old,input.ip,now,randomId());if(!next)return {status:429};
+          await cleanRegistry(tx,old,now);
+          const used=new Set(next.active.map(x=>x.code));let code;
+          for(let i=0;i<32;i++){const c=randomCode();if(!used.has(c)){code=c;break;}}
+          if(code===undefined)return {status:429};
+          const expires=now+TTL;Object.assign(next.active.at(-1),{code,direct:true});
+          await tx.put('direct:'+code,{offer:input.offer,sender:input.hash,expires,polls:0});
+          await tx.put('limits',next);await armRegistry(tx,next,now,await tx.get('attempts'));
+          return {status:201,data:{code,expires}};
+        }
+        if(!validCode(input.code))return {status:400};
+        const key='direct:'+input.code;
+        if(op==='join'){
+          const next=attempt(await tx.get('attempts'),input.ip,now);if(!next)return {status:429};
+          await tx.put('attempts',next);await armRegistry(tx,old,now,next);
+          const p=await tx.get(key);
+          if(expired(p,now)||p.receiver)return {status:410};
+          p.receiver=input.hash;await tx.put(key,p);
+          return {status:200,data:{offer:p.offer,expires:p.expires}};
+        }
+        const p=await tx.get(key);
+        if(expired(p,now))return {status:410};
+        if(op==='answer'){
+          if(p.receiver!==input.hash||p.answer)return {status:403};
+          p.answer=input.answer;delete p.offer;await tx.put(key,p);return {status:200,data:{ok:true}};
+        }
+        if(op==='poll'){
+          if(p.sender!==input.hash)return {status:403};
+          if(p.polls>=80)return {status:429};
+          p.polls++;
+          if(p.answer){await tx.delete(key);return {status:200,data:{answer:p.answer}};}
+          await tx.put(key,p);return {status:200,data:{answer:null}};
+        }
+        return {status:404};
+      });
+      return result.data?json(result.data,result.status):fail(result.status,result.status===429?'Pairing limit reached':result.status===403?'Pairing credential rejected':'Pairing unavailable or expired');
     }
     if(u.pathname==='/create'&&req.method==='POST'){
       const record=await req.json();

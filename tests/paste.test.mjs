@@ -113,3 +113,36 @@ test('registry alarm deletes unredeemed expired quick payloads',async()=>{
   await store.alarm();assert.equal(ctx.map.has('quick:'+v.code),false);
   assert.equal((await ctx.storage.get('limits')).active.length,0);
 });
+
+test('direct pairing only permits its selected receiver and sender, consumes signaling',async()=>{
+  const ctx=mock(),store=new PasteStore(ctx);
+  const started=await store.fetch(req('direct-start',{ip:'sender-ip',hash:'sender-hash',offer:'offer'}));
+  assert.equal(started.status,201);const {code,expires}=await started.json();
+  assert.ok(validCode(code));assert.ok(expires>Date.now());
+  assert.equal((await store.fetch(req('quick-receive',{code,ip:'other'}))).status,410);
+  assert.equal((await store.fetch(req('direct-poll',{code,hash:'wrong'}))).status,403);
+  const joined=await store.fetch(req('direct-join',{code,ip:'recipient-ip',hash:'recipient-hash'}));
+  assert.equal(joined.status,200);assert.equal((await joined.json()).offer,'offer');
+  assert.equal((await store.fetch(req('direct-join',{code,ip:'second-ip',hash:'second'}))).status,410);
+  assert.equal((await store.fetch(req('direct-answer',{code,hash:'sender-hash',answer:'bad'}))).status,403);
+  assert.equal((await store.fetch(req('direct-answer',{code,hash:'recipient-hash',answer:'answer'}))).status,200);
+  const answer=await store.fetch(req('direct-poll',{code,hash:'sender-hash'}));
+  assert.equal((await answer.json()).answer,'answer');assert.equal(ctx.map.has('direct:'+code),false);
+  assert.equal((await store.fetch(req('direct-poll',{code,hash:'sender-hash'}))).status,410);
+});
+test('direct pairing shares quotas, caps polling and cleans expired offers',async()=>{
+  const ctx=mock(),store=new PasteStore(ctx);
+  const start=()=>store.fetch(req('direct-start',{ip:'sender',hash:'sender',offer:'offer'}));
+  const a=await (await start()).json();
+  for(let i=0;i<80;i++)assert.equal((await store.fetch(req('direct-poll',{code:a.code,hash:'sender'}))).status,200);
+  assert.equal((await store.fetch(req('direct-poll',{code:a.code,hash:'sender'}))).status,429);
+  assert.equal((await start()).status,201);assert.equal((await start()).status,201);assert.equal((await start()).status,429);
+  const old=await ctx.storage.get('limits');old.active.forEach(v=>v.expires=Date.now()-1);await ctx.storage.put('limits',old);
+  await store.alarm();assert.equal([...ctx.map.keys()].some(k=>k.startsWith('direct:')),false);
+});
+test('direct route is disabled when paste service is disabled',async()=>{
+  const env={PUBLIC_HOST:'paste.chriscyanya.com',PUBLIC_ENABLED:'false',ASSETS:{fetch:async req=>new Response(new URL(req.url).pathname)}};
+  const base='https://paste.chriscyanya.com';
+  assert.equal((await worker.fetch(new Request(base+'/api/paste/direct/start',{method:'POST'}),env)).status,503);
+  assert.equal(await (await worker.fetch(new Request(base+'/direct'),env)).text(),'/direct.html');
+});

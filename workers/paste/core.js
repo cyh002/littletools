@@ -69,3 +69,12 @@ export async function openQuick(record,secret){
   const key=await quickKey(secret);
   return new TextDecoder('utf-8',{fatal:true}).decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:decode64(record.iv,12)},key,decode64(record.ciphertext,MAX_CIPHER)));
 }
+
+export const validToken=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+export const newToken=()=>hex(crypto.getRandomValues(new Uint8Array(32)));
+export async function tokenHash(v){if(!validToken(v))throw Error('Invalid token');return hex(await crypto.subtle.digest('SHA-256',enc.encode(v)));}
+export function signal(v,type){
+  if(typeof v!=='string'||enc.encode(v).length>16384||!v.startsWith('v=0')||!/^m=application /m.test(v)||/^m=(audio|video) /m.test(v)||!/^a=fingerprint:sha-256 /mi.test(v)||/^a=candidate:.* typ relay(?: |$)/mi.test(v))throw Error('Invalid data-channel SDP');
+  if(!['offer','answer'].includes(type))throw Error('Invalid type');
+  return v;
+}
