@@ -22,9 +22,19 @@ export function capture({method,headers,query,body,bytes,mode,at}){
   const visible=new Set(['content-type','content-length','accept','user-agent','x-request-id','x-event-type','x-webhook-event']);
   const h=Object.fromEntries(headers.filter(([k])=>!k.startsWith('cf-')&&!/^(true-client-ip|x-real-ip)$/i.test(k)).slice(0,100).map(([k,v])=>[k,inspect&&visible.has(k)&&!secret.test(k)?v.slice(0,256):'[hidden]']));
   const q=query.slice(0,100).map(([k,v])=>[k,inspect&&!secret.test(k)?v.slice(0,256):'[hidden]']);
-  let parsed,valid=false;
-  try{parsed=JSON.parse(body);valid=true;}catch{}
-  return {method,at,bytes,headers:h,query:q,shape:valid?shape(parsed):null,body:inspect?(valid?JSON.stringify(redact(parsed),null,2):body):null,format:valid?'json':'text'};
+  let parsed,format='text';
+  const mime=headers.find(([k])=>k==='content-type')?.[1]?.split(';')[0].trim().toLowerCase();
+  try{parsed=JSON.parse(body);format='json';}catch{}
+  if(format==='text'&&mime==='application/x-www-form-urlencoded'){
+    const fields=new Map();
+    for(const [k,v] of new URLSearchParams(body)){
+      const prior=fields.get(k);
+      fields.set(k,prior===undefined?v:Array.isArray(prior)?[...prior,v]:[prior,v]);
+    }
+    parsed=Object.fromEntries(fields);format='form';
+  }
+  const structured=format!=='text';
+  return {method,at,bytes,headers:h,query:q,shape:structured?shape(parsed):null,body:inspect?(structured?JSON.stringify(redact(parsed),null,2):body):null,format};
 }
 export function options(input){
   if(!input||!['shape','preview'].includes(input.mode)||!STATUSES.includes(input.status))throw Error('Invalid session options');
