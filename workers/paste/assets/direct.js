@@ -68,11 +68,15 @@ function attach(s,dc){
   dc.onerror=()=>fail(s,'Direct connection failed.');
   // Handle messages sequentially, including async finalization.
   dc.onmessage=e=>{
-    s.queue=s.queue.then(()=>handle(s,e.data)).catch(()=>fail(s,'Invalid or interrupted transfer.'));
+    if(active!==s||s.complete)return;
+    const bytes=typeof e.data==='string'?e.data.length*3:e.data.byteLength;
+    s.queued=(s.queued||0)+bytes;
+    if(!Number.isFinite(bytes)||s.queued>2*1024*1024){fail(s,'Unexpected incoming traffic.');return;}
+    s.queue=s.queue.then(()=>handle(s,e.data)).catch(()=>fail(s,'Invalid or interrupted transfer.')).finally(()=>{s.queued-=bytes;});
   };
 }
 function finish(s){
-  s.complete=true;clearInterval(s.timer);s.file=null;s.text='';$('file').value='';$('text').value='';
+  s.complete=true;clearInterval(s.timer);s.timer=setTimeout(()=>{if(active===s)clear('Completed transfer cleared.');},300000);s.file=null;s.text='';$('file').value='';$('text').value='';
   $('remaining').textContent='';show('verify',false);show('approve-box',false);show('incoming',false);show('pairing',false);
 }
 async function handle(s,data){
@@ -101,7 +105,7 @@ async function handle(s,data){
     show('download',!!result.file);show('result',true);send(s,{type:'ack'});finish(s);state('Received. Copy the text or download the file.');return;
   }
   if(m.type==='ack'&&s.role==='send'&&s.phase==='awaiting-ack'){
-    finish(s);state('Transfer complete. The receiver confirmed receipt.');return;
+    finish(s);s.dc.close();s.pc.close();state('Transfer complete. The receiver confirmed receipt.');return;
   }
   throw Error('Unexpected message');
 }
