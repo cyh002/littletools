@@ -9,7 +9,7 @@
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks and endpoint diagnostics.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css?v=3">
-  <script type="module" src="/js/app.js?v=3"></script>
+  <script type="module" src="/js/app.js?v=4"></script>
 </head>
 <body>
 <header class="top">
@@ -34,6 +34,7 @@
     <a href="#mock" data-tab="mock" class="remote"><kbd>5</kbd>Mock API</a>
     <a href="#webhook" data-tab="webhook" class="remote"><kbd>6</kbd>Webhooks</a>
     <a href="#endpoint" data-tab="endpoint"><kbd>7</kbd>Endpoint</a>
+    <a href="#paste" data-tab="paste" class="remote"><kbd>8</kbd>Paste</a>
   </nav>
 
   <!-- 01 Regex -->
@@ -357,9 +358,19 @@ ORDER BY total_spend DESC;</textarea>
     </div>
   </section>
 
+  <section id="paste" class="lab" hidden>
+    <div class="section-head"><div><h2>Five-minute Paste</h2><p>Share short synthetic text snippets between devices. Each paste expires five minutes after creation.</p></div><span class="tag remote">encrypted · temporary</span></div>
+    <div class="panel">
+      <p>Text is encrypted in your browser. The full share link includes its decryption key. No public directory, HTML rendering, accounts or file uploads.</p>
+      <p class="notice">Anyone with the full link can read it. Never paste live credentials, personal or customer data. Expiry prevents further retrieval, not copying or screenshots.</p>
+      <div class="actions"><a href="https://paste.chriscyanya.com/" target="_blank" rel="noopener noreferrer">Open five-minute Pastebin (once deployed) →</a></div>
+      <p class="muted">8 KiB maximum · 30 retrievals · five-minute lifetime · separate service</p>
+    </div>
+  </section>
+
   <footer>
     <span>littletools · no accounts, no tracking</span>
-    <span>press 1–7 to switch</span>
+    <span>press 1–8 to switch</span>
   </footer>
 </main>
 </body>
