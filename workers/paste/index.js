@@ -1,4 +1,4 @@
-import {TTL,HOUR,DAY,randomId,validate,reserve,ipKey,bounded,expired,validCode,randomCode,quickText,attempt,sealQuick,openQuick,QUICK_WINDOW,validToken,newToken,tokenHash,signal} from './core.js';
+import {TTL,HOUR,DAY,randomId,validate,reserve,ipKey,bounded,expired,validCode,randomCode,quickText,attempt,sealQuick,openQuick,QUICK_WINDOW,validToken,newToken,tokenHash,signal,directLimitMessage} from './core.js';
 const basic={'Cache-Control':'no-store, max-age=0','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','X-Robots-Tag':'noindex, nofollow, noarchive','Permissions-Policy':'camera=(), microphone=(), geolocation=()'};
 const policy=(creator,embedded=false)=>"default-src 'none'; script-src 'self'"+(creator?' https://challenges.cloudflare.com':'')+"; style-src 'self'; connect-src 'self'"+(creator?' https://challenges.cloudflare.com':'')+"; frame-src "+(creator?'https://challenges.cloudflare.com':"'none'")+"; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors "+(embedded?"https://tools.chriscyanya.com":"'none'")+"; object-src 'none'";
 function json(v,status=200){return new Response(JSON.stringify(v),{status,headers:{...basic,'Content-Security-Policy':policy(false),'Content-Type':'application/json; charset=utf-8'}});}
@@ -150,7 +150,7 @@ export class PasteStore {
       const result=await s.transaction(async ()=>{
         const tx=s,now=Date.now(),old=await tx.get('limits');
         if(op==='start'){
-          const next=reserve(old,input.ip,now,randomId());if(!next)return {status:429};
+          const next=reserve(old,input.ip,now,randomId(),'direct');if(!next)return {status:429,message:directLimitMessage(old,input.ip,now)};
           await cleanRegistry(tx,old,now);
           const used=new Set(next.active.map(x=>x.code));let code;
           for(let i=0;i<32;i++){const c=randomCode();if(!used.has(c)){code=c;break;}}
@@ -163,7 +163,7 @@ export class PasteStore {
         if(!validCode(input.code))return {status:400};
         const key='direct:'+input.code;
         if(op==='join'){
-          const next=attempt(await tx.get('attempts'),input.ip,now);if(!next)return {status:429};
+          const next=attempt(await tx.get('attempts'),input.ip,now);if(!next)return {status:429,message:'Too many code attempts. Try again in '+Math.max(1,Math.ceil((QUICK_WINDOW-now%QUICK_WINDOW)/60000))+' min.'};
           await tx.put('attempts',next);await armRegistry(tx,old,now,next);
           const p=await tx.get(key);
           if(expired(p,now)||p.receiver)return {status:410};
@@ -178,14 +178,14 @@ export class PasteStore {
         }
         if(op==='poll'){
           if(p.sender!==input.hash)return {status:403};
-          if(p.polls>=80)return {status:429};
+          if(p.polls>=80)return {status:429,message:'Pairing timed out. Create a new code.'};
           p.polls++;
           if(p.answer){await tx.delete(key);return {status:200,data:{answer:p.answer}};}
           await tx.put(key,p);return {status:200,data:{answer:null}};
         }
         return {status:404};
       });
-      return result.data?json(result.data,result.status):fail(result.status,result.status===429?'Pairing limit reached':result.status===403?'Pairing credential rejected':'Pairing unavailable or expired');
+      return result.data?json(result.data,result.status):fail(result.status,result.message||(result.status===429?'Pairing temporarily unavailable. Try again shortly.':result.status===403?'Pairing credential rejected':'Pairing unavailable or expired'));
     }
     if(u.pathname==='/create'&&req.method==='POST'){
       const record=await req.json();
