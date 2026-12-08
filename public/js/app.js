@@ -4,8 +4,9 @@ import * as sql from './labs/sql.js';
 import * as json from './labs/json.js';
 import * as decode from './labs/decode.js';
 import * as remote from './labs/remote.js';
+import * as endpoint from './labs/endpoint.js';
 
-const LABS = ['regex', 'sql', 'json', 'decode', 'mock', 'webhook'];
+const LABS = ['regex', 'sql', 'json', 'decode', 'mock', 'webhook', 'endpoint'];
 
 function show() {
   // The hash can carry lab state after a "?", e.g. #regex?p=…
@@ -22,13 +23,13 @@ function show() {
   if (id === 'sql') sql.load(); // the SQLite WASM only downloads when someone opens SQL
 }
 
-// Number keys 1-6 jump between labs, unless you're typing in a field.
+// Number keys 1-7 jump between labs, unless you're typing in a field.
 document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return;
   const n = Number(e.key);
   if (n >= 1 && n <= LABS.length) location.hash = LABS[n - 1];
 });
 
-for (const lab of [regex, sql, json, decode, remote]) lab.init();
+for (const lab of [regex, sql, json, decode, remote, endpoint]) lab.init();
 window.addEventListener('hashchange', show);
 show();
