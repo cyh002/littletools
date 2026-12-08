@@ -1,0 +1,11 @@
+order_id,customer,country,item,qty,price,ordered_at
+1001,Alex,SG,keyboard,1,149.00,2026-11-02
+1002,Sam,ID,keycaps,2,33.50,2026-11-03
+1003,Jo,SG,monitor,1,320.00,2026-11-05
+1004,Kim,MY,mouse,1,45.90,2026-11-05
+1005,Alex,SG,cable,3,9.90,2026-11-09
+1006,Linh,VN,desk mat,1,28.00,2026-11-12
+1007,Ana,PH,headphones,1,189.00,2026-11-15
+1008,Jo,SG,webcam,1,95.00,2026-11-20
+1009,Sam,ID,stand,1,59.00,2026-11-21
+1010,Mei,MY,lamp,2,42.00,2026-11-28
