@@ -4,12 +4,14 @@ on:
     paths:
       - 'workers/paste/**'
       - 'tests/paste.test.mjs'
+      - 'tests/direct-transfer.test.mjs'
       - '.github/workflows/paste.yml'
   push:
     branches: [main]
     paths:
       - 'workers/paste/**'
       - 'tests/paste.test.mjs'
+      - 'tests/direct-transfer.test.mjs'
 permissions:
   contents: read
 jobs:
@@ -21,5 +23,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/paste.test.mjs
-      - run: node --check workers/paste/assets/create.js && node --check workers/paste/assets/read.js
+      - run: node --test tests/paste.test.mjs tests/direct-transfer.test.mjs
+      - run: node --check workers/paste/assets/create.js && node --check workers/paste/assets/read.js && node --check workers/paste/assets/direct.js
