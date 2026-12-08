@@ -72,7 +72,7 @@ test('public API disabled by default and reader excludes third-party scripts',as
   const reader=await worker.fetch(new Request(base+'/p/'+'a'.repeat(32)),env);
   assert.equal(await reader.text(),'/reader.html');assert.ok(!reader.headers.get('Content-Security-Policy').includes('challenges.cloudflare.com'));
   const creator=await worker.fetch(new Request(base+'/'),env);
-  assert.equal(await creator.text(),'/index.html');assert.ok(creator.headers.get('Content-Security-Policy').includes('challenges.cloudflare.com'));
+  assert.equal(await creator.text(),'/direct.html');assert.ok(creator.headers.get('Content-Security-Policy').includes('challenges.cloudflare.com'));
   assert.equal((await worker.fetch(new Request(base+'/reader.html'),env)).status,503);
 });
 
@@ -153,7 +153,7 @@ test('direct route is disabled when paste service is disabled',async()=>{
 test('only designated transfer embed routes permit LittleTools framing',async()=>{
   const env={PUBLIC_HOST:'paste.chriscyanya.com',PUBLIC_ENABLED:'false',ASSETS:{fetch:async req=>new Response(new URL(req.url).pathname,{headers:{'X-Frame-Options':'DENY'}})}};
   const base='https://paste.chriscyanya.com';
-  for(const [path,asset] of [['/embed/','/index.html'],['/embed/direct','/direct.html']]){
+  for(const [path,asset] of [['/embed/','/direct.html'],['/embed/direct','/direct.html']]){
     const response=await worker.fetch(new Request(base+path),env);
     assert.equal(await response.text(),asset);
     assert.equal(response.headers.get('X-Frame-Options'),null);
