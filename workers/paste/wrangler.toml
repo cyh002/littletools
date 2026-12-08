@@ -1,0 +1,32 @@
+name = "littletools-paste"
+main = "index.js"
+compatibility_date = "2026-02-24"
+workers_dev = false
+preview_urls = false
+
+[vars]
+PUBLIC_ENABLED = "false"
+PUBLIC_HOST = "paste.chriscyanya.com"
+TURNSTILE_SITE_KEY = ""
+
+[observability]
+enabled = false
+
+[assets]
+directory = "./assets"
+binding = "ASSETS"
+run_worker_first = true
+html_handling = "none"
+not_found_handling = "none"
+
+[[routes]]
+pattern = "paste.chriscyanya.com"
+custom_domain = true
+
+[[durable_objects.bindings]]
+name = "PASTES"
+class_name = "PasteStore"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["PasteStore"]
