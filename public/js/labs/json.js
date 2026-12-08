@@ -78,8 +78,57 @@ export function getPath(value, path) {
   return tokens.includes('*') ? out : out[0];
 }
 
-function show(output, value) {
+function renderTree(value, key, comma = '', depth = 0) {
+  const row = el('div');
+  if (key !== undefined) row.append(el('span', JSON.stringify(key), 'json-key'), ': ');
+
+  if (value === null || typeof value !== 'object') {
+    const type = value === null ? 'null' : typeof value;
+    row.append(el('span', JSON.stringify(value), 'json-' + type), comma);
+    return row;
+  }
+
+  const array = Array.isArray(value);
+  const entries = Object.entries(value);
+  const [start, end] = array ? ['[', ']'] : ['{', '}'];
+  if (!entries.length) {
+    row.append(start + end + comma);
+    return row;
+  }
+
+  const details = el('details');
+  details.open = depth < 2;
+  const summary = el('summary');
+  summary.append(...row.childNodes, start);
+  const count = entries.length;
+  const noun = array ? 'item' : 'key';
+  summary.append(el('span', ` ${count} ${noun}${count === 1 ? '' : 's'} `, 'json-count'),
+    el('span', end + comma, 'json-count'));
+
+  const children = el('div', undefined, 'json-children');
+  entries.forEach(([name, child], index) => {
+    children.append(renderTree(child, array ? undefined : name, index < count - 1 ? ',' : '', depth + 1));
+  });
+  details.append(summary, children, el('div', end + comma));
+  return details;
+}
+
+function setView(raw) {
+  $('json-out').hidden = !raw;
+  $('json-tree').hidden = raw;
+  $('json-view').textContent = raw ? 'Show tree' : 'Show raw';
+  $('json-expand').hidden = raw;
+  $('json-collapse').hidden = raw;
+}
+
+function show(output, value, raw = false) {
+  const tree = $('json-tree');
+  tree.replaceChildren(renderTree(JSON.parse(output)));
+  const foldable = Boolean(tree.querySelector('details'));
+  $('json-expand').disabled = !foldable;
+  $('json-collapse').disabled = !foldable;
   $('json-out').value = output;
+  setView(raw);
   $('json-stats').textContent = `${stats(value)} · ${new TextEncoder().encode(output).length.toLocaleString()} bytes`;
   $('json-in').removeAttribute('aria-invalid');
 }
@@ -89,7 +138,7 @@ function apply(kind) {
     const v = parse();
     const indent = $('json-indent').value === 'tab' ? '\t' : Number($('json-indent').value);
     if (kind === 'format') show(JSON.stringify(v, null, indent), v);
-    if (kind === 'minify') show(JSON.stringify(v), v);
+    if (kind === 'minify') show(JSON.stringify(v), v, true);
     if (kind === 'sort') show(JSON.stringify(sortKeys(v), null, indent), v);
     if (kind === 'escape') show(JSON.stringify(JSON.stringify(v)), v); // as a string literal, for embedding
     status('json-status', 'Valid JSON.');
@@ -122,6 +171,12 @@ export function init() {
   onSubmitKey($('json-in'), () => apply('format'));
   $('json-indent').onchange = () => apply('format');
   $('json-path').addEventListener('input', query);
+  $('json-view').onclick = () => setView($('json-out').hidden);
+  for (const [action, open] of [['expand', true], ['collapse', false]]) {
+    $('json-' + action).onclick = () => {
+      for (const branch of $('json-tree').querySelectorAll('details')) branch.open = open;
+    };
+  }
   $('json-copy').onclick = (e) => copyWithFeedback(e.currentTarget, $('json-out').value);
   $('json-download').onclick = () => download('data.json', $('json-out').value, 'application/json');
   $('json-swap').onclick = () => { if ($('json-out').value) { $('json-in').value = $('json-out').value; apply('format'); } };

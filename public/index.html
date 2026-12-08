@@ -189,7 +189,13 @@ ORDER BY total_spend DESC;</textarea>
             <button id="json-download" class="secondary small" type="button">Download</button>
           </div>
         </div>
-        <textarea id="json-out" rows="22" spellcheck="false" readonly aria-label="Output"></textarea>
+        <div class="actions">
+          <button id="json-view" class="secondary small" type="button" aria-controls="json-tree json-out">Show raw</button>
+          <button id="json-expand" class="secondary small" type="button" aria-controls="json-tree">Expand all</button>
+          <button id="json-collapse" class="secondary small" type="button" aria-controls="json-tree">Collapse all</button>
+        </div>
+        <div id="json-tree" class="json-tree" role="region" aria-label="JSON output tree" tabindex="0"></div>
+        <textarea id="json-out" rows="22" spellcheck="false" readonly aria-label="Raw JSON output" hidden></textarea>
         <p class="muted mono" id="json-stats"></p>
       </div>
     </div>
