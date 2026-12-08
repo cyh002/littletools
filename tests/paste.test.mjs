@@ -146,3 +146,19 @@ test('direct route is disabled when paste service is disabled',async()=>{
   assert.equal((await worker.fetch(new Request(base+'/api/paste/direct/start',{method:'POST'}),env)).status,503);
   assert.equal(await (await worker.fetch(new Request(base+'/direct'),env)).text(),'/direct.html');
 });
+
+test('only designated transfer embed routes permit LittleTools framing',async()=>{
+  const env={PUBLIC_HOST:'paste.chriscyanya.com',PUBLIC_ENABLED:'false',ASSETS:{fetch:async req=>new Response(new URL(req.url).pathname,{headers:{'X-Frame-Options':'DENY'}})}};
+  const base='https://paste.chriscyanya.com';
+  for(const [path,asset] of [['/embed/','/index.html'],['/embed/direct','/direct.html']]){
+    const response=await worker.fetch(new Request(base+path),env);
+    assert.equal(await response.text(),asset);
+    assert.equal(response.headers.get('X-Frame-Options'),null);
+    assert.match(response.headers.get('Content-Security-Policy'),/frame-ancestors https:\/\/tools\.chriscyanya\.com;/);
+  }
+  for(const path of ['/','/direct','/p/'+'a'.repeat(32),'/api/paste/'+'a'.repeat(32)]){
+    const response=await worker.fetch(new Request(base+path),env);
+    assert.equal(response.headers.get('X-Frame-Options'),'DENY');
+    assert.match(response.headers.get('Content-Security-Policy'),/frame-ancestors 'none'/);
+  }
+});

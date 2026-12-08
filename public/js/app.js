@@ -8,6 +8,26 @@ import * as endpoint from './labs/endpoint.js';
 
 const LABS = ['regex', 'sql', 'json', 'decode', 'mock', 'webhook', 'endpoint', 'paste'];
 
+const pasteOrigin = 'https://paste.chriscyanya.com';
+let pasteStarted = false, pasteTimer;
+window.addEventListener('message', e => {
+  const frame = document.getElementById('paste-frame');
+  if (!frame || e.origin !== pasteOrigin || e.source !== frame.contentWindow || e.data?.type !== 'littletools:transfer-height' || !Number.isFinite(e.data.height)) return;
+  frame.height = String(Math.max(340, Math.min(1800, Math.ceil(e.data.height))));
+  clearTimeout(pasteTimer);
+  document.getElementById('paste-loading').hidden = true;
+});
+function loadPaste() {
+  if (pasteStarted) return;
+  const frame = document.getElementById('paste-frame');
+  if (!frame) return;
+  pasteStarted = true;
+  frame.src = frame.dataset.src;
+  pasteTimer = setTimeout(() => {
+    const status = document.getElementById('paste-loading');
+    if (!status.hidden) status.textContent = 'Transfer unavailable. Check the Paste Worker deployment or reload.';
+  }, 12000);
+}
 function show() {
   // The hash can carry lab state after a "?", e.g. #regex?p=…
   let id = location.hash.slice(1).split('?')[0];
@@ -20,6 +40,7 @@ function show() {
     }
     else t.removeAttribute('aria-current');
   }
+  if (id === 'paste') loadPaste();
   if (id === 'sql') sql.load(); // the SQLite WASM only downloads when someone opens SQL
 }
 

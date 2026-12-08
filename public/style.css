@@ -284,3 +284,7 @@ table.ref td { max-width: none; color: #b9b2a2; }
 /* Keep JSON output readable even with long values. */
 .json-tree { color: var(--ink); }
 #json-out { min-height: min(29rem, 65vh); }
+
+/* Transfer runs in an isolated frame; only its height is shared. */
+#paste-frame { display: block; width: 100%; border: 0; background: var(--bg); min-height: 340px; }
+#paste-loading { margin: .4rem 0; }
