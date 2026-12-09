@@ -110,7 +110,12 @@ test('the AI prompt carries the rules and the current settings', () => {
   const p = buildPrompt(SPEC);
   assert.match(p, /```json\n\{/);
   assert.match(p, /awq4/);
-  assert.match(p, /Use null for anything you can't confirm/);
+  assert.match(p, /Don't write any JSON yet/);
+  assert.match(p, /ask me about all of them at once in one short numbered list/);
+  assert.match(p, /1\. GPU model and memory per GPU/);
+  assert.match(p, /6\. How many requests at once/);
+  assert.match(p, /If I don't mention KV cache precision/);
+  assert.match(p, /not facts about my setup/);
   assert.deepEqual(parseSpec(p).config, SPEC.model.config); // its own JSON reads back
 });
 

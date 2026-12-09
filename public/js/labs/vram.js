@@ -266,13 +266,32 @@ const intFmt = (n) => new Intl.NumberFormat('en-US').format(n);
 
 const SERVERS = { vllm: 'vllm', sglang: 'vllm', tensorrt: 'vllm', 'tensorrt-llm': 'vllm', llamacpp: 'llamacpp', 'llama.cpp': 'llamacpp', ollama: 'llamacpp', 'lm studio': 'llamacpp', lmstudio: 'llamacpp' };
 
-/** The prompt to paste into an AI: rules plus the current settings as the JSON to fill in. */
+/** What only the user knows, so the AI asks rather than assumes. */
+const ASK = [
+  'GPU model and memory per GPU, or the machine (for example a Mac or DGX Spark and how much memory it has)',
+  'How many GPUs or machines',
+  'The model, and the exact checkpoint or quantization (for example the Hugging Face repo or GGUF file)',
+  'The server: vLLM, SGLang, llama.cpp, Ollama, LM Studio or another',
+  'Tokens per request (prompt plus answer)',
+  'How many requests at once',
+];
+
+/** The prompt to paste into an AI: ask for what's missing, then fill in the JSON. */
 export function buildPrompt(spec) {
-  return `I'm working out how much GPU memory it takes to serve an LLM. Fill in the JSON below for my setup, then reply with only the completed JSON in one \`\`\`json code block.
+  return `I'm working out how much GPU memory it takes to serve an LLM. You'll fill in the JSON at the end for my setup.
 
 My setup: <describe it here: GPUs and how many, the model and the exact checkpoint, the server, tokens per request, and how many requests at once>
 
-Rules:
+Step 1: check what I've told you. Don't write any JSON yet.
+Only I can tell you these:
+${ASK.map((x, i) => `${i + 1}. ${x}`).join('\n')}
+If any of them is missing or could mean more than one thing (for example a model with several quantized checkpoints, or a GPU sold with different memory sizes), ask me about all of them at once in one short numbered list, give a typical choice for each so I can just say "yes", and wait for my answer. Don't use the values in the JSON below to fill these gaps: they're only the calculator's current settings, not facts about my setup.
+If I don't mention KV cache precision, use the server's default (fp16) and say that you did.
+Look up everything else yourself (the config.json, parameter count, bits per weight, GPU memory). Ask me about those only if you can't find a source.
+
+Step 2: once you have everything, reply with only the completed JSON in one \`\`\`json code block.
+
+Rules for the JSON:
 - model.config: the model's config.json from its Hugging Face repo, copied unchanged. For a multimodal model, its text_config is enough. It must include model_type, num_hidden_layers, hidden_size, num_attention_heads, num_key_value_heads, head_dim, intermediate_size, vocab_size and max_position_embeddings, plus any sliding_window or layer_types, mixture-of-experts fields (num_experts or num_local_experts, num_experts_per_tok, moe_intermediate_size) and compressed-attention fields (kv_lora_rank, qk_rope_head_dim).
 - model.params_billion: the published total parameter count of the text model, in billions.
 - model.weight_format: one of ${QUANTS.map((q) => q[0]).join(', ')}.
@@ -281,10 +300,10 @@ Rules:
 - hardware.server: "vllm" (also SGLang, TensorRT-LLM) or "llamacpp" (also Ollama, LM Studio).
 - hardware.usable_fraction: the share of GPU memory the server may use. vLLM's gpu_memory_utilization defaults to 0.9; use 0.95 for llama.cpp.
 - workload.kv_cache_dtype: one of ${KV_TYPES.map((k) => k[0]).join(', ')}.
-- Use null for anything you can't confirm from a source. Don't guess.
+- Use null only for a figure neither you nor I could confirm. Don't guess.
 - List the pages you used in sources.
 
-These are my current settings. Replace them with mine:
+The calculator's current settings, to replace with mine:
 
 \`\`\`json
 ${JSON.stringify(spec, null, 2)}
