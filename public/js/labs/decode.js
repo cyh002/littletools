@@ -1,6 +1,7 @@
 // Decode: paste a JWT, Base64, URL, percent-encoded text or a Unix timestamp; it works out which.
 // Also encodes the other way. Everything runs in this tab.
 import { $, el, status, copyWithFeedback, relative, table, saveBlob } from '../ui.js?v=2';
+import { jsonPre } from '../pretty-json.js?v=1';
 import { sniff, parseDataUrl, humanBytes } from './convert-core.js?v=1';
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
@@ -61,7 +62,7 @@ function card(title, ...children) {
 
 function copyable(text, className = 'preview', copyText = text) {
   const wrap = el('div', undefined, 'copyable');
-  const pre = el('pre', text, className);
+  const pre = jsonPre(text, className);
   const b = el('button', 'Copy', 'secondary small');
   b.type = 'button';
   b.addEventListener('click', () => copyWithFeedback(b, copyText));

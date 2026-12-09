@@ -1,4 +1,5 @@
 import {$,el,status,copyWithFeedback,download,table} from '../ui.js?v=2';
+import {jsonPre} from '../pretty-json.js?v=1';
 import {endpoint,modelPlan,mcpRequest,request,evaluate,classify,LEGACY,MODERN} from './endpoint-core.js';
 let active=null,results=[],baseline=[],last=null,session=null;
 const val=id=>$(id).value;
@@ -30,7 +31,7 @@ function render(){
   for(const r of results){
     const d=el('details');d.append(el('summary',r.label+' · '+r.outcome+' · '+(r.status??'—')+' · '+(r.ms??'—')+' ms'));
     d.append(el('p',r.note,'muted'));
-    if(r.raw!==undefined){const p=el('pre',r.raw||'(empty response)','preview');d.append(p);}
+    if(r.raw!==undefined)d.append(r.raw?jsonPre(r.raw):el('pre','(empty response)','preview'));
     root.append(d);
   }
   const compare=$('ep-compare');compare.replaceChildren();
