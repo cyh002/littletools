@@ -6,7 +6,7 @@
 <title>Webhook Inspector · littletools</title>
 <link rel="stylesheet" href="/style.css?v=2">
 <script defer src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></script>
-<script type="module" src="/app.js?v=2"></script>
+<script type="module" src="/app.js?v=3"></script>
 <script type="module" src="/embed.js?v=1"></script>
 </head>
 <body><main>
@@ -21,7 +21,7 @@
 </section>
 <section id="session" hidden>
 <h2>Listening URL</h2><input id="url" readonly aria-label="Webhook URL"><div class="actions"><button id="copy-url">Copy URL</button><button id="sample">Send sample</button><button id="curl">Copy sample cURL</button><button id="clear">Clear view</button><button id="stop">Stop listening</button></div>
-<p id="state" role="status"></p><p class="muted">Keep this open: requests sent while it is closed are discarded.</p>
+<p id="state" role="status"></p><p class="muted">Any path after the URL works too (e.g. <code>/v1/chat/completions</code>). Keep this open: requests sent while it is closed are discarded.</p>
 <div class="columns"><section><h2>Requests <span id="count"></span></h2><div id="requests"></div></section><section><h2>Selected request</h2><div id="detail">Send a request to get started.</div></section></div>
 </section>
 <footer>1 hour · 50 requests · 8 KiB body · nothing stored</footer>

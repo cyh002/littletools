@@ -17,7 +17,7 @@ export function redact(v,depth=0){
   if(v!==null&&typeof v==='object')return Object.fromEntries(Object.entries(v).map(([k,x])=>[k,secret.test(k)?'[redacted]':redact(x,depth+1)]));
   return v;
 }
-export function capture({method,headers,query,body,bytes,mode,at}){
+export function capture({method,path='/',headers,query,body,bytes,mode,at}){
   const inspect=mode==='preview';
   const visible=new Set(['content-type','content-length','accept','user-agent','x-request-id','x-event-type','x-webhook-event']);
   const h=Object.fromEntries(headers.filter(([k])=>!k.startsWith('cf-')&&!/^(true-client-ip|x-real-ip)$/i.test(k)).slice(0,100).map(([k,v])=>[k,inspect&&visible.has(k)&&!secret.test(k)?v.slice(0,256):'[hidden]']));
@@ -34,7 +34,7 @@ export function capture({method,headers,query,body,bytes,mode,at}){
     parsed=Object.fromEntries(fields);format='form';
   }
   const structured=format!=='text';
-  return {method,at,bytes,headers:h,query:q,shape:structured?shape(parsed):null,body:inspect?(structured?JSON.stringify(redact(parsed),null,2):body):null,format};
+  return {method,path:String(path).slice(0,256),at,bytes,headers:h,query:q,shape:structured?shape(parsed):null,body:inspect?(structured?JSON.stringify(redact(parsed),null,2):body):null,format};
 }
 export function options(input){
   if(!input||!['shape','preview'].includes(input.mode)||!STATUSES.includes(input.status))throw Error('Invalid session options');
