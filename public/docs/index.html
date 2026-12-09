@@ -7,7 +7,7 @@
   <meta name="color-scheme" content="dark">
   <title>little tools · docs</title>
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=3">
+  <link rel="stylesheet" href="/style.css?v=26">
   <script type="module" src="/js/docs.js?v=2"></script>
 </head>
 <body class="docs">
@@ -21,7 +21,7 @@
   <div class="hero">
     <p class="eyebrow">// docs</p>
     <h1>how to use the tools.</h1>
-    <p>Each section has a <strong>Try it</strong> link and the result you should see. Five minutes covers the lot.</p>
+    <p>Quick starts, examples and reference.</p>
   </div>
 
   <nav class="toc" aria-label="On this page">
@@ -42,7 +42,8 @@
     <a href="#convert">X Convert</a>
     <a href="#prompts">P Prompts</a>
     <a href="#har">H HAR</a>
-    <a href="#check">5-minute check</a>
+    <a href="#mcp">M Mock MCP</a>
+    <a href="#check">Deployment check</a>
   </nav>
 
   <!-- Start -->
@@ -50,17 +51,17 @@
     <h2>Start here</h2>
     <div class="split">
       <div class="card ok-edge">
-        <p class="kicker">1 – 5, 0, V and C · in your browser</p>
-        <h3>Generate, Regex, SQL, JSON, Decode, Calc, VRAM, Cost</h3>
-        <p>Work straight away. Nothing you type is sent anywhere; close the tab and it's gone.</p>
+        <p class="kicker">13 tools · in your browser</p>
+        <h3>Generate, Regex, SQL, JSON, Decode, Endpoint, Calc, VRAM, Cost, Devices, Convert, Prompts, HAR</h3>
+        <p>Most data stays in the browser. Endpoint Lab sends requests to the chosen endpoint. Prompts and optional feedback use local storage. Share links may contain your input.</p>
       </div>
       <div class="card steel-edge">
-        <p class="kicker">6 – 7, 9 · use a Worker</p>
-        <h3>Mock API, Webhooks, Transfer</h3>
+        <p class="kicker">4 tools · temporary Workers</p>
+        <h3>Mock API, Webhooks, Transfer, Mock MCP</h3>
         <p>These tools connect to their own Cloudflare Workers.</p>
       </div>
     </div>
-    <p class="tip"><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>, <kbd>V</kbd> and <kbd>C</kbd> switch tools · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> runs (SQL, JSON) · every result has a <strong>Copy</strong> button.</p>
+    <p class="tip"><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>, <kbd>V</kbd>, <kbd>C</kbd>, <kbd>D</kbd>, <kbd>X</kbd>, <kbd>P</kbd>, <kbd>H</kbd>, <kbd>M</kbd> switch tools · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> runs SQL or formats JSON.</p>
   </section>
 
   <!-- Generate -->
@@ -176,7 +177,7 @@ ORDER BY revenue DESC;</pre><button class="secondary small" type="button" data-c
     <ol class="steps">
       <li>
         <h3>Format</h3>
-        <p><a class="try" href="/#json">Open JSON →</a> A sample order is loaded and formatted on the right. Paste anything into <b>Input</b> and it formats itself.</p>
+        <p><a class="try" href="/#json">Open JSON →</a> A sample order is loaded. Valid JSON updates the output as you type. Input and raw output are color-coded up to 32,768 characters; larger text remains editable or copyable without highlighting.</p>
       </li>
       <li>
         <h3>Find what's broken</h3>
@@ -196,8 +197,9 @@ ORDER BY revenue DESC;</pre><button class="secondary small" type="button" data-c
     </ol>
 
     <details class="more">
-      <summary>The other buttons</summary>
+      <summary>Tree, raw text and other controls</summary>
       <table class="ref">
+        <tr><th>Show tree / Show raw</th><td>Switch between a collapsible JSON tree and complete text. Expand all or Collapse all controls branches; large or deep trees fall back to raw text.</td></tr>
         <tr><th>Minify</th><td>one line, no spaces. For pasting into a config or curl.</td></tr>
         <tr><th>Sort keys</th><td>A to Z at every level. Handy before comparing two responses.</td></tr>
         <tr><th>As string</th><td>wraps the JSON in quotes with escapes, for putting JSON inside JSON.</td></tr>
@@ -284,12 +286,12 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
     <div class="doc-head"><h2><kbd>8</kbd> Endpoint Lab</h2><span class="tag local">direct requests</span></div>
     <p><a class="try" href="/#endpoint">Open Endpoint Lab →</a> Use only approved test endpoints and synthetic inputs. No requests run on page load.</p>
     <ol class="steps">
-      <li><h3>Model endpoint</h3><p>Enter the OpenAI-compatible base URL (for example https://gateway.example.com/v1), choose authentication and enter a scoped credential. Discover models or type an ID, then select the inference tests. JSON mode is not strict schema validation. Use an embedding model for embeddings. Charges may apply.</p></li>
+      <li><h3>Model endpoint</h3><p>Enter the OpenAI-compatible base URL (for example https://gateway.example.com/v1), choose authentication. Bearer and API key modes reveal a credential field; API key mode also reveals its header name. Open <b>Additional headers</b> for optional JSON headers. Discover models or type an ID, then select the inference tests. JSON mode is not strict schema validation. Use an embedding model for embeddings. Charges may apply.</p></li>
       <li><h3>MCP</h3><p>Enter the exact Streamable HTTP endpoint, select its protocol revision, and Discover MCP. Inspect advertised tools, resources and prompts. Tool execution requires a separate confirmation. Some servers require session headers exposed through CORS. Discovery is first-page only; OAuth, legacy SSE and stdio are not supported.</p></li>
       <li><h3>Compare a gateway</h3><p>Save the direct endpoint results as baseline, change to the gateway URL, re-enter credentials and repeat identical tests. Comparison uses elapsed time and outcome, not a controlled benchmark.</p></li>
       <li><h3>Load check</h3><p>Open <b>Load check</b>, pick what to send (chat, streaming chat or the REST request), how far to ramp and how long each step lasts, then <b>Run load check</b>. It sends 1, 2, 4 … requests in parallel and charts p50 / p95 / p99, requests per second by outcome, and every request over time. Findings name where latency bends, 429s with no Retry-After, failures clustered at a proxy timeout (29, 30, 60, 100, 120 s), streams that pause for over 5 s, 5xx, error bodies in different shapes, and latency creep. Tick the probes box to also send malformed requests that should get a 4xx. Workers pause after each failure, and the ramp stops when half a step fails.</p>
         <p>From a terminal (Node 20+): <b>Copy terminal command</b>, run it, then <b>Import a report</b> to see the same charts. The terminal has no CORS limits, goes to 64 in parallel, sees every header, and reads credentials from environment variables. Reports keep only the host: no path, query, headers or bodies.</p></li>
-      <li><h3>REST and troubleshooting</h3><p>Send GET or HEAD to an exact URL, or explicitly confirm a JSON mutation. Expand the result to inspect response and timing. A browser network error can mean CORS, DNS, TLS, timeout, blocked redirect or policy. Copy the cURL template and fill placeholders in a trusted terminal. Export summary JSON omits URL, raw responses and credentials.</p></li>
+      <li><h3>REST and troubleshooting</h3><p>Choose the REST method. GET and HEAD hide the body field; other methods reveal a color-coded JSON body. Confirm mutations before sending. Expand the result to inspect response and timing. A browser network error can mean CORS, DNS, TLS, timeout, blocked redirect or policy. Copy the cURL template and fill placeholders in a trusted terminal. Export summary JSON omits URL, raw responses and credentials.</p></li>
     </ol>
     <p class="tip">No server proxy or stored credentials. Direct browser requests require CORS; no customer or production data. Clear all when done. Browser extensions and the destination server can still see inputs.</p>
   </section>
@@ -347,12 +349,16 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
   <!-- VRAM -->
   <section id="vram" class="doc">
     <div class="doc-head"><h2><kbd>V</kbd> VRAM</h2><span class="tag local">in browser</span></div>
-    <p>Which models run on your GPUs, how many requests fit, and why. It splits memory into weights, KV cache, activations and overhead, for one GPU or several. An AI can fill in the whole setup for you; the rest is a few quick settings, with everything else under <b>Advanced settings</b>.</p>
+    <p>Which models run on your GPUs, how many requests fit, and why. It splits memory into weights, KV cache, activations and overhead, for one GPU or several. Start with the GPU, model, context and concurrency in Quick settings. Open Advanced settings or the optional AI-assisted setup when needed.</p>
 
     <ol class="steps">
       <li>
-        <h3>Ask an AI</h3>
-        <p><a class="try" href="/#vram">Open VRAM →</a> Press <b>Copy AI prompt</b> and paste it into ChatGPT, Claude or Gemini. Its first reply is seven numbered questions about your GPUs, model and checkpoint, server and load, each with a suggested answer. Answer them, or say "defaults".</p>
+        <h3>Start with Quick settings</h3>
+        <p><a class="try" href="/#vram">Open VRAM →</a> Choose GPU, count, model, tokens and concurrent requests. The grid and memory breakdown update immediately.</p>
+      </li>
+      <li>
+        <h3>Optional AI-assisted setup</h3>
+        <p>Expand <b>AI-assisted setup &amp; verification</b>. Press <b>Copy AI prompt</b> and paste it into ChatGPT, Claude or Gemini. Its first reply is seven numbered questions about your GPUs, model and checkpoint, server and load, each with a suggested answer. Answer them, or say "defaults".</p>
         <p>Its second reply is the JSON: the model's config.json from Hugging Face, the checkpoint's real bits per weight, your GPUs' usable memory, and the pages it used.</p>
       </li>
       <li>
@@ -398,12 +404,13 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
 
   <!-- Cost -->
   <section id="cost" class="doc">
-    <h2>C · Cost</h2>
+    <div class="doc-head"><h2><kbd>C</kbd> Cost</h2><span class="tag local">in browser</span></div>
+    <p><a class="try" href="/#cost">Open Cost →</a></p>
     <ol>
-      <li><strong>Copy AI prompt</strong> → answer its questions → paste the JSON. Errors come back numbered; <strong>Copy error for AI</strong> and paste it back.</li>
-      <li>Pick <strong>Text generation</strong> or <strong>Embeddings</strong>, paste a typical document, set how many.</li>
+      <li>Pick <strong>Text generation</strong> or <strong>Embeddings</strong>, paste a typical document, set how many. Check model and prices under <strong>Advanced settings</strong>.</li>
+      <li>Optional: expand <strong>AI-assisted setup &amp; verification</strong>, copy the AI prompt, answer its questions and paste the JSON. Use <strong>Copy error for AI</strong> if validation fails.</li>
       <li>Click a percentile on the chart or table to budget at it. Gold: one document. Blue: the batch average.</li>
-      <li><strong>Export for AI</strong> to have it checked; a corrected JSON pastes back in step 1.</li>
+      <li><strong>Export for AI</strong> to have it checked; paste corrected JSON into the same AI-assisted panel.</li>
     </ol>
     <p class="tip">Exact: prices and arithmetic. Estimated: tokens (±15% unless you enter a real count) and output length. <strong>Feedback</strong> notes stay in your browser; <strong>Copy all for Claude</strong> exports them.</p>
   </section>
@@ -454,9 +461,25 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
     <p class="tip">Nothing is uploaded or saved. Redaction catches headers, cookies, secret query parameters, JWTs and common key formats, but not a secret in free text. Skim it before you attach it.</p>
   </section>
 
+  <!-- Mock MCP -->
+  <section id="mcp" class="doc">
+    <div class="doc-head"><h2><kbd>M</kbd> Mock MCP</h2><span class="tag remote">temporary</span></div>
+    <p><a class="try" href="/#mcp">Open Mock MCP →</a> A synthetic Streamable HTTP server for testing MCP clients and gateways.</p>
+    <div class="flow"><span>Configure</span><span>Spin up → connect</span><span>Inspect → edit → retest</span></div>
+    <ol class="steps">
+      <li><h3>Connect</h3><p>Start with the default tool. Choose authentication and JSON or single-event SSE, complete verification and click <b>Spin up</b>. Copy the temporary MCP URL. Keep the inspector tab open.</p></li>
+      <li><h3>Authenticate</h3><table class="ref"><thead><tr><th>Mode</th><th>Client header</th></tr></thead><tbody><tr><td>None</td><td>No header</td></tr><tr><td>Bearer token</td><td><code>Authorization: Bearer &lt;generated token&gt;</code></td></tr><tr><td>Custom header</td><td><code>X-Lab-Token: &lt;generated token&gt;</code></td></tr></tbody></table><p>Use <b>Copy auth header</b> after creation when applicable. No permanent API key is required.</p></li>
+      <li><h3>Inspect</h3><p>Click <b>Test tools/list</b> or connect a client using the 2025 Streamable HTTP protocol. Expand traffic rows to see color-coded headers, request and response, HTTP status and latency. Filter by method or errors.</p></li>
+      <li><h3>Change the server</h3><p>Edit tool definitions and fixed responses under <b>Tools</b>, or use <b>Raw JSON</b>. For HTTP faults and method overrides, open <b>Faults</b> and choose Experimental mode. Click <b>Apply changes</b> to update the live server. Reconnect if the client caches discovery.</p></li>
+      <li><h3>Learn and clean up</h3><p>Expand <b>Examples &amp; learning exercises</b> for 12 optional templates, or <b>Reproduce in code</b> for client and illustrative SDK examples. Loading a preset replaces the draft only. Click <b>Spin down</b> when finished.</p></li>
+    </ol>
+    <details class="more"><summary>Compatibility &amp; limits</summary><table class="ref"><tbody><tr><th>Protocol</th><td>2025-era JSON-RPC fixture; not full SDK conformance. No OAuth, standalone SSE, sampling or modern 2026 stateless revision.</td></tr><tr><th>Session</th><td>1 hour, 100 requests, 30 edits; live inspector required.</td></tr><tr><th>Size</th><td>20 tools, 32 KiB config, 8 KiB request, 2 s maximum artificial latency.</td></tr><tr><th>Responses</th><td>Fixed synthetic values. Normal mode checks basic configuration shape, not full JSON Schema validation.</td></tr></tbody></table></details>
+    <p class="tip">Synthetic data and disposable credentials only. Request traffic is not stored server-side; redaction is best effort. Local saves and exports can contain your supplied data. No real tool execution or upstream proxying.</p>
+  </section>
+
   <!-- Check -->
   <section id="check" class="doc">
-    <h2>5-minute check</h2>
+    <h2>Deployment check</h2>
     <p>Run through this after a deploy to know everything works.</p>
     <ul class="checklist">
       <li><a href="/#generate">Generate</a>: create a password and check it matches the slider counts.</li>
@@ -467,11 +490,15 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
       <li><a href="/#mock">Mock API</a>: create, then <b>Try</b> shows <b>HTTP 200</b>.</li>
       <li><a href="/#webhook">Webhooks</a>: create, then <b>Send sample</b> shows a request.</li>
       <li><a href="/#calc">Calc</a>: the sample's last line shows <b>$1,640.49</b>.</li>
-      <li><a href="/#vram">VRAM</a>: the grid shows <b>10/15</b> models on one H100, the default 70B says <b>Doesn't fit</b> and suggests <b>4× H100</b>, and pasting <code>{}</code> into the JSON box gives a numbered error list.</li>
+      <li><a href="/#vram">VRAM</a>: the grid shows <b>10/15</b> models on one H100, the default 70B says <b>Doesn't fit</b> and suggests <b>4× H100</b>, and opening AI-assisted setup and pasting <code>{}</code> gives a numbered error list.</li>
       <li><a href="/#devices">Devices</a>: pressing keys turns them green; the camera shows a picture; the mic bar moves.</li>
       <li><a href="/#prompts">Prompts</a>: save two versions; the diff shows <b>v1 → v2</b> with the changed words highlighted.</li>
       <li><a href="/#har">HAR</a>: <b>Load sample</b> shows <b>6 errors</b> and <b>18 secrets</b>; the first selected request is a 404 with a likely cause.</li>
       <li><a href="/#paste">Transfer</a>: send text from one device and receive it on another.</li>
+      <li><a href="/#endpoint">Endpoint</a>: switch auth modes and REST methods; only applicable fields appear. Test a permitted synthetic endpoint and inspect results.</li>
+      <li><a href="/#cost">Cost</a>: switch to embeddings and check that generation-only fields disappear; open AI-assisted setup to validate JSON.</li>
+      <li><a href="/#convert">Convert</a>: convert a synthetic image or CSV locally and download the result.</li>
+      <li><a href="/#mcp">Mock MCP</a>: spin up the default fixture, test tools/list, inspect a trace, then spin down.</li>
       <li>The page footer shows a short commit id; <code>npm run verify</code> checks every service matches GitHub.</li>
     </ul>
   </section>
