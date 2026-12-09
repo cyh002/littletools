@@ -203,6 +203,11 @@ try {
     await page.locator('#vr-kv').selectOption('fp8');
     await page.locator('#vr-out .verdict.ok').waitFor();
     assert.equal(await page.locator('.vr-stats b').first().textContent(), '14');
+    assert.equal(await page.locator('.vr-option').count(), 6);
+    assert.equal(await page.locator('.vr-chart .dot').count(), 8);
+    await page.locator('.vr-option', { hasText: '4-bit AWQ' }).filter({ hasText: 'cache FP8' }).click();
+    assert.equal(await page.locator('#vr-quant').inputValue(), 'awq4');
+    await page.locator('.vr-banner.ok').waitFor();
     await page.locator('#vram summary', { hasText: 'paste its config.json' }).click();
     await page.locator('#vr-config').fill(JSON.stringify({ model_type: 'llama', num_hidden_layers: 32, hidden_size: 4096, num_attention_heads: 32, num_key_value_heads: 8, intermediate_size: 14336, vocab_size: 128256, max_position_embeddings: 131072 }));
     await page.locator('#vr-config-apply').click();
