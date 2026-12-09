@@ -30,11 +30,11 @@ test('every service reports its deployed commit', async () => {
   const p = await paste.fetch(new Request('https://paste.chriscyanya.com/version'), { PUBLIC_HOST: 'paste.chriscyanya.com' });
   assert.deepEqual(await p.json(), { service: 'paste', sha: 'unknown' });
 });
-test('LittleTools CSP frames exactly the three embed routes', () => {
+test('LittleTools CSP frames exactly the four embed routes', () => {
   const h = readFileSync(new URL('../public/_headers', import.meta.url), 'utf8');
-  assert.match(h, /frame-src https:\/\/paste\.chriscyanya\.com\/embed\/ https:\/\/hooks\.chriscyanya\.com\/embed\/ https:\/\/mock\.chriscyanya\.com\/embed\/;/);
+  assert.match(h, /frame-src https:\/\/paste\.chriscyanya\.com\/embed\/ https:\/\/hooks\.chriscyanya\.com\/embed\/ https:\/\/mock\.chriscyanya\.com\/embed\/ https:\/\/mcp\.chriscyanya\.com\/embed\/;/);
   assert.match(h, /frame-ancestors 'none'/);
   const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
-  for (const src of ['https://mock.chriscyanya.com/embed/', 'https://hooks.chriscyanya.com/embed/', 'https://paste.chriscyanya.com/embed/']) assert.ok(html.includes('data-src="' + src + '"'), src);
+  for (const src of ['https://mock.chriscyanya.com/embed/', 'https://hooks.chriscyanya.com/embed/', 'https://paste.chriscyanya.com/embed/', 'https://mcp.chriscyanya.com/embed/']) assert.ok(html.includes('data-src="' + src + '"'), src);
   assert.doesNotMatch(html, /Worker URL|admin token|data-connection/i);
 });
