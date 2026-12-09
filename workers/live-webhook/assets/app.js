@@ -14,10 +14,10 @@ async function copy(text){try{await navigator.clipboard.writeText(text);status('
 function detail(){
   const root=$('detail');root.replaceChildren();
   const entry=history[selected];if(!entry){root.textContent='Select a request.';return;}
-  root.append(node('p',entry.method+' · '+entry.bytes+' bytes · '+new Date(entry.at).toLocaleTimeString()));
+  root.append(node('p',entry.method+' '+(entry.path||'/')+' · '+entry.bytes+' bytes · '+new Date(entry.at).toLocaleTimeString()));
   const blocks=[['Payload shape',entry.shape===null?'No structured JSON or form payload detected.':JSON.stringify(entry.shape,null,2)],['Headers',JSON.stringify(entry.headers,null,2)],['Query parameters',JSON.stringify(entry.query,null,2)],['Body preview',entry.body===null?'Hidden in shape-only mode.':entry.body]];
   const template=node('button','Copy request cURL template');template.onclick=()=>{
-    const u=new URL($('url').value);for(const [key] of entry.query)u.searchParams.append(key,'REPLACE_ME');
+    const u=new URL($('url').value+(entry.path&&entry.path!=='/'?entry.path:''));for(const [key] of entry.query)u.searchParams.append(key,'REPLACE_ME');
     const quote=x=>"'"+String(x).replace(/'/g,"'\\''")+"'";
     const args=['curl -i -X '+entry.method+' '+quote(u.href)];
     if(entry.format==='json')args.push("-H 'Content-Type: application/json'");
@@ -29,7 +29,7 @@ function detail(){
 }
 function render(){
   const list=$('requests');list.replaceChildren();
-  history.forEach((entry,i)=>{const b=node('button',entry.method+' · '+new Date(entry.at).toLocaleTimeString()+' · '+entry.bytes+' B');b.className='request';b.setAttribute('aria-pressed',String(i===selected));b.onclick=()=>{selected=i;render();};list.append(b);});
+  history.forEach((entry,i)=>{const b=node('button',entry.method+' '+(entry.path||'/')+' · '+new Date(entry.at).toLocaleTimeString()+' · '+entry.bytes+' B');b.className='request';b.setAttribute('aria-pressed',String(i===selected));b.onclick=()=>{selected=i;render();};list.append(b);});
   status('count',active?active.count+' / 50':'');detail();
 }
 function stop(message){

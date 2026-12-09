@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {TTL,MAX_BODY,shape,redact,capture,options,reserve,readBounded,digest,same} from '../workers/live-webhook/core.js';
-import {Hook,Registry} from '../workers/live-webhook/index.js';
+import worker,{Hook,Registry} from '../workers/live-webhook/index.js';
 test('shape hides values and preserves nested types',()=>{
   const v={event:'test',data:{ok:true,count:4,items:[{name:'a'}]},nothing:null};
   assert.deepEqual(shape(v),{event:'string',data:{ok:'boolean',count:'number',items:[{name:'string'}]},nothing:'null'});
@@ -76,4 +76,16 @@ test('listener rejects wrong credential before upgrading',async()=>{
   await hook.fetch(new Request('https://internal/init',{method:'POST',body:JSON.stringify({mode:'shape',status:200,response:{},hash:await digest('a'.repeat(64)),expires:Date.now()+TTL,count:0})}));
   const r=await hook.fetch(new Request('https://hooks.chriscyanya.com/listen/abc',{headers:{'Sec-WebSocket-Protocol':'littletools-v1, lt.'+'b'.repeat(64)}}));
   assert.equal(r.status,403);
+});
+test('webhook URLs accept sub-paths like webhook.site and record the path',async()=>{
+  const ctx=fakeContext(),hook=new Hook(ctx);
+  await hook.fetch(new Request('https://internal/init',{method:'POST',body:JSON.stringify({mode:'shape',status:200,response:{ok:true},hash:'hash',expires:Date.now()+TTL,count:0})}));
+  const id='a'.repeat(32),env={PUBLIC_HOST:'hooks.chriscyanya.com',PUBLIC_ENABLED:'true',TURNSTILE_SECRET:'s',TURNSTILE_SITE_KEY:'k',HOOKS:{idFromName:x=>x,get:()=>({fetch:r=>hook.fetch(r)})}};
+  for(const p of ['','/','/chat/completions','/v1/chat/completions','/openai/v1/chat/completions']){
+    const r=await worker.fetch(new Request('https://hooks.chriscyanya.com/w/'+id+p,{method:'POST',headers:{'Content-Type':'application/json'},body:'{"model":"gpt-4o-mini"}'}),env);
+    assert.equal(r.status,200,p);
+    assert.equal(ctx.sent.at(-1).event.path,p||'/');
+  }
+  const listen=await worker.fetch(new Request('https://hooks.chriscyanya.com/listen/'+id+'/extra',{headers:{Upgrade:'websocket',Origin:'https://hooks.chriscyanya.com'}}),env);
+  assert.equal(listen.status,404,'listener URL must stay exact');
 });

@@ -40,9 +40,12 @@ export default {async fetch(req,env){
     if(!initialized.ok)return err(503,'Session unavailable');
     return json({id,token,expires:now+TTL},201);
   }
-  const m=u.pathname.match(/^\/(w|listen)\/([a-f0-9]{32})$/);
+  // Webhook URLs accept any sub-path (/w/<id>/v1/chat/completions), like webhook.site, so tools that
+  // append a path to a base URL still reach the session. The listener URL stays exact.
+  const m=u.pathname.match(/^\/(w|listen)\/([a-f0-9]{32})(\/[^?#]{0,512})?$/);
   if(!m)return err(404,'Not found');
   if(m[1]==='listen'){
+    if(m[3])return err(404,'Not found');
     if(req.method!=='GET'||req.headers.get('Upgrade')?.toLowerCase()!=='websocket'||req.headers.get('Origin')!==origin(env)||u.search)return err(403,'WebSocket rejected');
     return stub(env.HOOKS,m[2]).fetch(req);
   }
@@ -106,7 +109,7 @@ export class Hook {
     if(headers.reduce((n,[k,v])=>n+size(k)+size(v),0)>16384)return err(431,'Headers too large');
     let raw;
     try{raw=await readBounded(req,MAX_BODY);}catch{return err(413,'Body too large');}
-    const event=capture({method:req.method,headers,query:[...u.searchParams],body:new TextDecoder().decode(raw),bytes:raw.length,mode:cfg.mode,at:Date.now()});
+    const event=capture({method:req.method,path:u.pathname.replace(/^\/w\/[a-f0-9]{32}/,'')||'/',headers,query:[...u.searchParams],body:new TextDecoder().decode(raw),bytes:raw.length,mode:cfg.mode,at:Date.now()});
     // Reserve atomically after reading the bounded body. No incoming request content is ever written to storage.
     const next=await s.transaction(async tx=>{
       const latest=await tx.get('config');
