@@ -9,7 +9,7 @@
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css?v=25">
-  <script type="module" src="/js/app.js?v=33"></script>
+  <script type="module" src="/js/app.js?v=34"></script>
 </head>
 <body>
 <header class="top">
@@ -43,6 +43,7 @@
     <a href="#convert" data-tab="convert"><kbd>X</kbd>Convert</a>
     <a href="#prompts" data-tab="prompts"><kbd>P</kbd>Prompts</a>
     <a href="#har" data-tab="har"><kbd>H</kbd>HAR</a>
+    <a href="#mcp" data-tab="mcp"><kbd>M</kbd>Mock MCP</a>
   </nav>
 
   <!-- 01 Generate -->
@@ -931,6 +932,11 @@ ORDER BY total_spend DESC;</textarea>
     <span>littletools · no accounts, no tracking · <span id="version" class="mono"></span></span>
     <span>press 1–9, 0, V, C, D, X, P or H to switch</span>
   </footer>
+  <section id="mcp" class="lab" hidden>
+    <div class="section-head"><div><h2>Mock MCP</h2><p>Create a temporary synthetic MCP server and inspect client traffic. <a href="https://mcp.chriscyanya.com/" target="_blank" rel="noopener noreferrer">Open standalone</a>.</p></div><span class="tag">temporary server</span></div>
+    <p class="frame-status" data-for="mcp">Loading Mock MCP…</p>
+    <iframe class="tool-frame" data-lab="mcp" data-src="https://mcp.chriscyanya.com/embed/" title="Mock MCP" height="800" referrerpolicy="no-referrer"></iframe>
+  </section>
 </main>
 </body>
 </html>
