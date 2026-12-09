@@ -40,15 +40,18 @@ export async function copyWithFeedback(btn, text) {
   }
 }
 
-/** Download text as a file. */
-export function download(filename, text, type = 'text/plain') {
-  const url = URL.createObjectURL(new Blob([text], { type }));
+/** Save a Blob as a file. */
+export function saveBlob(filename, blob) {
+  const url = URL.createObjectURL(blob);
   const a = el('a');
   a.href = url;
   a.download = filename;
   a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
+
+/** Download text as a file. */
+export const download = (filename, text, type = 'text/plain') => saveBlob(filename, new Blob([text], { type }));
 
 /** Run fn when Ctrl+Enter (or Cmd+Enter on a Mac) is pressed inside node. */
 export function onSubmitKey(node, fn) {
