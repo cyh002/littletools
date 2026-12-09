@@ -1,6 +1,6 @@
 /* SQL worker: SQLite (sql.js WASM) in memory. A classic worker, because importScripts is the
    simplest way to load sql.js; its files are served locally from /vendor, never via a CDN.
-   Messages in:  { type: 'reset' } | { type: 'run', sql } | { type: 'import', table, csv, typed }
+   Messages in:  { type: 'reset' } | { type: 'run', sql } | { type: 'import', table, text, format, typed }
    Messages out: { results: [{ columns, values, capped }], schema: [[name, sql, rowCount, columns, foreignKeys]] } | { error } */
 importScripts('/vendor/sql-wasm.js');
 
@@ -73,10 +73,10 @@ function columnType(values) {
   return 'TEXT';
 }
 
-async function importCSV({ table, csv, typed }) {
-  const { parseCSV } = await import('./csv.js');
-  const rows = parseCSV(csv.replace(/^﻿/, ''));
-  while (rows.length && rows.at(-1).every((c) => c === '')) rows.pop(); // trailing blank lines
+async function importTable({ table, text, csv, format = 'csv', typed }) {
+  const { parseTable } = await import('./csv.js?v=2');
+  // A tab opened before this build can still send the previous CSV-only message.
+  const rows = parseTable(text ?? csv, format);
   const header = rows.shift();
   if (!header?.length || header.length > 100 || rows.length > 10000) throw Error('Maximum 100 columns and 10,000 rows');
   if (!/^[A-Za-z_][A-Za-z0-9_]{0,47}$/.test(table) || /^sqlite_/i.test(table)) throw Error('Table name: letters, digits and _ only, starting with a letter');
@@ -113,7 +113,7 @@ self.onmessage = async ({ data }) => {
       if (data.sql.length > 30000) throw Error('SQL too long (30,000 characters max)');
       results = runStatements(data.sql);
     }
-    if (data.type === 'import') results = await importCSV(data);
+    if (data.type === 'import') results = await importTable(data);
     self.postMessage({ results, schema: schema() });
   } catch (e) {
     self.postMessage({ error: e.message });

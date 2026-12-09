@@ -144,8 +144,9 @@
         <p>Highlight one line, e.g. <code>SELECT * FROM orders;</code>, and press <kbd>Ctrl</kbd>+<kbd>Enter</kbd>. Only the highlighted bit runs.</p>
       </li>
       <li>
-        <h3>Query your own CSV</h3>
-        <p>Paste CSV with headers into <b>CSV text</b>, set <b>Table name</b>, and click <b>Import pasted CSV</b>. For this example, copy the contents of <a href="/docs/sample-orders.csv">sample-orders.csv</a> and use <code>sample_orders</code> as the table name. You can also drop the file onto the SQL tool or use <b>Import a file</b>.</p>
+        <h3>Query CSV or spreadsheet cells</h3>
+        <p>Copy a range with headers from Excel or Google Sheets, or copy CSV text. Paste into <b>Spreadsheet cells or CSV</b>, set <b>Table name</b>, and click <b>Import pasted data</b>. SQL detects the separator automatically. Pick a format from the dropdown if the columns look wrong.</p>
+        <p>For this example, copy the contents of <a href="/docs/sample-orders.csv">sample-orders.csv</a> and use <code>sample_orders</code> as the table name. You can also drop the CSV file onto the SQL tool or use <b>Import a file</b>.</p>
         <div class="code"><pre id="sql-csv">SELECT country, SUM(qty * price) AS revenue
 FROM sample_orders
 GROUP BY country
@@ -160,7 +161,7 @@ ORDER BY revenue DESC;</pre><button class="secondary small" type="button" data-c
         <tr><th>Detect number columns</th><td>on: columns that are all numbers become INTEGER/REAL so <code>SUM</code> and sorting work. Off: everything is text.</td></tr>
         <tr><th>Chart</th><td>Columns named <code>id</code> or <code>…_id</code> are never plotted unless you pick them as <b>Y</b>. Up to 20 bars and 8 series; the largest are kept and a note says what was left out. Numbers more than 10× apart get separate panels.</td></tr>
         <tr><th>Export</th><td><b>Export CSV</b> or <b>Copy as Markdown</b> (for Slack, Notion, tickets). Uses the last result.</td></tr>
-        <tr><th>Limits</th><td>CSV up to 1 MB, 10,000 rows, 100 columns. 1,000 rows shown per result. 10 s per query.</td></tr>
+        <tr><th>Limits</th><td>Imports up to 1 MB, 10,000 rows, 100 columns. 1,000 rows shown per result. 10 s per query.</td></tr>
         <tr><th>Not saved</th><td>reloading the page or pressing <b>Reset sample DB</b> wipes your tables. Re-import the CSV.</td></tr>
         <tr><th>Dialect</th><td>SQLite, not Postgres. Dates are text like <code>2026-11-05</code>; use <code>substr()</code> or <code>date()</code>.</td></tr>
       </table>
@@ -276,6 +277,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
       <li><h3>Inspect requests and responses</h3><p>Open a request to browse the payload shape, headers, and query parameters. Preview values and Full values also show the body. Expand or collapse JSON branches and use <b>Show raw</b> to switch to formatted text. <b>Send sample</b> also shows the returned HTTP status and response.</p></li>
     </ol>
     <p class="tip">Nothing is stored: requests go straight to your open tab, and are discarded if it's closed. Keys like <code>password</code> or <code>token</code> are redacted in preview, but that's best effort. 1 hour, 50 requests, 8 KiB bodies.</p>
+    <p>Each IP address can create up to 10 new URLs per hour. The creation message shows when to retry if a limit is reached.</p>
   </section>
 
   <section id="endpoint" class="doc">

@@ -5,7 +5,7 @@ import { pick, draw, svgString, pngBlob } from './sql-chart.js?v=2';
 import { ident, insertAt, profileSQL } from './sql-schema.js?v=1';
 
 const TIMEOUT_MS = 10000;
-const MAX_CSV_BYTES = 1000000;
+const MAX_IMPORT_BYTES = 1000000;
 const EXAMPLES = {
   group: 'SELECT country, COUNT(*) AS customers, SUM(spend) AS total_spend\nFROM customers\nGROUP BY country\nORDER BY total_spend DESC;',
   join: 'SELECT c.name, o.item, o.amount, o.ordered_at\nFROM orders o\nJOIN customers c ON c.id = o.customer_id\nORDER BY o.ordered_at;',
@@ -31,7 +31,7 @@ function job(data, statusId = 'sql-status') {
   started = performance.now();
   status(jobStatus, 'Running…');
   if (!worker) {
-    worker = new Worker('/js/sql-engine.js?v=2');
+    worker = new Worker('/js/sql-engine.js?v=3');
     worker.onerror = () => stop('SQL engine failed to load. Run npm install and npm run build before deploying.');
     worker.onmessage = ({ data }) => done(data);
   }
@@ -189,24 +189,24 @@ const markdown = ({ columns, values }) => {
   return [`| ${columns.map(cell).join(' | ')} |`, `| ${columns.map(() => '---').join(' | ')} |`, ...values.map((r) => `| ${r.map(cell).join(' | ')} |`)].join('\n');
 };
 
-function importCSV(csv) {
-  if (csv.length > MAX_CSV_BYTES || new TextEncoder().encode(csv).length > MAX_CSV_BYTES) {
-    return status('sql-import-status', 'CSV data can be up to 1 MB.', true);
+function importTable(text, format) {
+  if (text.length > MAX_IMPORT_BYTES || new TextEncoder().encode(text).length > MAX_IMPORT_BYTES) {
+    return status('sql-import-status', 'Table data can be up to 1 MB.', true);
   }
-  if (!csv.trim()) return status('sql-import-status', 'Add CSV data with column names in the first row.', true);
-  job({ type: 'import', table: $('table-name').value, csv, typed: $('csv-typed').checked }, 'sql-import-status');
+  if (!text.trim()) return status('sql-import-status', 'Add table data with column names in the first row.', true);
+  job({ type: 'import', table: $('table-name').value, text, format, typed: $('csv-typed').checked }, 'sql-import-status');
 }
 
 async function importFile(file) {
   try {
     if (!file) throw Error('Choose a CSV file first.');
-    if (file.size > MAX_CSV_BYTES) throw Error('CSV files can be up to 1 MB.');
+    if (file.size > MAX_IMPORT_BYTES) throw Error('CSV files can be up to 1 MB.');
     // Suggest a table name from the file name: "Q3 sales.csv" -> q3_sales
     if (!$('table-name').dataset.touched) {
       const guess = file.name.replace(/\.[^.]+$/, '').toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^[^a-z_]+/, '').slice(0, 48);
       if (guess) $('table-name').value = guess;
     }
-    importCSV(await file.text());
+    importTable(await file.text(), 'csv');
   } catch (e) {
     status('sql-import-status', e.message, true);
   }
@@ -231,7 +231,7 @@ export function init() {
     $('sql-example').value = '';
   };
   $('table-name').addEventListener('input', () => { $('table-name').dataset.touched = '1'; });
-  const importPasted = () => importCSV($('csv-text').value);
+  const importPasted = () => importTable($('csv-text').value, $('csv-format').value);
   $('sql-import-text').onclick = importPasted;
   onSubmitKey($('csv-text'), importPasted);
   $('sql-import').onclick = () => importFile($('csv-file').files[0]);

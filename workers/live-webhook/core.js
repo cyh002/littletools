@@ -1,4 +1,5 @@
 export const TTL=3600000, MAX_BODY=8192, MAX_REQUESTS=50;
+const MAX_CREATIONS_PER_IP = 10;
 export const STATUSES=[200,202,204,400,401,403,404,429,500,503];
 export const METHODS=['GET','HEAD','POST','PUT','PATCH','DELETE','OPTIONS'];
 const secret=/password|passwd|secret|token|authorization|cookie|api.?key|credential|private.?key|session|signature|bearer|jwt|email|phone|address|ssn|credit.?card|(?:^|[-_])ip(?:$|[-_])|forwarded|referer/i;
@@ -44,12 +45,29 @@ export function options(input){
   if(!response||typeof response!=='object'||Array.isArray(response)||size(JSON.stringify(response))>1024)throw Error('Response must be a JSON object up to 1 KiB');
   return {mode:input.mode,status:input.status,response};
 }
-export function reserve(previous,ip,now,id){
-  const hour=Math.floor(now/TTL),day=Math.floor(now/86400000);
-  const state={hour,day,ips:previous?.hour===hour?{...previous.ips}:{},daily:previous?.day===day?previous.daily:0,active:(previous?.active||[]).filter(x=>x.expires>now)};
-  if(state.active.length>=100||state.daily>=300||(state.ips[ip]||0)>=3)return null;
-  state.ips[ip]=(state.ips[ip]||0)+1;
-  state.daily++;state.active.push({id,expires:now+TTL});return state;
+export function reserve(previous, ip, now, id) {
+  const dayMs = 86_400_000;
+  const hour = Math.floor(now / TTL), day = Math.floor(now / dayMs);
+  const state = {
+    hour, day,
+    ips: previous?.hour === hour ? { ...previous.ips } : {},
+    daily: previous?.day === day ? previous.daily : 0,
+    active: (previous?.active || []).filter(session => session.expires > now),
+  };
+  const networkReset = (state.ips[ip] || 0) >= MAX_CREATIONS_PER_IP ? (hour + 1) * TTL : 0;
+  const dailyReset = state.daily >= 300 ? (day + 1) * dayMs : 0;
+  const slotReset = state.active.length >= 100 ? Math.min(...state.active.map(session => session.expires)) : 0;
+  const reset = Math.max(networkReset, dailyReset, slotReset);
+  if (reset) {
+    let reason = 'All webhook slots are in use.';
+    if (reset === dailyReset) reason = 'Webhooks reached the daily creation limit.';
+    else if (reset === networkReset) reason = `This network reached ${MAX_CREATIONS_PER_IP} new webhook URLs this hour.`;
+    return { reason, retryAfter: Math.ceil((reset - now) / 1000) };
+  }
+  state.ips[ip] = (state.ips[ip] || 0) + 1;
+  state.daily++;
+  state.active.push({ id, expires: now + TTL });
+  return { state };
 }
 export async function readBounded(req,max){
   const length=req.headers.get('content-length');

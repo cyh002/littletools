@@ -74,6 +74,9 @@ function connect(session){
 }
 async function create(){
   if(!challenge)return;
+  const error=$('setup-error');
+  error.hidden=true;
+  error.textContent='';
   const mode=$('mode').value;
   let response;
   try{response=JSON.parse($('response').value);}catch{status('setup-state','Invalid JSON response.');return;}
@@ -82,7 +85,12 @@ async function create(){
     const r=await fetch('/create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({challenge,mode,status:Number($('status').value),response}),cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(15000)});
     const data=await r.json();if(!r.ok)throw Error(data.error||'Creation failed');
     challenge='';connect(data);
-  }catch(e){clearChallenge();status('setup-state',e.message);}
+  }catch(e){
+    error.textContent=e.message;
+    error.hidden=false;
+    status('setup-state','Complete the check to try again.');
+    clearChallenge();
+  }
 }
 
 function clearSampleResult(){
