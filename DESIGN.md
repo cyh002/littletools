@@ -4,6 +4,8 @@ Maximize utility while minimizing the user's cognitive effort. The interface sho
 
 ## Core principles
 
+- **Convenience over comprehensiveness.** Optimize for time to useful result, like a disposable troubleshooting utility rather than a full professional suite. No install, registration or setup where avoidable; keep common paths short, preserve safety gates, and favor sensible limits over unnecessary complexity.
+
 - **Purpose before presence.** Every visible element must help the user act, understand, orient, recover, or enjoy the experience. Remove redundant controls, repeated explanations and decorative chrome without a purpose. Preserve deliberate personality and delight.
 - **Visual over verbal.** When a diagram, preview, color-coded representation, state indicator, interactive demonstration or direct manipulation communicates more clearly than prose, use it. Do not visualize merely for decoration. Keep necessary labels and meaningful units.
 - **Interaction over instruction.** Design affordances so the next action is apparent. Prefer working controls, sensible defaults and live previews over paragraphs explaining what to do. Use short contextual help only when it adds value.
