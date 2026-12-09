@@ -2,6 +2,7 @@
 import { $, el, status, table, download, saveBlob, copyWithFeedback, onSubmitKey } from '../ui.js?v=2';
 import { toCSV } from '../csv.js';
 import { pick, draw, svgString, pngBlob } from './sql-chart.js?v=2';
+import { ident, insertAt, profileSQL } from './sql-schema.js?v=1';
 
 const TIMEOUT_MS = 10000;
 const MAX_CSV_BYTES = 1000000;
@@ -110,24 +111,70 @@ async function saveChart(png) {
   }
 }
 
+/** Puts a table or column name into the query at the cursor, like typing it. */
+function insertName(token) {
+  const q = $('query');
+  const { text, cursor } = insertAt(q.value, q.selectionStart, q.selectionEnd, token);
+  q.value = text;
+  q.focus();
+  q.setSelectionRange(cursor, cursor);
+}
+
+function smallButton(label, title, fn) {
+  const b = el('button', label, 'secondary small');
+  b.type = 'button';
+  b.title = title;
+  b.addEventListener('click', fn);
+  return b;
+}
+
+/** One card per table, LeetCode-style: columns, types and keys. Click a name to add it to the query. */
 function renderSchema(schema) {
   const root = $('sql-schema');
   root.replaceChildren();
-  if (!schema.length) return root.append(el('p', '(empty database)', 'muted'));
-  for (const [name, sql, count] of schema) {
-    const d = el('details');
-    const s = el('summary');
-    s.append(el('code', name), el('span', ` ${count} row${count === 1 ? '' : 's'}`, 'muted'));
-    const peek = el('button', 'SELECT *', 'secondary small');
-    peek.type = 'button';
-    peek.addEventListener('click', (e) => {
-      e.preventDefault();
-      $('query').value = `SELECT * FROM "${name.replaceAll('"', '""')}" LIMIT 100;`;
-      runQuery();
-    });
-    s.append(peek);
-    d.append(s, el('pre', sql, 'preview'));
-    root.append(d);
+  $('sql-schema-count').textContent = schema.length ? `${schema.length} table${schema.length === 1 ? '' : 's'}` : '';
+  if (!schema.length) return root.append(el('p', 'No tables. Import a CSV or press Reset sample DB.', 'muted'));
+  for (const [name, sql, count, columns = [], fks = []] of schema) {
+    const card = el('div', undefined, 'sq-table');
+    const head = el('div', undefined, 'sq-head');
+    const title = el('button', name, 'sq-name');
+    title.type = 'button';
+    title.title = `Add ${name} to the query`;
+    title.addEventListener('click', () => insertName(ident(name)));
+    head.append(title, el('span', `${count} row${count === 1 ? '' : 's'}`, 'muted'),
+      smallButton('SELECT *', `Show the first 100 rows of ${name}`, () => { $('query').value = `SELECT * FROM ${ident(name)} LIMIT 100;`; runQuery(); }),
+      smallButton('Profile', `NULLs, distinct values, min, max and average for each column of ${name}`, () => { $('query').value = profileSQL(name, columns); runQuery(); }));
+    const t = el('table', undefined, 'sq-cols');
+    const hr = el('tr');
+    for (const h of ['column', 'type', 'key']) hr.append(el('th', h));
+    const thead = el('thead');
+    thead.append(hr);
+    const body = el('tbody');
+    for (const [col, type, notNull, pk] of columns) {
+      const tr = el('tr');
+      const nameCell = el('td');
+      const b = el('button', col, 'sq-col');
+      b.type = 'button';
+      b.title = `Add ${col} to the query`;
+      b.addEventListener('click', () => insertName(ident(col)));
+      nameCell.append(b);
+      const keys = el('td');
+      if (pk) keys.append(el('span', 'PK', 'sq-key pk'));
+      for (const [from, table, to] of fks) {
+        if (from !== col) continue;
+        const fk = el('span', `→ ${table}${to ? '.' + to : ''}`, 'sq-key fk');
+        fk.title = `Foreign key: ${name}.${col} references ${table}${to ? '.' + to : ''}`;
+        keys.append(fk);
+      }
+      if (notNull && !pk) keys.append(el('span', 'NOT NULL', 'sq-key'));
+      tr.append(nameCell, el('td', type || 'ANY', 'sq-type'), keys);
+      body.append(tr);
+    }
+    t.append(thead, body);
+    const create = el('details', undefined, 'sq-create');
+    create.append(el('summary', 'CREATE statement'), el('pre', sql, 'preview'));
+    card.append(head, t, create);
+    root.append(card);
   }
 }
 
