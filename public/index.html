@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, and file converters.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=19">
-  <script type="module" src="/js/app.js?v=24"></script>
+  <link rel="stylesheet" href="/style.css?v=20">
+  <script type="module" src="/js/app.js?v=25"></script>
 </head>
 <body>
 <header class="top">
@@ -41,6 +41,7 @@
     <a href="#cost" data-tab="cost"><kbd>C</kbd>Cost</a>
     <a href="#devices" data-tab="devices"><kbd>D</kbd>Devices</a>
     <a href="#convert" data-tab="convert"><kbd>X</kbd>Convert</a>
+    <a href="#prompts" data-tab="prompts"><kbd>P</kbd>Prompts</a>
   </nav>
 
   <!-- 01 Generate -->
@@ -774,9 +775,50 @@ ORDER BY total_spend DESC;</textarea>
     </div>
   </section>
 
+  <section id="prompts" class="lab" hidden>
+    <div class="section-head">
+      <div><h2>Prompts</h2><p>Every version you save, diffed. Stays in this browser.</p></div>
+      <span class="tag local">in browser</span>
+    </div>
+    <div class="columns ph-columns">
+      <div class="panel">
+        <div class="ph-bar-row">
+          <select id="ph-prompt" class="compact" aria-label="Prompt"></select>
+          <button id="ph-new" class="secondary small" type="button">New</button>
+          <button id="ph-delete" class="secondary small" type="button" aria-label="Delete this prompt">Delete</button>
+        </div>
+        <input id="ph-name" type="text" autocomplete="off" aria-label="Prompt name" spellcheck="false">
+        <textarea id="ph-text" rows="16" spellcheck="false" autocomplete="off" aria-label="Prompt text" placeholder="Paste a prompt"></textarea>
+        <p id="ph-count" class="muted co-count"></p>
+        <div class="ph-bar-row">
+          <input id="ph-label" type="text" autocomplete="off" placeholder="What changed? (optional)" aria-label="Version note">
+          <button id="ph-save" type="button" title="Ctrl/⌘ + Enter">Save version</button>
+        </div>
+        <p class="status" id="ph-status" role="status"></p>
+        <div class="actions">
+          <button id="ph-export" class="secondary small" type="button">Export</button>
+          <button id="ph-import-btn" class="secondary small" type="button">Import</button><input id="ph-import" type="file" accept=".json,application/json" hidden>
+        </div>
+      </div>
+      <div class="panel">
+        <svg id="ph-chart" class="ph-chart" role="img" aria-label="Versions, bar height is token count"></svg>
+        <input id="ph-scrub" type="range" min="0" value="0" step="1" aria-label="Scrub versions" hidden>
+        <div class="flags ph-flags">
+          <label class="check"><input type="checkbox" id="ph-follow" checked> vs previous</label>
+          <label class="check"><input type="checkbox" id="ph-lines"> lines</label>
+          <label class="check"><input type="checkbox" id="ph-ws"> ignore spaces</label>
+          <label class="check"><input type="checkbox" id="ph-changes" checked> fold unchanged</label>
+        </div>
+        <p id="ph-stats" class="ph-stats"></p>
+        <div id="ph-diff" class="ph-diff" aria-live="polite"></div>
+        <div class="actions"><button id="ph-load" class="secondary small" type="button">Load into editor</button></div>
+      </div>
+    </div>
+  </section>
+
   <footer>
     <span>littletools · no accounts, no tracking · <span id="version" class="mono"></span></span>
-    <span>press 1–9, 0, V, C, D or X to switch</span>
+    <span>press 1–9, 0, V, C, D, X or P to switch</span>
   </footer>
 </main>
 </body>

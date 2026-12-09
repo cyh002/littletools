@@ -10,8 +10,9 @@ import * as vram from './labs/vram.js?v=11';
 import * as cost from './labs/cost.js?v=2';
 import * as devices from './labs/devices.js?v=2';
 import * as convert from './labs/convert.js?v=2';
+import * as prompts from './labs/prompts.js?v=1';
 
-const LABS = ['generate', 'regex', 'sql', 'json', 'decode', 'mock', 'webhook', 'endpoint', 'paste', 'calc', 'vram', 'cost', 'devices', 'convert'];
+const LABS = ['generate', 'regex', 'sql', 'json', 'decode', 'mock', 'webhook', 'endpoint', 'paste', 'calc', 'vram', 'cost', 'devices', 'convert', 'prompts'];
 
 // Mock API, Webhooks and Transfer run on their own isolated origins and are embedded here.
 // A frame may only tell us its height; anything else is ignored.
@@ -49,7 +50,7 @@ function show() {
   if (id === 'sql') sql.load(); // the SQLite WASM only downloads when someone opens SQL
 }
 
-// Number keys 1-9, 0 (the tenth), V, C, D and X jump between labs, unless you're typing in a field
+// Number keys 1-9, 0 (the tenth), V, C, D, X and P jump between labs, unless you're typing in a field
 // or testing keys on the Devices keyboard.
 document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) || document.activeElement?.closest?.('[data-capture-keys]')) return;
@@ -57,12 +58,13 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'c' || e.key === 'C') { location.hash = 'cost'; return; }
   if (e.key === 'd' || e.key === 'D') { location.hash = 'devices'; return; }
   if (e.key === 'x' || e.key === 'X') { location.hash = 'convert'; return; }
+  if (e.key === 'p' || e.key === 'P') { location.hash = 'prompts'; return; }
   if (!/^\d$/.test(e.key)) return;
   const n = e.key === '0' ? 10 : Number(e.key);
   if (n >= 1 && n <= LABS.length) location.hash = LABS[n - 1];
 });
 
-for (const lab of [regex, sql, json, decode, endpoint, generate, calc, vram, cost, devices, convert]) lab.init();
+for (const lab of [regex, sql, json, decode, endpoint, generate, calc, vram, cost, devices, convert, prompts]) lab.init();
 window.addEventListener('hashchange', show);
 show();
 
