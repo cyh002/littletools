@@ -37,6 +37,7 @@
     <a href="#paste">9 Transfer</a>
     <a href="#calc">0 Calc</a>
     <a href="#vram">V VRAM</a>
+    <a href="#cost">C Cost</a>
     <a href="#check">5-minute check</a>
   </nav>
 
@@ -45,8 +46,8 @@
     <h2>Start here</h2>
     <div class="split">
       <div class="card ok-edge">
-        <p class="kicker">1 – 5, 0 and V · in your browser</p>
-        <h3>Generate, Regex, SQL, JSON, Decode, Calc, VRAM</h3>
+        <p class="kicker">1 – 5, 0, V and C · in your browser</p>
+        <h3>Generate, Regex, SQL, JSON, Decode, Calc, VRAM, Cost</h3>
         <p>Work straight away. Nothing you type is sent anywhere; close the tab and it's gone.</p>
       </div>
       <div class="card steel-edge">
@@ -55,7 +56,7 @@
         <p>These tools connect to their own Cloudflare Workers.</p>
       </div>
     </div>
-    <p class="tip"><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd> and <kbd>V</kbd> switch tools · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> runs (SQL, JSON) · every result has a <strong>Copy</strong> button.</p>
+    <p class="tip"><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>, <kbd>V</kbd> and <kbd>C</kbd> switch tools · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> runs (SQL, JSON) · every result has a <strong>Copy</strong> button.</p>
   </section>
 
   <!-- Generate -->
@@ -370,6 +371,18 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
       </tbody></table>
     </details>
     <p class="tip">Weights and KV cache are close to exact. Activations and overhead vary by server and settings, so check against your server's start-up log: vLLM prints <code>GPU KV cache size: … tokens</code>.</p>
+  </section>
+
+  <!-- Cost -->
+  <section id="cost" class="doc">
+    <h2>C · Cost</h2>
+    <ol>
+      <li><strong>Copy AI prompt</strong> → answer its questions → paste the JSON. Errors come back numbered; <strong>Copy error for AI</strong> and paste it back.</li>
+      <li>Pick <strong>Text generation</strong> or <strong>Embeddings</strong>, paste a typical document, set how many.</li>
+      <li>Click a percentile on the chart or table to budget at it. Gold: one document. Blue: the batch average.</li>
+      <li><strong>Export for AI</strong> to have it checked; a corrected JSON pastes back in step 1.</li>
+    </ol>
+    <p class="tip">Exact: prices and arithmetic. Estimated: tokens (±15% unless you enter a real count) and output length. <strong>Feedback</strong> notes stay in your browser; <strong>Copy all for Claude</strong> exports them.</p>
   </section>
 
   <!-- Check -->
