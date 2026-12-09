@@ -15,7 +15,7 @@ let heicWorker, heicSeq = 0;
 const heicJobs = new Map();
 function heicDecode(buffer) {
   if (!heicWorker) {
-    heicWorker = new Worker('/js/heic-worker.js');
+    heicWorker = new Worker('/js/heic-worker.js?v=1');
     heicWorker.onmessage = ({ data }) => {
       const job = heicJobs.get(data.id);
       heicJobs.delete(data.id);
