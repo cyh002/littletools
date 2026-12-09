@@ -732,3 +732,35 @@ table.hr-kv { width: 100%; border-collapse: collapse; font: 12px var(--mono); }
 .lc-flag.bad { border-color: var(--bad); } .lc-flag.bad b { color: var(--bad); }
 .lc-flag.warn { border-color: var(--gold); } .lc-flag.warn b { color: var(--gold-text); }
 .lc-flag.ok { border-color: var(--ok); } .lc-flag.ok b { color: var(--ok); }
+
+
+/* Workbench: secondary guidance stays beside its relevant control. */
+.hero { padding: 0 0 .85rem; }
+.hero h1 { font-size: clamp(20px, 3vw, 28px); }
+.context-help { margin: .55rem 0; color: var(--muted); font-size: 12px; }
+.context-help > summary, .ai-box > summary { cursor: pointer; color: var(--gold-text); font-size: 13px; font-weight: 600; }
+.context-help[open] > summary, .ai-box[open] > summary { margin-bottom: .6rem; }
+.ai-box { margin: .8rem 0; border-color: var(--line-hi); padding: .65rem .8rem; }
+.ai-box[open] { border-color: var(--gold); }
+.flow-steps { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem; margin: .65rem 0; font: 12px var(--mono); }
+.flow-steps span, .flow-steps code { border: 1px solid var(--line-hi); border-radius: 4px; padding: .25rem .4rem; color: var(--ink); }
+.flow-steps i { color: var(--muted); font-style: normal; }
+.limit-grid { display: grid; grid-template-columns: 1fr auto; gap: .3rem .75rem; }
+.limit-grid dt, .limit-grid dd { margin: 0; }
+.limit-grid dd { font-family: var(--mono); color: var(--ink); }
+.ep-result-head { cursor: pointer; padding: .4rem 0; }
+.ep-result-head > * { margin-right: .4rem; }
+.ep-result-head .ep-time { white-space: nowrap; }
+.json-editor { position: relative; overflow: hidden; border: 1px solid var(--line-hi); border-radius: 6px; background: var(--field); }
+.json-editor > textarea, .json-editor > .json-editor-layer { box-sizing: border-box; border: 0; border-radius: 0; padding: .6rem .7rem; margin: 0; font: 13px/1.55 var(--mono); letter-spacing: normal; tab-size: 2; white-space: pre; overflow-wrap: normal; word-break: normal; }
+.json-editor > textarea { position: relative; display: block; width: 100%; resize: vertical; overflow: scroll; z-index: 1; }
+.json-editor > .json-editor-layer { position: absolute; inset: 0; overflow: scroll; pointer-events: none; scrollbar-color: transparent transparent; color: var(--ink); }
+.json-editor:not(.highlighted) > .json-editor-layer { visibility: hidden; }
+.json-editor.highlighted > textarea { background: transparent; color: transparent; caret-color: var(--ink); }
+.json-editor.highlighted > textarea::selection { background: #657e9f80; color: transparent; }
+.json-editor > textarea:focus-visible { outline-offset: -2px; }
+.json-editor:has(> textarea[aria-invalid=true]) { border-color: var(--bad); }
+@media (forced-colors: active) {
+  .json-editor.highlighted > textarea { color: CanvasText; caret-color: CanvasText; }
+  .json-editor > .json-editor-layer { visibility: hidden; }
+}
