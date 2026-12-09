@@ -21,7 +21,6 @@ A small developer workbench at **https://tools.chriscyanya.com**, reached from t
 | P | Prompts | Save each version of a prompt and diff any two: timeline of versions sized by tokens, word or line diff, ignore whitespace, the unsaved draft compared live, secret warning on save, JSON export and import. Kept in localStorage | Browser |
 | M | Mock MCP | Troubleshooting workspace: temporary MCP endpoint, auth and transport controls, color-coded tool schemas/responses, raw configuration, fault injection, live traffic filters and 12 optional examples | `littletools-mcp` Worker, embedded |
 | H | HAR | Drop a browser network export: requests by status (click to filter), a timeline you drag to zoom, calls grouped by route with p50/p95, a plain-language likely cause per error (empty 401, expired token, CORS, blocked by an extension), decoded bearer claims and request IDs. Copy any request as curl, Python or a ticket block, and download a redacted HAR. Nothing is uploaded or saved | Browser |
-
 | F | Diff | Disposable text or JSON comparison; line/word modes, JSON key-order normalization, highlighted changes | Browser |
 | N | Cron | Five-field UTC cron playground with presets, field breakdown and next ten runs in UTC and browser local time | Browser |
 | B | Hash | SHA-256/384/512 or legacy SHA-1 for text and files, optional checksum verification | Browser (Web Crypto) |
