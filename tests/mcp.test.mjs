@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {config,rpc,metadata,redact} from '../workers/mcp/core.js';
+const fixture=()=>config({mode:'normal',auth:'none',tools:[{definition:{name:'echo',inputSchema:{type:'object'}},result:{content:[{type:'text',text:'synthetic'}]}}]});
+const call=(method,params={})=>({jsonrpc:'2.0',id:7,method,params});
+test('initialization, discovery and call preserve IDs',()=>{const c=fixture();assert.equal(rpc(c,call('initialize',{protocolVersion:'2025-06-18'})).body.result.protocolVersion,'2025-06-18');assert.equal(rpc(c,call('tools/list')).body.result.tools[0].name,'echo');assert.equal(rpc(c,call('tools/call',{name:'echo'})).body.id,7);});
+test('notifications have no JSON-RPC response',()=>assert.deepEqual(rpc(fixture(),{jsonrpc:'2.0',method:'notifications/initialized'}),{status:202,body:null}));
+test('unknown method and tool have separate errors',()=>{assert.equal(rpc(fixture(),call('missing')).body.error.code,-32601);assert.equal(rpc(fixture(),call('tools/call',{name:'missing'})).body.error.code,-32602);});
+test('experimental raw overrides and HTTP faults',()=>{let c=config({...fixture(),mode:'experimental',overrides:{'tools/list':{raw:'invalid'}}});assert.equal(rpc(c,call('tools/list')).raw,'invalid');c=config({...c,status:429});assert.equal(rpc(c,call('tools/list')).status,429);});
+test('normal mode blocks faults; bounds delay, tool count and config',()=>{assert.throws(()=>config({...fixture(),status:429}));assert.throws(()=>config({...fixture(),delay:2001}));assert.throws(()=>config({...fixture(),tools:Array(21).fill({})}));assert.throws(()=>config({...fixture(),extra:'x'.repeat(33000)}));});
+test('redaction does not include authorization values or unknown headers',()=>{const h=metadata(new Headers({Authorization:'Bearer private',Cookie:'secret','X-Lab-Token':'secret','Content-Type':'application/json'}));assert.equal(h.authorization,'[present; redacted]');assert.equal(h.cookie,undefined);assert.equal(redact({nested:{apiKey:'private'}}).nested.apiKey,'[redacted]');});
+test('invalid request and prototype methods',()=>{assert.equal(rpc(fixture(),[]).status,400);assert.equal(rpc(fixture(),call('constructor')).body.error.code,-32601);});
