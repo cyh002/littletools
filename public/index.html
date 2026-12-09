@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, and file converters.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=22">
-  <script type="module" src="/js/app.js?v=27"></script>
+  <link rel="stylesheet" href="/style.css?v=23">
+  <script type="module" src="/js/app.js?v=28"></script>
 </head>
 <body>
 <header class="top">
@@ -186,9 +186,13 @@
   <!-- 03 SQL -->
   <section id="sql" class="lab" hidden>
     <div class="section-head">
-      <div><h2>SQL</h2><p>SQLite in a browser worker, with a small sample shop. Paste CSV text or drop in a file to query it. Results are charted as you run.</p></div>
+      <div><h2>SQL</h2><p>SQLite in a browser worker for practicing SQL and exploring data. Starts with a small sample shop; paste CSV text or drop in a file to query your own. Results are charted as you run.</p></div>
       <span class="tag local">in browser</span>
     </div>
+    <details class="panel sq-schema" open>
+      <summary><h3>Schema</h3> <span class="muted" id="sql-schema-count"></span> <span class="muted sq-hint">click a table or column to add it to the query · Profile summarizes every column</span></summary>
+      <div id="sql-schema" class="sq-tables"><p class="muted">Loads with the SQL engine.</p></div>
+    </details>
     <div class="columns">
       <div class="panel">
         <div class="panel-head">
@@ -227,8 +231,6 @@ ORDER BY total_spend DESC;</textarea>
           </div>
         </details>
         <p class="status" id="sql-import-status" role="status"></p>
-        <h3 class="spaced">Tables</h3>
-        <div id="sql-schema" class="schema"></div>
       </div>
       <div class="panel">
         <div class="panel-head">

@@ -1,7 +1,7 @@
 /* SQL worker: SQLite (sql.js WASM) in memory. A classic worker, because importScripts is the
    simplest way to load sql.js; its files are served locally from /vendor, never via a CDN.
    Messages in:  { type: 'reset' } | { type: 'run', sql } | { type: 'import', table, csv, typed }
-   Messages out: { results: [{ columns, values, capped }], schema: [[name, sql, rowCount]] } | { error } */
+   Messages out: { results: [{ columns, values, capped }], schema: [[name, sql, rowCount, columns, foreignKeys]] } | { error } */
 importScripts('/vendor/sql-wasm.js');
 
 const MAX_STATEMENTS = 20;
@@ -32,9 +32,14 @@ async function reset() {
 
 const quote = (name) => '"' + name.replaceAll('"', '""') + '"';
 
+/** Each table: [name, CREATE sql, row count, columns [[name, type, notNull, pkOrder]], foreign keys [[column, table, column]]]. */
 function schema() {
   const tables = db.exec("SELECT name, sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")[0]?.values || [];
-  return tables.map(([name, sql]) => [name, sql, db.exec('SELECT COUNT(*) FROM ' + quote(name))[0].values[0][0]]);
+  return tables.map(([name, sql]) => {
+    const columns = (db.exec(`PRAGMA table_info(${quote(name)})`)[0]?.values || []).map(([, col, type, notNull, , pk]) => [col, type, !!notNull, pk]);
+    const fks = (db.exec(`PRAGMA foreign_key_list(${quote(name)})`)[0]?.values || []).map(([, , table, from, to]) => [from, table, to]);
+    return [name, sql, db.exec('SELECT COUNT(*) FROM ' + quote(name))[0].values[0][0], columns, fks];
+  });
 }
 
 function runStatements(sql) {
