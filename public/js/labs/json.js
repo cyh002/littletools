@@ -1,6 +1,6 @@
 // JSON: format, minify, sort keys, find where it's broken, and pull values out by path.
 import { $, el, status, copyWithFeedback, onSubmitKey, download } from '../ui.js?v=2';
-import { highlight } from '../pretty-json.js?v=1';
+import { highlight, jsonEditor, refreshJsonEditor } from '../pretty-json.js?v=2';
 
 const SAMPLE = '{"order":{"id":"ord_1042","status":"paid","total":182.5,"currency":"SGD","items":[{"sku":"KB-75","qty":1,"price":149},{"sku":"CAP-PBT","qty":1,"price":33.5}],"customer":{"name":"Sample Buyer","country":"SG"},"tags":["gift","express"],"shipped_at":null}}';
 
@@ -123,6 +123,7 @@ function setView(raw) {
   const tree = $('json-tree'), out = $('json-out'), toggle = $('json-view');
   const useRaw = raw || !tree || !treeAvailable;
   out.hidden = !useRaw;
+  refreshJsonEditor(out);
   if (tree) tree.hidden = useRaw;
   if (toggle) {
     toggle.textContent = useRaw ? 'Show tree' : 'Show raw';
@@ -211,6 +212,7 @@ function query() {
 
 export function init() {
   $('json-in').value = SAMPLE;
+  jsonEditor($('json-in')); jsonEditor($('json-out'));
   for (const k of ['format', 'minify', 'sort', 'escape']) $('json-' + k).onclick = () => apply(k);
   onSubmitKey($('json-in'), () => apply('format'));
   $('json-indent').onchange = () => apply('format');
@@ -224,7 +226,7 @@ export function init() {
   }
   $('json-copy').onclick = (e) => copyWithFeedback(e.currentTarget, $('json-out').value);
   $('json-download').onclick = () => download('data.json', $('json-out').value, 'application/json');
-  $('json-swap').onclick = () => { if ($('json-out').value) { $('json-in').value = $('json-out').value; apply('format'); } };
+  $('json-swap').onclick = () => { if ($('json-out').value) { $('json-in').value = $('json-out').value; refreshJsonEditor($('json-in')); apply('format'); } };
   // Input covers typing, paste and drag/drop. Avoid pulling focus or moving
   // the caret while the user is still editing an incomplete document.
   let pending;
