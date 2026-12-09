@@ -239,9 +239,31 @@ try {
     // A bad reply changes nothing and gives an error list to paste back to the AI.
     await page.locator('#vr-ai-json').fill('{"hardware": {"memory_gib_per_gpu": "24GB", "count": 2, "server": "vllm"}, "workload": {"tokens_per_request": 8192, "concurrent_requests": 1}, "model": {"weight_format": "q4_k_m", "config": {"num_hidden_layers": 32, "hidden_size": 4096, "num_attention_heads": 32}}}');
     await page.locator('#vr-ai-apply').click();
-    await page.locator('#vr-ai-result.bad .vr-ai-report', { hasText: '1. hardware.memory_gib_per_gpu: must be a number, without units. Got "24GB".' }).waitFor();
+    await page.locator('#vr-ai-result.bad .ai-report', { hasText: '1. hardware.memory_gib_per_gpu: must be a number, without units. Got "24GB".' }).waitFor();
     await page.locator('#vr-ai-copy-error').waitFor();
     assert.equal(await page.locator('#vr-ctx').inputValue(), '16384');
+  });
+
+  await check('Cost: key C, bad JSON rejected, embedding JSON fills in, percentile row, feedback saved', async () => {
+    await page.goto(TOOLS + '#generate');
+    await page.keyboard.press('c');
+    await page.waitForURL('**/#cost');
+    await page.locator('#co-out-box .co-tiles').waitFor();
+    await page.fill('#co-ai-json', '{"mode":"generation","model":{"name":"X"},"pricing":{"input_per_mtok":"$3"}}');
+    await page.click('#co-ai-apply');
+    await page.locator('#co-ai-result.bad .ai-report', { hasText: 'pricing.input_per_mtok: must be a number' }).waitFor();
+    await page.locator('#co-ai-copy-error').waitFor();
+    await page.fill('#co-ai-json', JSON.stringify({ mode: 'embedding', model: { name: 'embed-small', context_tokens: 8191 }, pricing: { input_per_mtok: 0.02 } }));
+    await page.click('#co-ai-apply');
+    await page.locator('#co-ai-result.ok', { hasText: 'embed-small' }).waitFor();
+    if (await page.locator('#co-out').isVisible()) throw new Error('output tokens still shown in embedding mode');
+    await page.locator('#co-out-box tr', { hasText: 'P95' }).click();
+    if (await page.inputValue('#co-pc') !== '95') throw new Error('percentile row did not select');
+    await page.locator('#co-feedback summary').click();
+    await page.fill('#co-fb-note', 'e2e note');
+    await page.click('#co-fb-save');
+    await page.locator('#co-fb-count', { hasText: '1 on Cost' }).waitFor();
+    await page.evaluate(() => localStorage.removeItem('littletools:feedback'));
   });
 
   await check('Mock API: paste routes, create, try, edit, CORS from another origin, delete', async () => {

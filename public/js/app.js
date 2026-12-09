@@ -6,9 +6,10 @@ import * as decode from './labs/decode.js?v=2';
 import * as endpoint from './labs/endpoint.js?v=2';
 import * as generate from './labs/generate.js?v=2';
 import * as calc from './labs/calc.js?v=2';
-import * as vram from './labs/vram.js?v=8';
+import * as vram from './labs/vram.js?v=9';
+import * as cost from './labs/cost.js?v=1';
 
-const LABS = ['generate', 'regex', 'sql', 'json', 'decode', 'mock', 'webhook', 'endpoint', 'paste', 'calc', 'vram'];
+const LABS = ['generate', 'regex', 'sql', 'json', 'decode', 'mock', 'webhook', 'endpoint', 'paste', 'calc', 'vram', 'cost'];
 
 // Mock API, Webhooks and Transfer run on their own isolated origins and are embedded here.
 // A frame may only tell us its height; anything else is ignored.
@@ -46,16 +47,17 @@ function show() {
   if (id === 'sql') sql.load(); // the SQLite WASM only downloads when someone opens SQL
 }
 
-// Number keys 1-9, 0 (the tenth) and V jump between labs, unless you're typing in a field.
+// Number keys 1-9, 0 (the tenth), V and C jump between labs, unless you're typing in a field.
 document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return;
   if (e.key === 'v' || e.key === 'V') { location.hash = 'vram'; return; }
+  if (e.key === 'c' || e.key === 'C') { location.hash = 'cost'; return; }
   if (!/^\d$/.test(e.key)) return;
   const n = e.key === '0' ? 10 : Number(e.key);
   if (n >= 1 && n <= LABS.length) location.hash = LABS[n - 1];
 });
 
-for (const lab of [regex, sql, json, decode, endpoint, generate, calc, vram]) lab.init();
+for (const lab of [regex, sql, json, decode, endpoint, generate, calc, vram, cost]) lab.init();
 window.addEventListener('hashchange', show);
 show();
 

@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=15">
-  <script type="module" src="/js/app.js?v=19"></script>
+  <link rel="stylesheet" href="/style.css?v=16">
+  <script type="module" src="/js/app.js?v=20"></script>
 </head>
 <body>
 <header class="top">
@@ -38,6 +38,7 @@
     <a href="#paste" data-tab="paste" ><kbd>9</kbd>Transfer</a>
     <a href="#calc" data-tab="calc"><kbd>0</kbd>Calc</a>
     <a href="#vram" data-tab="vram"><kbd>V</kbd>VRAM</a>
+    <a href="#cost" data-tab="cost"><kbd>C</kbd>Cost</a>
   </nav>
 
   <!-- 01 Generate -->
@@ -450,14 +451,17 @@ ORDER BY total_spend DESC;</textarea>
     </div>
     <div class="columns">
       <div class="panel">
-        <div class="vr-ai">
+        <div class="ai-box">
           <h3 class="vr-step"><span>1</span> Ask an AI</h3>
           <p>Copy this prompt into ChatGPT, Claude or Gemini. It asks you a few questions about your setup, looks up the details, and gives you JSON.</p>
           <div class="actions"><button id="vr-ai-copy" type="button">Copy AI prompt</button></div>
           <h3 class="vr-step spaced"><span>2</span> Paste its JSON</h3>
           <textarea id="vr-ai-json" rows="3" spellcheck="false" autocomplete="off" aria-label="JSON from the AI" placeholder='{"hardware": …, "workload": …, "model": …}'></textarea>
           <div class="actions"><button id="vr-ai-apply" class="secondary" type="button">Fill in from JSON</button></div>
-          <div id="vr-ai-result" class="vr-ai-result" role="status" hidden></div>
+          <div id="vr-ai-result" class="ai-result" role="status" hidden></div>
+          <h3 class="vr-step spaced"><span>3</span> Check it with an AI</h3>
+          <p>Export the settings, results and assumptions for an AI to check. If it corrects anything, it replies with JSON you can paste in step 2.</p>
+          <div class="actions"><button id="vr-export" class="secondary" type="button">Export for AI</button><button id="vr-export-dl" class="secondary" type="button">Download .md</button></div>
         </div>
 
         <h3 class="vr-quick-title">Quick settings</h3>
@@ -504,6 +508,16 @@ ORDER BY total_spend DESC;</textarea>
           </details>
           <p class="notice">Weights and KV cache follow from the architecture and are close to exact. Activations and overhead depend on the server and its settings, so they are shown as a range. Check against your server's start-up log (vLLM prints <code>GPU KV cache size</code>).</p>
         </details>
+        <details id="vr-feedback" class="fb">
+          <summary>Feedback <span class="muted">(saved in this browser)</span></summary>
+          <div class="row">
+            <div class="fb-kind"><label for="vr-fb-kind">Kind</label><select id="vr-fb-kind"></select></div>
+          </div>
+          <label for="vr-fb-note">Note</label>
+          <textarea id="vr-fb-note" rows="3" placeholder="What was off?"></textarea>
+          <div class="actions"><button id="vr-fb-save" type="button">Save note</button><button id="vr-fb-copy" class="secondary" type="button">Copy all for Claude</button><button id="vr-fb-dl" class="secondary" type="button">Download .md</button><button id="vr-fb-clear" class="secondary" type="button">Clear</button></div>
+          <p id="vr-fb-count" class="muted" role="status"></p>
+        </details>
       </div>
       <div class="panel">
         <div id="vr-matrix" class="results"></div>
@@ -513,9 +527,106 @@ ORDER BY total_spend DESC;</textarea>
     </div>
   </section>
 
+  <!-- 12 Cost -->
+  <section id="cost" class="lab" hidden>
+    <div class="section-head">
+      <div><h2>Cost</h2><p>LLM batch cost: generation or embeddings.</p></div>
+      <span class="tag local">in browser</span>
+    </div>
+    <div class="columns">
+      <div class="panel">
+        <div class="ai-box">
+          <h3 class="vr-step"><span>1</span> Ask an AI</h3>
+          <div class="actions"><button id="co-ai-copy" type="button">Copy AI prompt</button></div>
+          <h3 class="vr-step spaced"><span>2</span> Paste its JSON</h3>
+          <textarea id="co-ai-json" rows="3" spellcheck="false" autocomplete="off" aria-label="JSON from the AI" placeholder='{"mode": …, "model": …, "pricing": …}'></textarea>
+          <div class="actions"><button id="co-ai-apply" class="secondary" type="button">Fill in from JSON</button></div>
+          <div id="co-ai-result" class="ai-result" role="status" hidden></div>
+          <h3 class="vr-step spaced"><span>3</span> Check it with an AI</h3>
+          <div class="actions"><button id="co-export" class="secondary" type="button">Export for AI</button><button id="co-export-dl" class="secondary" type="button">Download .md</button></div>
+        </div>
+
+        <h3 class="vr-quick-title">Quick settings</h3>
+        <p id="co-model" class="vr-hw"></p>
+        <div class="co-modes" role="radiogroup" aria-label="Mode">
+          <label><input type="radio" name="co-mode" id="co-mode-generation" value="generation" checked> Text generation</label>
+          <label><input type="radio" name="co-mode" id="co-mode-embedding" value="embedding"> Embeddings</label>
+        </div>
+        <label for="co-doc">A typical document (Markdown or plain text)</label>
+        <textarea id="co-doc" rows="7" spellcheck="false" autocomplete="off"></textarea>
+        <p id="co-doc-count" class="muted co-count"></p>
+        <div class="row">
+          <div><label for="co-docs">Documents</label><input id="co-docs" type="number" min="1" step="1" value="1000" inputmode="numeric"></div>
+          <div data-co-mode="generation"><label for="co-out">Output tokens per call</label><input id="co-out" type="number" min="0" step="1" value="800" inputmode="numeric"></div>
+          <div data-co-mode="embedding" hidden><label for="co-chunk">Chunk size (tokens)</label><input id="co-chunk" type="number" min="1" step="1" value="512" inputmode="numeric"></div>
+        </div>
+        <div class="row">
+          <div><label for="co-spread">Length varies by ±%</label><input id="co-spread" type="number" min="0" max="300" step="5" value="40" inputmode="numeric"></div>
+          <div><label for="co-pc">Budget at</label><select id="co-pc"></select></div>
+        </div>
+        <label class="check co-check" id="co-caching-label" data-co-mode="generation"><input type="checkbox" id="co-caching" checked> Prompt caching</label>
+        <p class="status" id="co-status" role="status"></p>
+
+        <details id="co-advanced" class="vr-advanced">
+          <summary>Advanced settings</summary>
+          <label for="co-name">Model</label>
+          <input id="co-name" type="text" autocomplete="off">
+          <div class="row">
+            <div><label for="co-context">Context (tokens)</label><input id="co-context" type="number" min="1" step="1" inputmode="numeric"></div>
+            <div><label for="co-cpt">Characters per token</label><input id="co-cpt" type="number" min="1" max="10" step="0.1" inputmode="decimal"></div>
+          </div>
+          <p class="muted">Per 1M tokens. Empty = not offered.</p>
+          <div class="row">
+            <div><label for="co-p-in">Input</label><input id="co-p-in" type="number" min="0" step="any" inputmode="decimal"></div>
+            <div data-co-mode="generation"><label for="co-p-out">Output</label><input id="co-p-out" type="number" min="0" step="any" inputmode="decimal"></div>
+          </div>
+          <div class="row" data-co-mode="generation">
+            <div><label for="co-p-cw">Cache write</label><input id="co-p-cw" type="number" min="0" step="any" inputmode="decimal"></div>
+            <div><label for="co-p-cr">Cache read</label><input id="co-p-cr" type="number" min="0" step="any" inputmode="decimal"></div>
+          </div>
+          <div class="row">
+            <div><label for="co-p-batch">Batch API discount %</label><input id="co-p-batch" type="number" min="0" max="100" step="1" inputmode="numeric"></div>
+            <div><label class="check co-check"><input type="checkbox" id="co-batch"> Use the batch API</label></div>
+          </div>
+          <div class="row">
+            <div><label for="co-runs" data-co-mode="generation">Calls per document</label><label for="co-runs" data-co-mode="embedding" hidden>Times each is embedded</label><input id="co-runs" type="number" min="1" step="1" value="1" inputmode="numeric"></div>
+            <div><label for="co-doc-exact">Exact document tokens</label><input id="co-doc-exact" type="number" min="0" step="1" inputmode="numeric" placeholder="from the text"></div>
+          </div>
+          <div data-co-mode="generation">
+            <label for="co-shared">Shared prompt (every call)</label>
+            <textarea id="co-shared" rows="3" spellcheck="false" autocomplete="off" placeholder="Paste, or set tokens below"></textarea>
+            <div class="row">
+              <div><label for="co-shared-exact">Shared prompt tokens</label><input id="co-shared-exact" type="number" min="0" step="1" value="2000" inputmode="numeric"></div>
+              <div><label for="co-out-share">Plus output, % of document</label><input id="co-out-share" type="number" min="0" step="1" value="0" inputmode="numeric"></div>
+            </div>
+            <label for="co-writes">Cache writes over the batch</label>
+            <input id="co-writes" type="number" min="1" step="1" value="1" inputmode="numeric">
+          </div>
+          <div data-co-mode="embedding" hidden>
+            <label for="co-overlap">Chunk overlap (tokens)</label>
+            <input id="co-overlap" type="number" min="0" step="1" value="64" inputmode="numeric">
+          </div>
+                  </details>
+        <details id="co-feedback" class="fb">
+          <summary>Feedback <span class="muted">(saved in this browser)</span></summary>
+          <div class="row">
+            <div class="fb-kind"><label for="co-fb-kind">Kind</label><select id="co-fb-kind"></select></div>
+          </div>
+          <label for="co-fb-note">Note</label>
+          <textarea id="co-fb-note" rows="3" placeholder="What was off?"></textarea>
+          <div class="actions"><button id="co-fb-save" type="button">Save note</button><button id="co-fb-copy" class="secondary" type="button">Copy all for Claude</button><button id="co-fb-dl" class="secondary" type="button">Download .md</button><button id="co-fb-clear" class="secondary" type="button">Clear</button></div>
+          <p id="co-fb-count" class="muted" role="status"></p>
+        </details>
+      </div>
+      <div class="panel">
+        <div id="co-out-box" class="results"></div>
+      </div>
+    </div>
+  </section>
+
   <footer>
     <span>littletools · no accounts, no tracking · <span id="version" class="mono"></span></span>
-    <span>press 1–9, 0 or V to switch</span>
+    <span>press 1–9, 0, V or C to switch</span>
   </footer>
 </main>
 </body>

@@ -1,6 +1,7 @@
 // VRAM: how much GPU memory a model needs to serve, split into weights, KV cache, activations and
 // overhead, and how many concurrent requests fit on a given GPU. Runs entirely in this tab.
 import { $, el, status, copyWithFeedback, table } from '../ui.js';
+import { checkJSON, rulesText, shown, showResult, sourcesLine, exportText, wireExport, wireFeedback } from '../spec.js?v=1';
 
 const GiB = 1024 ** 3;
 
@@ -318,7 +319,10 @@ const FIELDS = [
   ['model.params_billion', { type: 'number', min: 0.01, max: 5000, optional: true }, 'the published total parameter count of the text model, in billions, or null to estimate it from the config'],
   ['model.weight_format', { type: 'enum', values: QUANTS.map((q) => q[0]), aliases: { fp16: 'bf16', f16: 'bf16', awq: 'awq4', gptq: 'awq4' }, optional: true }, `one of ${QUANTS.map((q) => q[0]).join(', ')}, or null`],
   ['model.bits_per_weight', { type: 'number', min: 1, max: 32, optional: true }, "the effective bits per weight of that exact checkpoint: its file size in bytes × 8 ÷ parameters, from 1 to 32, or null to use the weight format's typical figure. weight_format and bits_per_weight can't both be null"],
-  ['model.config', { type: 'config' }, "the model's config.json from its Hugging Face repo, as a JSON object, unchanged. For a multimodal model its text_config is enough. It must include num_hidden_layers, hidden_size and num_attention_heads, and should include model_type, num_key_value_heads, head_dim, intermediate_size, vocab_size, max_position_embeddings, plus any sliding_window or layer_types, mixture-of-experts fields (num_experts or num_local_experts, num_experts_per_tok, moe_intermediate_size) and compressed-attention fields (kv_lora_rank, qk_rope_head_dim)"],
+  ['model.config', { type: 'custom', validate: (v) => {
+    if (typeof v !== 'object' || Array.isArray(v)) return { error: `must be the config.json as a JSON object, not text. Got ${shown(v)}.` };
+    try { parseConfig(v); return { value: v }; } catch (err) { return { error: `${err.message}.` }; }
+  } }, "the model's config.json from its Hugging Face repo, as a JSON object, unchanged. For a multimodal model its text_config is enough. It must include num_hidden_layers, hidden_size and num_attention_heads, and should include model_type, num_key_value_heads, head_dim, intermediate_size, vocab_size, max_position_embeddings, plus any sliding_window or layer_types, mixture-of-experts fields (num_experts or num_local_experts, num_experts_per_tok, moe_intermediate_size) and compressed-attention fields (kv_lora_rank, qk_rope_head_dim)"],
 ];
 
 const TEMPLATE = {
@@ -348,7 +352,7 @@ ${QUESTIONS.map(([q, a], i) => `${i + 1}. ${q} [${a}]`).join('\n')}
 YOUR SECOND REPLY, after I answer: if any answer is unclear (for example a model with several quantized checkpoints, or a GPU sold with different memory sizes), ask about just that. Otherwise look up the model's config.json on Hugging Face, the checkpoint's file size and the GPU's usable memory, and reply with only the JSON below filled in, in one \`\`\`json code block, with no comments.
 
 The calculator rejects anything that breaks these rules:
-${FIELDS.map(([path, , text]) => `- ${path}: ${text}.`).join('\n')}
+${rulesText(FIELDS)}
 - sources: the pages you used, as a list of URLs.
 - Use null only where a rule allows it, and only for something neither of us could confirm. Don't guess.
 
@@ -359,75 +363,21 @@ ${JSON.stringify(TEMPLATE, null, 2)}
 \`\`\``;
 }
 
-const shown = (v) => { const t = JSON.stringify(v); return t === undefined ? 'nothing' : t.length > 48 ? t.slice(0, 45) + '…' : t; };
-
 /**
- * Checks the AI's reply against FIELDS in a fixed order. Deterministic: the same text always gives
- * the same result. Returns { ok: true, value, notes } or { ok: false, errors, report }, where the
- * report is written to be pasted straight back to the AI.
+ * Checks the AI's reply against FIELDS in a fixed order (see spec.js). Returns { ok: true, value,
+ * notes } or { ok: false, errors, report }, where the report is written to be pasted back to the AI.
  */
 export function checkSpec(text) {
-  const t = String(text || '');
-  const start = t.indexOf('{');
-  const end = t.lastIndexOf('}');
-  const reject = (errors, head) => ({
-    ok: false,
-    errors,
-    report: `${head}\n${errors.map((e, i) => `${i + 1}. ${e}`).join('\n')}\nFix only these and reply with the whole JSON again in one \`\`\`json code block.`,
+  const res = checkJSON(text, {
+    fields: FIELDS,
+    sections: ['hardware', 'workload', 'model'],
+    template: TEMPLATE,
+    extra: (got) => (got['model.weight_format'] === null && got['model.bits_per_weight'] === null
+      ? ["model.weight_format and model.bits_per_weight: give at least one. bits_per_weight is the checkpoint's file size in bytes × 8 ÷ parameters."] : []),
   });
-  if (start < 0 || end < start) return reject(['No JSON object found. Reply with the JSON object, starting with { and ending with }.'], 'The calculator could not read your reply:');
-  let root;
-  try { root = JSON.parse(t.slice(start, end + 1)); } catch (err) {
-    return reject([`Not valid JSON (${err.message}). Use double quotes, no comments and no trailing commas.`], 'The calculator could not read your reply:');
-  }
-  if (!root || typeof root !== 'object' || Array.isArray(root)) return reject(['The top level must be one JSON object with hardware, workload and model.'], 'The calculator could not read your reply:');
-
-  const errors = [];
-  const got = {};
-  for (const section of ['hardware', 'workload', 'model']) {
-    const v = root[section];
-    if (!v || typeof v !== 'object' || Array.isArray(v)) errors.push(`${section}: must be an object with ${Object.keys(TEMPLATE[section]).join(', ')}. Got ${shown(v)}.`);
-  }
-  for (const [path, rule, text] of FIELDS) {
-    const [section, key] = path.split('.');
-    const parent = root[section];
-    if (!parent || typeof parent !== 'object' || Array.isArray(parent)) continue; // already reported
-    let v = parent[key];
-    if (v === undefined || v === null) {
-      if (!rule.optional) errors.push(`${path}: required, can't be null. It is ${text}.`);
-      got[path] = null;
-      continue;
-    }
-    if (rule.type === 'text') {
-      if (typeof v !== 'string') { errors.push(`${path}: must be text or null. Got ${shown(v)}.`); continue; }
-      got[path] = v.trim() || null;
-    } else if (rule.type === 'number') {
-      if (typeof v === 'string' && /^\s*\d+(\.\d+)?\s*$/.test(v)) v = Number(v);
-      if (typeof v !== 'number' || !Number.isFinite(v)) { errors.push(`${path}: must be a number, without units. Got ${shown(parent[key])}.`); continue; }
-      if (rule.percent && v > 1 && v <= 100) v /= 100;
-      if (rule.int && !Number.isInteger(v)) { errors.push(`${path}: must be a whole number. Got ${shown(parent[key])}.`); continue; }
-      if (v < rule.min || v > rule.max) { errors.push(`${path}: must be from ${rule.min} to ${rule.max}. Got ${shown(parent[key])}.`); continue; }
-      got[path] = v;
-    } else if (rule.type === 'enum') {
-      const k = typeof v === 'string' ? v.trim().toLowerCase() : '';
-      const id = rule.values.includes(k) ? k : rule.aliases[k];
-      if (!id) {
-        // Same letters once prefixes and punctuation are dropped: "Q4_K_XL" → ud-q4_k_xl.
-        const bare = (x) => x.replace(/^(ud|gguf|unsloth)[-_ ]?/, '').replace(/[^a-z0-9]/g, '');
-        const near = k && rule.values.find((x) => bare(x) === bare(k));
-        errors.push(`${path}: must be one of ${rule.values.join(', ')}${rule.optional ? ', or null' : ''}. Got ${shown(v)}${near ? `; did you mean "${near}"?` : '.'}`);
-        continue;
-      }
-      got[path] = id;
-    } else if (rule.type === 'config') {
-      if (typeof v !== 'object' || Array.isArray(v)) { errors.push(`${path}: must be the config.json as a JSON object, not text. Got ${shown(v)}.`); continue; }
-      try { got.arch = parseConfig(v); got[path] = v; } catch (err) { errors.push(`${path}: ${err.message}.`); }
-    }
-  }
-  if (got['model.weight_format'] === null && got['model.bits_per_weight'] === null) errors.push("model.weight_format and model.bits_per_weight: give at least one. bits_per_weight is the checkpoint's file size in bytes × 8 ÷ parameters.");
-  if (root.sources !== undefined && root.sources !== null && !Array.isArray(root.sources)) errors.push(`sources: must be a list of URLs. Got ${shown(root.sources)}.`);
-  if (errors.length) return reject(errors, `The calculator rejected this JSON (${errors.length} ${errors.length === 1 ? 'problem' : 'problems'}):`);
-
+  if (!res.ok) return res;
+  const { got, root } = res;
+  got.arch = parseConfig(got['model.config']);
   const value = {
     gpuName: got['hardware.gpu_name'],
     gpuGiB: got['hardware.memory_gib_per_gpu'],
@@ -450,7 +400,7 @@ export function checkSpec(text) {
   if (got['workload.kv_cache_dtype'] === null) notes.push('KV cache: the default, fp16');
   if (got['model.params_billion'] === null) notes.push(`parameters: estimated from the config, ${value.params}B`);
   if (value.bits === null) { const q = QUANTS.find((x) => x[0] === value.quant); notes.push(`bits per weight: ${q[1].replace(/^GGUF |^Unsloth /, '').split(/ \(|,/)[0]}'s typical ${q[2]}`); }
-  return { ok: true, value, notes };
+  return { ok: true, value, notes, root };
 }
 
 let arch = null;
@@ -764,6 +714,42 @@ function renderMatrix(o) {
 }
 
 let lastSummary = '';
+let lastExport = null; // { results, assumptions } from the last render
+let lastSources = []; // from the last JSON pasted in, carried into the export
+
+/** The current settings in the JSON shape the AI fills in, so a corrected reply pastes straight back. */
+function currentSpec() {
+  const o = readOpts();
+  const gpu = GPUS.find((g) => g[0] === $('vr-gpu').value);
+  const userBits = $('vr-bits').value;
+  return {
+    hardware: {
+      gpu_name: gpu[0] === 'custom' ? customGpuName || null : gpu[1],
+      memory_gib_per_gpu: Math.round(o.gpuMiB / 1024 * 10) / 10,
+      count: o.gpus,
+      server: o.runtime,
+      usable_fraction: o.util,
+    },
+    workload: { tokens_per_request: o.ctx, concurrent_requests: o.concurrency, kv_cache_dtype: $('vr-kv').value },
+    model: {
+      name: archSource,
+      params_billion: o.params,
+      weight_format: $('vr-quant').value,
+      bits_per_weight: userBits ? Number(userBits) : null,
+      config: archConfig,
+    },
+    sources: lastSources,
+  };
+}
+
+export function exportVram() {
+  return exportText({
+    tool: 'GPU memory (VRAM)',
+    spec: currentSpec(),
+    results: lastExport?.results || [],
+    assumptions: lastExport?.assumptions || [],
+  });
+}
 
 function render() {
   if (!arch) return;
@@ -864,6 +850,21 @@ function render() {
     `Longest single request: ${intFmt(r.maxCtx)} tokens`,
     'Estimate from tools.chriscyanya.com/#vram. Activations and overhead are approximate.',
   ].join('\n');
+  lastExport = {
+    results: [
+      verdict.textContent,
+      ...rows.map(([a, b, c]) => `${a}${per}: ${b} (${c})`),
+      `Max concurrent requests at ${intFmt(o.ctx)} tokens: ${intFmt(r.maxConcurrent)}`,
+      `Longest single request: ${intFmt(r.maxCtx)} tokens`,
+    ],
+    assumptions: [
+      `Weights = parameters × bits per weight ÷ 8${o.gpus > 1 ? `, split across ${o.gpus} GPUs` : ''}.`,
+      'KV cache per token per layer = 2 × KV heads × head size × bytes per value (compressed-attention models store one latent instead).',
+      `Activations and overhead are estimates for ${RUNTIMES[o.runtime].label}, shown as a range.`,
+      `Usable memory = ${Math.round(o.util * 100)}% of ${gib(r.capacity)} per GPU.`,
+      ...notes,
+    ],
+  };
 }
 
 /** A listed GPU with the same name and memory, so its notes apply; otherwise the JSON's own figures are used. */
@@ -879,18 +880,7 @@ export function matchGpu(name, gib) {
 function applySpec() {
   const box = $('vr-ai-result');
   const res = checkSpec($('vr-ai-json').value);
-  box.hidden = false;
-  if (!res.ok) {
-    box.className = 'vr-ai-result bad';
-    const head = el('p');
-    head.append(el('b', "✕ Not filled in. "), 'Nothing was changed. Copy this back to the AI and it will fix the JSON.');
-    const copy = el('button', 'Copy error for AI', 'secondary small');
-    copy.type = 'button';
-    copy.id = 'vr-ai-copy-error';
-    copy.onclick = (e) => copyWithFeedback(e.currentTarget, res.report);
-    box.replaceChildren(head, el('pre', res.report, 'vr-ai-report'), copy);
-    return;
-  }
+  if (!res.ok) return showResult(box, res, { copyId: 'vr-ai-copy-error' });
   const v = res.value;
   const known = matchGpu(v.gpuName, v.gpuGiB);
   if (known) { $('vr-gpu').value = known[0]; customGpuName = ''; }
@@ -910,23 +900,14 @@ function applySpec() {
   $('vr-bits').value = v.bits === null ? '' : String(v.bits);
   render();
 
-  box.className = 'vr-ai-result ok';
   const head = el('p');
   head.append(el('b', '✓ Filled in. '), `${v.count}× ${v.gpuName || v.gpuGiB + ' GiB GPU'} · ${v.modelName} · ${tokensFmt(v.ctx)} tokens × ${v.concurrency}.`);
   const parts = [head];
   if (res.notes.length) parts.push(el('p', 'Defaults used: ' + res.notes.join('; ') + '.', 'muted'));
-  const links = v.sources.filter((u) => /^https?:\/\//i.test(u));
-  if (links.length) {
-    const p = el('p', 'Sources: ', 'muted');
-    links.forEach((u, i) => {
-      const a = el('a', new URL(u).hostname.replace(/^www\./, ''));
-      a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer';
-      p.append(i ? ', ' : '', a);
-    });
-    parts.push(p);
-  }
+  parts.push(...sourcesLine(res.root));
   parts.push(el('p', 'Change anything in Quick settings or Advanced settings below.', 'muted'));
-  box.replaceChildren(...parts);
+  showResult(box, res, { okParts: parts });
+  lastSources = Array.isArray(res.root.sources) ? res.root.sources.filter((u) => typeof u === 'string') : [];
 }
 
 export function init() {
@@ -950,6 +931,8 @@ export function init() {
   $('vr-config-apply').onclick = applyConfig;
   $('vr-ai-copy').onclick = (e) => copyWithFeedback(e.currentTarget, buildPrompt());
   $('vr-ai-apply').onclick = applySpec;
+  wireExport($('vr-export'), $('vr-export-dl'), 'vram-check.md', exportVram);
+  wireFeedback('vr', 'VRAM', exportVram);
   $('vr-ai-json').addEventListener('paste', () => setTimeout(applySpec, 0));
   $('vr-gpu').addEventListener('input', () => { if ($('vr-gpu').value !== 'custom') customGpuName = ''; });
   $('vr-copy').onclick = (e) => copyWithFeedback(e.currentTarget, lastSummary);
