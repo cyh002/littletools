@@ -1,4 +1,4 @@
-import {$,el,status,copyWithFeedback,download,table} from '../ui.js';
+import {$,el,status,copyWithFeedback,download,table} from '../ui.js?v=2';
 import {endpoint,modelPlan,mcpRequest,request,evaluate,classify,LEGACY,MODERN} from './endpoint-core.js';
 let active=null,results=[],baseline=[],last=null,session=null;
 const val=id=>$(id).value;

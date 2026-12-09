@@ -1,8 +1,8 @@
 // Cost: what a batch of LLM calls costs. Generation (prompt in, text out, with prompt caching) or
 // embedding (text in, vectors out). Prices and model facts come from JSON an AI fills in; the
 // arithmetic here is exact, and token counts and document lengths are the estimates.
-import { $, el, status, copyWithFeedback } from '../ui.js';
-import { checkJSON, rulesText, showResult, sourcesLine, exportText, wireExport, wireFeedback } from '../spec.js?v=1';
+import { $, el, status, copyWithFeedback } from '../ui.js?v=2';
+import { checkJSON, rulesText, showResult, sourcesLine, exportText, wireExport, wireFeedback } from '../spec.js?v=2';
 
 // ---------- maths (pure, tested) ----------
 

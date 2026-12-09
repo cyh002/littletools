@@ -1,5 +1,5 @@
 // JSON: format, minify, sort keys, find where it's broken, and pull values out by path.
-import { $, el, status, copyWithFeedback, onSubmitKey, download } from '../ui.js';
+import { $, el, status, copyWithFeedback, onSubmitKey, download } from '../ui.js?v=2';
 
 const SAMPLE = '{"order":{"id":"ord_1042","status":"paid","total":182.5,"currency":"SGD","items":[{"sku":"KB-75","qty":1,"price":149},{"sku":"CAP-PBT","qty":1,"price":33.5}],"customer":{"name":"Sample Buyer","country":"SG"},"tags":["gift","express"],"shipped_at":null}}';
 

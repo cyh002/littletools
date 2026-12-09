@@ -1,7 +1,7 @@
 // Convert: images (PNG/JPG/WebP, reads HEIC and SVG too), images → PDF, spreadsheets (XLSX/CSV/JSON)
 // and Markdown → HTML. Everything runs in this tab; libraries load the first time a converter needs them.
-import { $, el, status, table, copyWithFeedback, saveBlob } from '../ui.js';
-import { sniff, isHeic, renameExt, uniqueNames, humanBytes, fitWidth, zip, pdf, pageLayout, rowsFromJson, pastedKind, sheetFileName } from './convert-core.js';
+import { $, el, status, table, copyWithFeedback, saveBlob } from '../ui.js?v=2';
+import { sniff, isHeic, renameExt, uniqueNames, humanBytes, fitWidth, zip, pdf, pageLayout, rowsFromJson, pastedKind, sheetFileName } from './convert-core.js?v=1';
 
 const MAX_FILES = 50;
 const MAX_IMAGE_BYTES = 50 * 1024 * 1024;
