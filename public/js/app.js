@@ -3,7 +3,7 @@ import * as regex from './labs/regex.js?v=3';
 import * as sql from './labs/sql.js?v=8';
 import * as json from './labs/json.js?v=8';
 import * as decode from './labs/decode.js?v=5';
-import * as endpoint from './labs/endpoint.js?v=6';
+import * as endpoint from './labs/endpoint.js?v=7';
 import * as generate from './labs/generate.js?v=3';
 import * as calc from './labs/calc.js?v=3';
 import * as vram from './labs/vram.js?v=11';
@@ -13,11 +13,11 @@ import * as convert from './labs/convert.js?v=3';
 import * as prompts from './labs/prompts.js?v=1';
 import * as har from './labs/har.js?v=1';
 
-import * as quick from './labs/quick.js?v=1';
+import * as quick from './labs/quick.js?v=2';
 import * as instagram from './labs/instagram.js?v=1';
 import {jsonEditor} from './pretty-json.js?v=2';
 
-const LABS = ['generate', 'regex', 'sql', 'json', 'decode', 'mock', 'webhook', 'endpoint', 'paste', 'calc', 'vram', 'cost', 'devices', 'convert', 'prompts', 'har', 'mcp', 'diff', 'cron', 'hash', 'http', 'data', 'instagram'];
+const LABS = ['generate', 'regex', 'sql', 'json', 'decode', 'mock', 'webhook', 'endpoint', 'paste', 'calc', 'vram', 'cost', 'devices', 'convert', 'prompts', 'har', 'mcp', 'diff', 'cron', 'hash', 'data', 'instagram'];
 
 // Mock API, Webhooks and Transfer run on their own isolated origins and are embedded here.
 // A frame may only tell us its height; anything else is ignored.
@@ -42,6 +42,7 @@ function loadFrame(id) {
 function show() {
   // The hash can carry lab state after a "?", e.g. #regex?p=…
   let id = location.hash.slice(1).split('?')[0];
+  if (id === 'http') id = 'endpoint'; // Legacy bookmark: reference now linked from Endpoint Lab.
   if (!LABS.includes(id)) id = LABS[0];
   for (const lab of document.querySelectorAll('.lab')) lab.hidden = lab.id !== id;
   for (const t of document.querySelectorAll('[data-tab]')) {
@@ -67,7 +68,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'p' || e.key === 'P') { location.hash = 'prompts'; return; }
   if (e.key === 'h' || e.key === 'H') { location.hash = 'har'; return; }
   if (e.key === 'm' || e.key === 'M') { location.hash = 'mcp'; return; }
-  const quickKeys={f:'diff',n:'cron',b:'hash',s:'http',t:'data',i:'instagram'};
+  const quickKeys={f:'diff',n:'cron',b:'hash',t:'data',i:'instagram'};
   if (Object.hasOwn(quickKeys,e.key.toLowerCase())) { location.hash=quickKeys[e.key.toLowerCase()]; return; }
   if (!/^\d$/.test(e.key)) return;
   const n = e.key === '0' ? 10 : Number(e.key);
