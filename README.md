@@ -1,6 +1,6 @@
 # LittleTools
 
-A small developer workbench at **https://tools.chriscyanya.com**, reached from the Tools key on link.chriscyanya.com. Seventeen tools, no accounts, nothing for visitors to configure, no tracking.
+A small developer workbench at **https://tools.chriscyanya.com**, reached from the Tools key on link.chriscyanya.com. Twenty-two tool tabs, no accounts, nothing for visitors to configure, no tracking.
 
 | Key | Tool | What it does | Runs on |
 |---|---|---|---|
@@ -8,7 +8,7 @@ A small developer workbench at **https://tools.chriscyanya.com**, reached from t
 | 2 | Regex | Paste CSV or text for live matches, groups, replace preview and share links | Browser (Web Worker) |
 | 3 | SQL | SQLite with a sample shop, schema cards (columns, types, keys, click to insert, per-column profile), paste spreadsheet cells (Excel, Google Sheets) or CSV, or import a CSV file, an automatic chart of each result, histograms included (SVG / PNG), CSV / Markdown export | Browser (sql.js WASM) |
 | 4 | JSON | Color-coded input and output; format, minify, sort, escape, errors, paths, collapsible tree and raw view | Browser |
-| 5 | Decode | JWTs, Base64/Base64URL, URLs, percent-encoding, timestamps | Browser |
+| 5 | Decode | JWTs, Base64/Base64URL, URLs, percent-encoding, timestamps; URL builder with editable query parameters | Browser |
 | 6 | Mock API | Paste or edit up to 10 synthetic JSON routes and serve them at a temporary URL | `littletools-mock` Worker, embedded |
 | 7 | Webhooks | Temporary URL, editable JSON samples and live captures with collapsible JSON | `littletools-live-webhook` Worker, embedded |
 | 8 | Endpoint Lab | OpenAI-compatible model, REST and MCP diagnostics, conditional authentication and request fields, color-coded JSON, gateway comparison; load check that ramps parallel requests and flags what breaks, from the browser or `node loadcheck.mjs` | Browser (direct requests); terminal |
@@ -21,8 +21,15 @@ A small developer workbench at **https://tools.chriscyanya.com**, reached from t
 | P | Prompts | Save each version of a prompt and diff any two: timeline of versions sized by tokens, word or line diff, ignore whitespace, the unsaved draft compared live, secret warning on save, JSON export and import. Kept in localStorage | Browser |
 | M | Mock MCP | Troubleshooting workspace: temporary MCP endpoint, auth and transport controls, color-coded tool schemas/responses, raw configuration, fault injection, live traffic filters and 12 optional examples | `littletools-mcp` Worker, embedded |
 | H | HAR | Drop a browser network export: requests by status (click to filter), a timeline you drag to zoom, calls grouped by route with p50/p95, a plain-language likely cause per error (empty 401, expired token, CORS, blocked by an extension), decoded bearer claims and request IDs. Copy any request as curl, Python or a ticket block, and download a redacted HAR. Nothing is uploaded or saved | Browser |
+| F | Diff | Disposable text or JSON comparison; line/word modes, JSON key-order normalization, highlighted changes | Browser |
+| N | Cron | Five-field UTC cron playground with presets, field breakdown and next ten runs in UTC and browser local time | Browser |
+| B | Hash | SHA-256/384/512 or legacy SHA-1 for text and files, optional checksum verification | Browser (Web Crypto) |
+| S | HTTP status | Searchable reference for common HTTP statuses and diagnostic starting points | Browser |
+| T | Data | CSV/TSV/JSON array preview, filtering, sorting, column selection, CSV/JSON export | Browser |
 
 How to use each tool: https://tools.chriscyanya.com/docs (source: `public/docs/`).
+
+Quick utilities are browser-only and do not persist inputs or require new services. Diff limits: 200,000 total input characters, 400,000 normalized JSON characters; bounded diff search. Cron uses UTC, five fields and an eight-year search horizon. Hash files up to 50 MiB, text up to one million characters. Data Explorer accepts files up to 1 MiB, input up to one million characters, 10,000 rows, 100 columns and 200,000 cells; CSV exports escape formula-like cells. The URL builder never sends requests.
 
 ## Layout
 

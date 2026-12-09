@@ -6,10 +6,10 @@
   <meta name="robots" content="noindex">
   <meta name="color-scheme" content="dark">
   <title>little tools</title>
-  <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer.">
+  <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, HTTP reference and data explorer.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=26">
-  <script type="module" src="/js/app.js?v=35"></script>
+  <link rel="stylesheet" href="/style.css?v=27">
+  <script type="module" src="/js/app.js?v=36"></script>
 </head>
 <body>
 <header class="top">
@@ -44,6 +44,11 @@
     <a href="#prompts" data-tab="prompts"><kbd>P</kbd>Prompts</a>
     <a href="#har" data-tab="har"><kbd>H</kbd>HAR</a>
     <a href="#mcp" data-tab="mcp"><kbd>M</kbd>Mock MCP</a>
+    <a href="#diff" data-tab="diff"><kbd>F</kbd>Diff</a>
+    <a href="#cron" data-tab="cron"><kbd>N</kbd>Cron</a>
+    <a href="#hash" data-tab="hash"><kbd>B</kbd>Hash</a>
+    <a href="#http" data-tab="http"><kbd>S</kbd>HTTP status</a>
+    <a href="#data" data-tab="data"><kbd>T</kbd>Data</a>
   </nav>
 
   <!-- 01 Generate -->
@@ -343,7 +348,25 @@ ORDER BY total_spend DESC;</textarea>
         <div id="decode-out" class="results"></div>
       </div>
     </div>
-  </section>
+      <details class="panel quick-url">
+      <summary>URL builder</summary>
+      <div class="columns">
+        <div>
+          <div class="panel-head"><label for="ub-source">Import URL</label><button id="ub-from-decode" class="secondary small" type="button">Use Decode input</button></div>
+          <input id="ub-source" type="url" spellcheck="false" placeholder="https://api.example.com/items?limit=10">
+          <div class="actions"><button id="ub-import" type="button">Parse URL</button></div>
+          <label for="ub-base">Base URL</label><input id="ub-base" spellcheck="false" value="https://api.example.com/items">
+          <label for="ub-fragment">Fragment</label><input id="ub-fragment" spellcheck="false">
+        </div>
+        <div>
+          <div class="panel-head"><h3>Query parameters</h3><button id="ub-add" class="secondary small" type="button">+ Parameter</button></div>
+          <div id="ub-params"></div>
+          <div class="panel-head"><label for="ub-result">Encoded URL</label><button id="ub-copy" class="secondary small" type="button">Copy</button></div>
+          <textarea id="ub-result" rows="3" readonly spellcheck="false"></textarea><p id="ub-status" class="status" role="status"></p>
+        </div>
+      </div>
+    </details>
+</section>
 
   <!-- 06 Mock API -->
   <section id="mock" class="lab" hidden>
@@ -931,9 +954,81 @@ ORDER BY total_spend DESC;</textarea>
     <p class="frame-status" data-for="mcp">Loading Mock MCP…</p>
     <iframe class="tool-frame" data-lab="mcp" data-src="https://mcp.chriscyanya.com/embed/" title="Mock MCP" height="800" referrerpolicy="no-referrer"></iframe>
   </section>
+  <section id="diff" class="lab" hidden>
+    <div class="section-head"><h2>Diff</h2><span class="tag local">in browser</span></div>
+    <div class="panel quick-toolbar">
+      <label for="qd-mode">Compare</label><select id="qd-mode"><option value="lines">Lines</option><option value="words">Words</option><option value="json">JSON (ignore key order)</option></select>
+      <label class="check"><input id="qd-ws" type="checkbox"> Ignore whitespace</label>
+      <button id="qd-sample" class="secondary" type="button">Example</button><button id="qd-swap" class="secondary" type="button">Swap</button><button id="qd-clear" class="secondary" type="button">Clear</button>
+    </div>
+    <div class="columns quick-space">
+      <div class="panel"><label for="qd-a">Before</label><textarea id="qd-a" rows="10" spellcheck="false" placeholder="Paste original"></textarea></div>
+      <div class="panel"><label for="qd-b">After</label><textarea id="qd-b" rows="10" spellcheck="false" placeholder="Paste revision"></textarea></div>
+    </div>
+    <div class="panel quick-space"><div class="panel-head"><h3>Changes</h3><p id="qd-status" class="status" role="status"></p></div><div class="columns"><pre id="qd-left" class="quick-diff" aria-label="Before with deletions"></pre><pre id="qd-right" class="quick-diff" aria-label="After with additions"></pre></div></div>
+  </section>
+
+  <section id="cron" class="lab" hidden>
+    <div class="section-head"><h2>Cron</h2><span class="tag local">UTC · 5 fields</span></div>
+    <div class="columns">
+      <div class="panel">
+        <label for="qc-expression">Expression</label><input id="qc-expression" value="*/15 9-17 * * MON-FRI" spellcheck="false" autocomplete="off">
+        <div id="qc-fields" class="cron-fields"></div>
+        <div class="actions"><button data-cron="*/5 * * * *" class="secondary small" type="button">Every 5 min</button><button data-cron="0 * * * *" class="secondary small" type="button">Hourly</button><button data-cron="0 9 * * MON-FRI" class="secondary small" type="button">Weekdays 09:00</button><button data-cron="0 0 1 * *" class="secondary small" type="button">Monthly</button></div>
+        <label for="qc-start">After (UTC ISO timestamp)</label><input id="qc-start" spellcheck="false" placeholder="Now (UTC)">
+        <div class="actions"><button id="qc-now" class="secondary" type="button">Now</button><button id="qc-copy" class="secondary" type="button">Copy expression</button></div>
+        <details class="context-help"><summary>Syntax</summary><p>Minute · hour · day of month · month · weekday. Supports *, lists, ranges, steps and English month/day names. Restricted day-of-month and weekday match with OR. UTC only; no seconds, special macros or Quartz syntax.</p></details>
+      </div>
+      <div class="panel"><div class="panel-head"><h3>Next 10 runs</h3><span id="qc-status" class="status" role="status"></span></div><div id="qc-runs" class="quick-runs"></div></div>
+    </div>
+  </section>
+
+  <section id="hash" class="lab" hidden>
+    <div class="section-head"><h2>Hash &amp; checksum</h2><span class="tag local">in browser</span></div>
+    <div class="columns">
+      <div class="panel">
+        <div class="co-modes" role="radiogroup" aria-label="Hash input"><label><input type="radio" name="qh-mode" value="text" checked> Text</label><label><input type="radio" name="qh-mode" value="file"> File</label></div>
+        <div id="qh-text-panel"><label for="qh-text">UTF-8 text</label><textarea id="qh-text" rows="10" spellcheck="false" placeholder="Paste text"></textarea></div>
+        <div id="qh-file-panel" hidden><label class="cv-drop" for="qh-file"><strong>Drop a file or click</strong><span class="muted">50 MiB maximum</span></label><input type="file" id="qh-file" class="cv-file"><p id="qh-file-name" class="muted"></p></div>
+        <label for="qh-alg">Algorithm</label><select id="qh-alg"><option>SHA-256</option><option>SHA-384</option><option>SHA-512</option><option>SHA-1</option></select>
+        <p id="qh-warning" class="notice" hidden>SHA-1 is for legacy checksums, not security.</p>
+        <div class="actions"><button id="qh-run" type="button">Calculate</button><button id="qh-clear" class="secondary" type="button">Clear</button></div>
+        <p id="qh-status" class="status" role="status"></p>
+      </div>
+      <div class="panel"><div class="panel-head"><label for="qh-result">Digest (hex)</label><button id="qh-copy" class="secondary small" type="button" disabled>Copy</button></div><textarea id="qh-result" rows="4" readonly spellcheck="false"></textarea>
+        <label for="qh-expected">Expected digest (optional)</label><input id="qh-expected" spellcheck="false" autocomplete="off" placeholder="Paste checksum to verify"><p id="qh-match" class="status" role="status"></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="http" class="lab" hidden>
+    <div class="section-head"><h2>HTTP status</h2><span class="tag local">reference</span></div>
+    <div class="panel"><div class="quick-toolbar"><label for="hs-search">Find status</label><input id="hs-search" type="search" placeholder="401, timeout, CORS…" autocomplete="off"><select id="hs-class" aria-label="Status class"><option value="">All classes</option><option value="1">1xx Information</option><option value="2">2xx Success</option><option value="3">3xx Redirect</option><option value="4">4xx Client error</option><option value="5">5xx Server error</option></select></div><p id="hs-count" class="muted" role="status"></p><div id="hs-results" class="http-cards"></div><p class="muted">Common statuses and diagnostic starting points, not proof of root cause. <a href="https://www.iana.org/assignments/http-status-codes/http-status-codes.xhtml" target="_blank" rel="noopener noreferrer">IANA registry ↗</a></p></div>
+  </section>
+
+  <section id="data" class="lab" hidden>
+    <div class="section-head"><h2>Data explorer</h2><span class="tag local">in browser</span></div>
+    <div class="columns">
+      <div class="panel">
+        <div class="panel-head"><label for="dx-input">CSV, TSV or JSON array</label><button id="dx-sample" class="secondary small" type="button">Example</button></div>
+        <textarea id="dx-input" rows="10" spellcheck="false" placeholder="name,qty&#10;Widget,3"></textarea>
+        <label class="cv-drop" for="dx-file"><strong>Drop data or click</strong><span class="muted">CSV · TSV · JSON · 1 MiB</span></label><input id="dx-file" type="file" class="cv-file" accept=".csv,.tsv,.json,.txt,text/csv,application/json,text/plain">
+        <div class="actions"><select id="dx-format" class="compact" aria-label="Input format"><option value="auto">Auto</option><option value="csv">CSV</option><option value="tsv">TSV</option><option value="json">JSON</option></select><button id="dx-load" type="button">Load</button><button id="dx-clear" class="secondary" type="button">Clear</button></div><p id="dx-status" class="status" role="status"></p>
+      </div>
+      <div class="panel"><div class="panel-head"><h3>Preview</h3><span id="dx-count" class="muted" role="status"></span></div>
+        <div class="quick-toolbar"><input id="dx-filter" type="search" aria-label="Filter rows" placeholder="Filter rows"><select id="dx-column" aria-label="Filter column"><option value="-1">All columns</option></select></div>
+        <div class="quick-toolbar"><label for="dx-sort">Sort</label><select id="dx-sort"><option value="-1">Original order</option></select><label class="check"><input id="dx-desc" type="checkbox"> Descending</label></div>
+        <details class="context-help"><summary>Columns</summary><div id="dx-columns" class="flags"></div></details>
+        <div id="dx-table"></div>
+        <div class="actions"><button id="dx-prev" class="secondary small" type="button" disabled>Previous</button><span id="dx-page" class="muted"></span><button id="dx-next" class="secondary small" type="button" disabled>Next</button></div>
+        <div class="actions"><button id="dx-copy" class="secondary" type="button" disabled>Copy JSON</button><button id="dx-csv" class="secondary" type="button" disabled>Download CSV</button><button id="dx-json" class="secondary" type="button" disabled>Download JSON</button></div><p class="muted">Exports use filtered rows and selected columns; CSV escapes formula-like cells.</p>
+      </div>
+    </div>
+  </section>
+
   <footer>
     <span>littletools · no accounts, no tracking · <span id="version" class="mono"></span></span>
-    <span>press 1–9, 0, V, C, D, X, P, H or M to switch</span>
+    <span>press 1–9, 0, V, C, D, X, P, H, M, F, N, B, S or T to switch</span>
   </footer>
 </main>
 </body>

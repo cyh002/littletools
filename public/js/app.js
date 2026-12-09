@@ -13,9 +13,10 @@ import * as convert from './labs/convert.js?v=3';
 import * as prompts from './labs/prompts.js?v=1';
 import * as har from './labs/har.js?v=1';
 
+import * as quick from './labs/quick.js?v=1';
 import {jsonEditor} from './pretty-json.js?v=2';
 
-const LABS = ['generate', 'regex', 'sql', 'json', 'decode', 'mock', 'webhook', 'endpoint', 'paste', 'calc', 'vram', 'cost', 'devices', 'convert', 'prompts', 'har', 'mcp'];
+const LABS = ['generate', 'regex', 'sql', 'json', 'decode', 'mock', 'webhook', 'endpoint', 'paste', 'calc', 'vram', 'cost', 'devices', 'convert', 'prompts', 'har', 'mcp', 'diff', 'cron', 'hash', 'http', 'data'];
 
 // Mock API, Webhooks and Transfer run on their own isolated origins and are embedded here.
 // A frame may only tell us its height; anything else is ignored.
@@ -50,6 +51,7 @@ function show() {
     else t.removeAttribute('aria-current');
   }
   loadFrame(id);
+  quick.show(id);
   if (id === 'sql') sql.load(); // the SQLite WASM only downloads when someone opens SQL
 }
 
@@ -64,12 +66,14 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'p' || e.key === 'P') { location.hash = 'prompts'; return; }
   if (e.key === 'h' || e.key === 'H') { location.hash = 'har'; return; }
   if (e.key === 'm' || e.key === 'M') { location.hash = 'mcp'; return; }
+  const quickKeys={f:'diff',n:'cron',b:'hash',s:'http',t:'data'};
+  if (Object.hasOwn(quickKeys,e.key.toLowerCase())) { location.hash=quickKeys[e.key.toLowerCase()]; return; }
   if (!/^\d$/.test(e.key)) return;
   const n = e.key === '0' ? 10 : Number(e.key);
   if (n >= 1 && n <= LABS.length) location.hash = LABS[n - 1];
 });
 
-for (const lab of [regex, sql, json, decode, endpoint, generate, calc, vram, cost, devices, convert, prompts, har]) lab.init();
+for (const lab of [regex, sql, json, decode, endpoint, generate, calc, vram, cost, devices, convert, prompts, har, quick]) lab.init();
 for (const id of ['vr-ai-json','vr-config','co-ai-json']) jsonEditor(document.getElementById(id));
 window.addEventListener('hashchange', show);
 show();
