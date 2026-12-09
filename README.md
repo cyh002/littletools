@@ -11,7 +11,7 @@ A small developer workbench at **https://tools.chriscyanya.com**, reached from t
 | 5 | Decode | JWTs, Base64/Base64URL, URLs, percent-encoding, timestamps | Browser |
 | 6 | Mock API | Paste or edit up to 10 synthetic JSON routes and serve them at a temporary URL | `littletools-mock` Worker, embedded |
 | 7 | Webhooks | Temporary URL, editable JSON samples and live captures with collapsible JSON | `littletools-live-webhook` Worker, embedded |
-| 8 | Endpoint Lab | OpenAI-compatible model, REST and MCP diagnostics, gateway comparison | Browser (direct requests) |
+| 8 | Endpoint Lab | OpenAI-compatible model, REST and MCP diagnostics, gateway comparison; load check that ramps parallel requests and flags what breaks, from the browser or `node loadcheck.mjs` | Browser (direct requests); terminal |
 | 9 | Transfer | Text (64 KiB) and/or one file (25 MiB), encrypted in the browser, picked up once with a six-digit code within 5 minutes | `littletools-paste` Worker, embedded |
 | 0 | Calc | Notepad calculator: one sum per line, named values, `k`/`M` suffixes, money and percentages, running totals; totals a pasted column | Browser |
 | V | VRAM | GPU memory to serve a model: weights, KV cache (GQA, MLA, sliding window), activations and overhead; max concurrent requests; presets or a pasted config.json | Browser |
@@ -29,6 +29,7 @@ How to use each tool: https://tools.chriscyanya.com/docs (source: `public/docs/`
 public/                  Cloudflare Pages site (tools.chriscyanya.com)
   js/app.js              tab router; loads the three embedded tools on demand
   js/labs/*.js           one file per browser-side tool
+  js/loadcheck.mjs       load check engine, shared by Endpoint Lab and the terminal command (node loadcheck.mjs --help)
 workers/mock/            Mock API          → mock.chriscyanya.com   (Durable Objects: Registry, Mock)
 workers/live-webhook/    Webhook Inspector → hooks.chriscyanya.com  (Durable Objects: Registry, Hook)
 workers/paste/           Transfer          → paste.chriscyanya.com  (Durable Object: PasteStore)

@@ -1,7 +1,9 @@
 import {$,el,status,copyWithFeedback,download,table} from '../ui.js?v=2';
 import {jsonPre} from '../pretty-json.js?v=1';
 import {endpoint,modelPlan,mcpRequest,request,evaluate,classify,LEGACY,MODERN} from './endpoint-core.js';
-let active=null,results=[],baseline=[],last=null,session=null;
+import {LIMITS,ladder,chatPlan,sendOnce,runRamp,runProbes,makeReport,readReport,analyze} from '../loadcheck.mjs?v=1';
+import {renderLoad} from './load-view.js?v=1';
+let active=null,results=[],baseline=[],last=null,session=null,loadReport=null;
 const val=id=>$(id).value;
 const modelKinds=['models','chat','responses','stream','tools','json','embeddings'];
 function config(){
@@ -63,8 +65,8 @@ async function run(fn,clear=false){
     $('ep-cancel').disabled=false;
     document.querySelectorAll('[data-ep-run]').forEach(b=>b.disabled=true);
     status('ep-status','Running… Requests go directly to the selected endpoint.');
-    await fn(cfg);
-    status('ep-status',active.signal.aborted?'Cancelled.':'Finished. Expand a result to inspect its response.');
+    const msg=await fn(cfg);
+    status('ep-status',active.signal.aborted?'Cancelled.':msg||'Finished. Expand a result to inspect its response.');
   }catch(e){status('ep-status',e.message,true);}
   finally{
     active=null;$('ep-cancel').disabled=true;
@@ -129,6 +131,66 @@ function curl(){
   const u=endpoint(last.url);for(const k of [...u.searchParams.keys()])u.searchParams.set(k,'REPLACE_ME');
   return ['curl -i --max-time 25 -X '+last.method+' '+quote(u.href),...last.headers.map(h=>'-H '+quote(h+': '+(h==='content-type'?'application/json':'REPLACE_ME'))),...(last.body?['--data-binary @request.json']:[])].join(' \\\n  ');
 }
+const MAXES=[1,2,4,8,16];
+const loadMax=()=>MAXES[+val('ep-load-max')]||8;
+function loadPlan(cfg){
+  const mode=val('ep-load-mode');
+  if(mode==='rest'){
+    const method=val('ep-method');
+    return {mode,plan:{url:cfg.url,method,body:['GET','HEAD'].includes(method)?undefined:JSON.stringify(JSON.parse(val('ep-body')||'{}')),headers:cfg.headers}};
+  }
+  return {mode,plan:{...chatPlan(cfg.url,cfg.model,cfg.prompt,mode==='stream'),headers:cfg.headers}};
+}
+function showLoad(r,live){
+  $('ep-load-section').hidden=false;
+  renderLoad($('ep-load-out'),r,analyze(r),live);
+}
+async function loadRun(cfg){
+  const {mode,plan}=loadPlan(cfg);
+  const max=Math.min(loadMax(),LIMITS.browser.parallel);
+  const total=Math.min(LIMITS.browser.total,Math.max(10,Math.round(+val('ep-load-total')||200)));
+  const stepSeconds=Math.min(30,Math.max(3,+val('ep-load-secs')||8));
+  const steps=ladder(max), host=new URL(plan.url).host;
+  if(!confirm(`Send up to ${total} ${plan.method} requests to ${host}, ramping ${steps.join(', ')} in parallel?\n\nOnly test endpoints you're authorized to test. Inference endpoints bill per request.`))return 'Load check not sent.';
+  const config={max,stepSeconds,total,timeoutMs:60000};
+  const startedAt=new Date().toISOString();
+  const send=(p=plan)=>sendOnce({...p,timeoutMs:config.timeoutMs,signal:active.signal});
+  const live={env:'browser',target:host,mode:mode+' '+plan.method,config,stopped:null,windows:[],samples:[],probes:[]};
+  let cur=null,timer=0;
+  const paint=()=>{timer=0;const w=cur?[...live.windows,{...cur,end:Math.max(cur.start+1,performance.now()-t0)}]:live.windows;showLoad({...live,windows:w},true);};
+  const t0=performance.now();
+  $('ep-load-save').disabled=true;loadReport=null;
+  status('ep-status','Load check running. Cancel stops it.');
+  paint();
+  const ramp=await runRamp({send,steps,stepSeconds,total,signal:active.signal,
+    onStep:s=>{if(cur)live.windows.push({...cur,end:s.start});cur=s;},
+    onSample:(s,all)=>{live.samples=all;if(!timer)timer=setTimeout(paint,300);}});
+  clearTimeout(timer);
+  const probes=$('ep-load-probes').checked&&!active.signal.aborted?await runProbes({plan,send,signal:active.signal}):[];
+  loadReport=makeReport({env:'browser',url:plan.url,mode:live.mode,config,ramp,probes,startedAt});
+  showLoad(readReport(loadReport),false);
+  $('ep-load-save').disabled=false;
+  return 'Load check finished: findings and charts are on the right.';
+}
+function loadCommand(){
+  const cfg=config();
+  const {mode,plan}=loadPlan(cfg);
+  const q=s=>"'"+String(s).replace(/'/g,"'\\''")+"'";
+  const parts=['node loadcheck.mjs','--url '+q(mode==='rest'?plan.url:cfg.url),'--mode '+mode];
+  const env=[];
+  if(mode==='rest'){parts.push('--method '+plan.method);if(plan.body!==undefined)parts.push('--data @request.json');}
+  else{parts.push('--model '+q(cfg.model.trim()));if(cfg.prompt)parts.push('--prompt '+q(cfg.prompt));}
+  const auth=val('ep-auth'),keyName=val('ep-key-name').trim().toLowerCase();
+  for(const k of Object.keys(cfg.headers)){
+    const lk=k.toLowerCase();
+    if(auth==='bearer'&&lk==='authorization'){parts.push('--bearer-env LOADCHECK_TOKEN');env.push("read -rs LOADCHECK_TOKEN && export LOADCHECK_TOKEN");}
+    else if(auth==='key'&&lk===keyName){parts.push('--key-env '+q(keyName+'=LOADCHECK_KEY'));env.push("read -rs LOADCHECK_KEY && export LOADCHECK_KEY");}
+    else parts.push('-H '+q(k+': REPLACE_ME'));
+  }
+  parts.push('--max '+Math.max(16,loadMax()),'--step-seconds '+val('ep-load-secs'),'--total '+Math.max(500,+val('ep-load-total')||0));
+  if($('ep-load-probes').checked)parts.push('--probes');
+  return ['curl -fsSO '+location.origin+'/js/loadcheck.mjs',...env,parts.join(' \\\n  ')].join('\n');
+}
 export function init(){
   $('ep-models-run').onclick=()=>run(c=>modelTest(c,'models'),true);
   $('ep-suite').onclick=()=>{
@@ -151,6 +213,21 @@ export function init(){
     },true);
   };
   $('ep-cancel').onclick=()=>active?.abort();
+  const outs=()=>{$('ep-load-max-out').textContent=loadMax();$('ep-load-secs-out').textContent=val('ep-load-secs');};
+  $('ep-load-max').oninput=outs;$('ep-load-secs').oninput=outs;outs();
+  $('ep-load-run').onclick=()=>run(loadRun);
+  $('ep-load-cli').onclick=()=>{try{copyWithFeedback($('ep-load-cli'),loadCommand());}catch(e){status('ep-status',e.message,true);}};
+  $('ep-load-save').onclick=()=>{if(loadReport)download('loadcheck-'+loadReport.target.replace(/[^a-z0-9.-]/gi,'_')+'.json',JSON.stringify(loadReport),'application/json');};
+  $('ep-load-import').onchange=async e=>{
+    const f=e.target.files[0];e.target.value='';
+    if(!f)return;
+    try{
+      if(f.size>8*1024*1024)throw Error('Report is larger than 8 MiB.');
+      const raw=JSON.parse(await f.text());
+      const r=readReport(raw);loadReport=raw;showLoad(r,false);$('ep-load-save').disabled=false;
+      status('ep-status','Imported a '+(r.env==='cli'?'terminal':'browser')+' report for '+r.target+'.');
+    }catch(err){status('ep-status',err.message,true);}
+  };
   $('ep-save-baseline').onclick=()=>{baseline=summary();render();};
   $('ep-export').onclick=()=>download('endpoint-diagnostics.json',JSON.stringify({results:summary(),baseline},null,2),'application/json');
   $('ep-curl').onclick=()=>{if(last)copyWithFeedback($('ep-curl'),curl());};
@@ -159,7 +236,9 @@ export function init(){
     for(const id of ['ep-secret','ep-headers','ep-url','ep-model','ep-tool','ep-prompt'])$(id).value='';
     $('ep-args').value='{}';$('ep-body').value='{}';
     $('ep-models').replaceChildren();$('ep-tools').replaceChildren();
-    results=[];baseline=[];last=null;session=null;render();status('ep-status','Cleared.');
+    results=[];baseline=[];last=null;session=null;loadReport=null;render();
+    $('ep-load-out').replaceChildren();$('ep-load-section').hidden=true;$('ep-load-save').disabled=true;
+    status('ep-status','Cleared.');
   };
   $('ep-url').addEventListener('input',()=>{$('ep-secret').value='';$('ep-headers').value='';$('ep-models').replaceChildren();$('ep-tools').replaceChildren();session=null;});
 }

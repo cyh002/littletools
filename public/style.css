@@ -704,3 +704,31 @@ table.hr-kv { width: 100%; border-collapse: collapse; font: 12px var(--mono); }
 #har .hr-key:hover, #har .hr-chip:hover { background: none; color: var(--gold-hi); }
 #har .hr-sec:hover { background: none; }
 #har .hr-seg:active, #har .hr-key:active, #har .hr-chip:active, #har .hr-sec:active { transform: none; }
+
+/* Endpoint Lab: load check */
+.lc-head { margin-top: 1.25rem; }
+#ep-load-panel input[type=range] { display: block; width: 100%; margin: .3rem 0 .6rem; padding: 0; background: transparent; border: 0; accent-color: var(--gold); }
+#ep-load-panel output { font: 600 13px var(--mono); color: var(--gold-text); }
+.lc-chart .grid { stroke: var(--line); stroke-dasharray: 2 4; }
+.lc-line { fill: none; stroke-width: 2; stroke-linejoin: round; }
+.lc-line.p50, .lc-dot.p50 { stroke: var(--steel); }
+.lc-line.p95, .lc-dot.p95 { stroke: var(--gold); }
+.lc-line.p99, .lc-dot.p99 { stroke: var(--bad); }
+.lc-line.ttfb, .lc-dot.ttfb { stroke: var(--ok); stroke-dasharray: 4 4; }
+.lc-dot { fill: var(--bg); stroke-width: 2; }
+.lc-bar.ok, .lc-pt.ok, .lc-sw.ok { fill: var(--ok); background: var(--ok); }
+.lc-bar.\34xx, .lc-pt.\34xx, .lc-sw.\34xx { fill: var(--steel); background: var(--steel); }
+.lc-bar.\34 29, .lc-pt.\34 29, .lc-sw.\34 29 { fill: var(--gold); background: var(--gold); }
+.lc-bar.\35xx, .lc-pt.\35xx, .lc-sw.\35xx { fill: var(--bad); background: var(--bad); }
+.lc-bar.none, .lc-pt.none, .lc-sw.none { fill: #6b6458; background: #6b6458; }
+.lc-sw.p50 { background: var(--steel); } .lc-sw.p95 { background: var(--gold); } .lc-sw.p99 { background: var(--bad); } .lc-sw.ttfb { background: var(--ok); }
+.lc-pt { opacity: .75; }
+.lc-band { fill: var(--panel-hi); opacity: .55; }
+.lc-band.alt { fill: transparent; }
+.lc-flags { list-style: none; margin: .4rem 0 .2rem; padding: 0; display: grid; gap: .45rem; }
+.lc-flag { border-left: 3px solid var(--line-hi); padding: .15rem 0 .15rem .65rem; }
+.lc-flag b { display: block; font: 600 13px var(--mono); }
+.lc-flag span { font-size: 12px; color: var(--muted); }
+.lc-flag.bad { border-color: var(--bad); } .lc-flag.bad b { color: var(--bad); }
+.lc-flag.warn { border-color: var(--gold); } .lc-flag.warn b { color: var(--gold-text); }
+.lc-flag.ok { border-color: var(--ok); } .lc-flag.ok b { color: var(--ok); }
