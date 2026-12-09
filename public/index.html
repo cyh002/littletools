@@ -6,10 +6,10 @@
   <meta name="robots" content="noindex">
   <meta name="color-scheme" content="dark">
   <title>little tools</title>
-  <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, HTTP reference and data explorer.">
+  <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, HTTP reference, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=27">
-  <script type="module" src="/js/app.js?v=36"></script>
+  <link rel="stylesheet" href="/style.css?v=28">
+  <script type="module" src="/js/app.js?v=37"></script>
 </head>
 <body>
 <header class="top">
@@ -49,6 +49,7 @@
     <a href="#hash" data-tab="hash"><kbd>B</kbd>Hash</a>
     <a href="#http" data-tab="http"><kbd>S</kbd>HTTP status</a>
     <a href="#data" data-tab="data"><kbd>T</kbd>Data</a>
+    <a href="#instagram" data-tab="instagram"><kbd>I</kbd>Instagram</a>
   </nav>
 
   <!-- 01 Generate -->
@@ -1026,9 +1027,36 @@ ORDER BY total_spend DESC;</textarea>
     </div>
   </section>
 
+  <section id="instagram" class="lab" hidden>
+    <div class="section-head"><h2>Instagram follow diff</h2><span class="tag local">in browser</span></div>
+    <div class="panel">
+      <div class="panel-head"><h3>Followers + following</h3><div class="actions tight"><button id="ig-sample" class="secondary small" type="button">Example</button><button id="ig-clear" class="secondary small" type="button">Clear</button></div></div>
+      <label id="ig-drop" class="cv-drop" for="ig-files"><strong>Choose or drop both export lists</strong><span class="muted">followers_1.json, following.json · all numbered parts · JSON or HTML</span></label><input id="ig-files" type="file" class="cv-file" multiple accept=".json,.html,.htm,application/json,text/html">
+      <p id="ig-files-name" class="muted"></p>
+      <details class="context-help"><summary>Get your Instagram export</summary><div class="flow-steps"><span>Accounts Center</span><i>→</i><span>Your information and permissions</span><i>→</i><span>Export your information</span></div><p>Choose your Instagram account, export to device, select Followers and following, set All time and JSON (recommended). Extract the ZIP and select every followers and following file from the same export.</p><a href="https://accountscenter.instagram.com/" target="_blank" rel="noopener noreferrer">Open Accounts Center ↗</a></details>
+      <details class="context-help"><summary>Paste usernames instead</summary><div class="columns"><div><label for="ig-paste-followers">Followers</label><textarea id="ig-paste-followers" rows="5" spellcheck="false" autocomplete="off" placeholder="One username per line"></textarea></div><div><label for="ig-paste-following">Following</label><textarea id="ig-paste-following" rows="5" spellcheck="false" autocomplete="off" placeholder="One username per line"></textarea></div></div><div class="actions"><button id="ig-paste-run" type="button">Compare lists</button></div></details>
+      <p id="ig-status" class="status" role="status"></p><p class="muted">No login · no upload · no stored history</p>
+    </div>
+    <div id="ig-results" class="quick-space" hidden>
+      <div class="ig-totals"><div><span class="muted">Followers</span><strong id="ig-followers-count">—</strong></div><div><span class="muted">Following</span><strong id="ig-following-count">—</strong></div></div>
+      <div class="ig-categories" role="group" aria-label="Relationship category">
+        <button data-ig-category="notBack" type="button" aria-pressed="true"><strong id="ig-notBack-count">—</strong><span>Doesn't follow you back</span></button>
+        <button data-ig-category="fans" type="button" aria-pressed="false"><strong id="ig-fans-count">—</strong><span>You don't follow back</span></button>
+        <button data-ig-category="mutual" type="button" aria-pressed="false"><strong id="ig-mutual-count">—</strong><span>Mutual</span></button>
+      </div>
+      <div class="panel quick-space">
+        <div class="panel-head"><h3 id="ig-list-title">Doesn't follow you back</h3><span id="ig-visible-count" class="muted" role="status"></span></div>
+        <label class="sr-only" for="ig-search">Search usernames</label><input id="ig-search" type="search" placeholder="Search usernames" autocomplete="off">
+        <div id="ig-list" class="ig-list"></div>
+        <div class="actions"><button id="ig-prev" class="secondary small" type="button">Previous</button><span id="ig-page" class="muted"></span><button id="ig-next" class="secondary small" type="button">Next</button><button id="ig-copy" class="secondary" type="button">Copy list</button><button id="ig-csv" class="secondary" type="button">Download CSV</button></div>
+        <p class="muted">Copy and download include all filtered accounts. Results reflect the selected export, not live Instagram or unfollow history.</p>
+      </div>
+    </div>
+  </section>
+
   <footer>
     <span>littletools · no accounts, no tracking · <span id="version" class="mono"></span></span>
-    <span>press 1–9, 0, V, C, D, X, P, H, M, F, N, B, S or T to switch</span>
+    <span>press 1–9, 0, V, C, D, X, P, H, M, F, N, B, S, T or I to switch</span>
   </footer>
 </main>
 </body>
