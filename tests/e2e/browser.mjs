@@ -378,6 +378,7 @@ try {
   });
 
   await check('Devices: key D, keys turn green without switching tools, fake camera and mic run, stop on leaving', async () => {
+    await page.goto('about:blank'); // a fresh load, so no field or embedded frame from an earlier test still has focus
     await page.goto(TOOLS + '#generate');
     await page.keyboard.press('d');
     await page.waitForURL('**/#devices');
