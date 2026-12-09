@@ -323,18 +323,28 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
   <!-- VRAM -->
   <section id="vram" class="doc">
     <div class="doc-head"><h2><kbd>V</kbd> VRAM</h2><span class="tag local">in browser</span></div>
-    <p>Start from the GPUs you have or plan to buy and see which models run on them, how many requests fit, and why. It splits memory into weights, KV cache, activations and overhead, for one GPU or several.</p>
+    <p>Which models run on your GPUs, how many requests fit, and why. It splits memory into weights, KV cache, activations and overhead, for one GPU or several. An AI can fill in the whole setup for you; the rest is a few quick settings, with everything else under <b>Advanced settings</b>.</p>
 
     <ol class="steps">
       <li>
-        <h3>Set your hardware</h3>
-        <p><a class="try" href="/#vram">Open VRAM →</a> Step 1 is the GPU and how many. The box under it shows the total memory and the share the server gets.</p>
-        <p class="expect">You should see: <b>Models that run on this hardware</b>, a grid of every model in 16-bit, 8-bit and 4-bit. On one H100 at 32k × 8, <b>10/15</b> run. A ✓ cell fits your load and shows how many requests fit, a gold number fits fewer, and ✕ doesn't load. Set How many to 2 and the count goes up.</p>
-        <p>The buttons above the grid switch formats: <b>16 · 8 · 4-bit</b> (BF16, FP8, AWQ), <b>GGUF</b> (Q8_0 to Q3_K_M) and <b>Small GGUF</b> (Unsloth UD and IQ quants, for big models on small machines). Choosing llama.cpp as the server switches to GGUF. Every GGUF, IQ and UD type is also in the <b>Weight format</b> list, and llama.cpp's cache types (q8_0, q5_1, q5_0, q4_1, iq4_nl, q4_0) are under <b>KV cache precision</b>. UD figures vary by model; the AI prompt gets the exact one from the file size.</p>
+        <h3>Ask an AI</h3>
+        <p><a class="try" href="/#vram">Open VRAM →</a> Press <b>Copy AI prompt</b> and paste it into ChatGPT, Claude or Gemini. Its first reply is seven numbered questions about your GPUs, model and checkpoint, server and load, each with a suggested answer. Answer them, or say "defaults".</p>
+        <p>Its second reply is the JSON: the model's config.json from Hugging Face, the checkpoint's real bits per weight, your GPUs' usable memory, and the pages it used.</p>
+      </li>
+      <li>
+        <h3>Paste its JSON</h3>
+        <p>Paste it into the box. It fills in as soon as you paste, or press <b>Fill in from JSON</b>.</p>
+        <p class="expect">You should see: <b>✓ Filled in</b>, with your setup in one line, any defaults it used, and links to the sources.</p>
+        <p>If anything breaks a rule, nothing changes and you get <b>✕ Not filled in</b> with a numbered list: each field, what it must be, and what it got. Press <b>Copy error for AI</b>, paste it back to the AI, and it sends a fixed JSON. The same JSON always gives the same list.</p>
+      </li>
+      <li>
+        <h3>Read the grid</h3>
+        <p><b>Models that run on this hardware</b> shows every model in three formats. On one H100 at 32k × 8, <b>10/15</b> run. A ✓ cell fits your load and shows how many requests fit, a gold number fits fewer, and ✕ doesn't load. Change <b>How many</b> in Quick settings and the count changes.</p>
+        <p>The buttons above the grid switch formats: <b>16 · 8 · 4-bit</b> (BF16, FP8, AWQ), <b>GGUF</b> (Q8_0 to Q3_K_M) and <b>Small GGUF</b> (Unsloth UD and IQ quants, for big models on small machines). Choosing llama.cpp as the server switches to GGUF.</p>
       </li>
       <li>
         <h3>Look at one model</h3>
-        <p>Set How many back to 1, then click the <b>Llama 3.3 70B · 16-bit</b> cell. The memory breakdown below switches to it.</p>
+        <p>Click the <b>Llama 3.3 70B · 16-bit</b> cell with one H100. The memory breakdown below switches to it.</p>
         <p class="expect">You should see: <b>Doesn't fit</b>, with weights alone at about <b>132 GiB</b>, and a suggestion of 4× H100.</p>
       </li>
       <li>
@@ -346,14 +356,8 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
         <p><b>Requests that fit as each request gets longer</b> plots concurrent requests against tokens per request. Green dots meet the number you asked for, red ones don't, so you can see the longest requests you can serve at that load.</p>
       </li>
       <li>
-        <h3>Let an AI fill it in</h3>
-        <p>Press <b>Copy AI prompt</b> and paste it into any AI. Replace the line that starts <code>My setup:</code> with your GPUs, the model and checkpoint, the server, and the load. If you leave something out, the AI asks you first, with a typical choice for each question, before it writes any JSON. It looks up the model's config.json, the checkpoint's real bits per weight and your GPUs' usable memory. It writes <code>null</code> only for a figure neither of you could confirm, and lists its sources.</p>
-        <p>Check the JSON, fix anything you know better, and paste it into the box. Every field fills in, including a GPU that isn't in the list.</p>
-        <p class="expect">You should see: <b>Filled in hardware, workload, model config.</b> Anything the JSON left as <code>null</code> is named, and those fields keep their current values.</p>
-      </li>
-      <li>
-        <h3>Any other model</h3>
-        <p>Open <b>Use any model</b>, paste the model's <code>config.json</code> from Hugging Face and press <b>Read config</b>. Layers, KV heads, sliding-window layers and experts are read from it, and the parameter count is worked out from the architecture.</p>
+        <h3>Set it yourself</h3>
+        <p><b>Quick settings</b> has the GPU, how many, the model, tokens per request and requests at once. <b>Advanced settings</b> has the server, usable %, KV cache precision (including llama.cpp's q8_0, q5_1, q5_0, q4_1, iq4_nl and q4_0), every weight format (GGUF K-quants, I-quants and Unsloth UD), parameters and bits per weight. You can also paste a model's <code>config.json</code> there and press <b>Read config</b>.</p>
       </li>
     </ol>
     <details class="more"><summary>How it calculates</summary>
@@ -381,7 +385,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
       <li><a href="/#mock">Mock API</a>: create, then <b>Try</b> shows <b>HTTP 200</b>.</li>
       <li><a href="/#webhook">Webhooks</a>: create, then <b>Send sample</b> shows a request.</li>
       <li><a href="/#calc">Calc</a>: the sample's last line shows <b>$1,640.49</b>.</li>
-      <li><a href="/#vram">VRAM</a>: the grid shows <b>10/15</b> models on one H100, and the default 70B says <b>Doesn't fit</b> and suggests <b>4× H100</b>.</li>
+      <li><a href="/#vram">VRAM</a>: the grid shows <b>10/15</b> models on one H100, the default 70B says <b>Doesn't fit</b> and suggests <b>4× H100</b>, and pasting <code>{}</code> into the JSON box gives a numbered error list.</li>
       <li><a href="/#paste">Transfer</a>: send text from one device and receive it on another.</li>
       <li>The page footer shows a short commit id; <code>npm run verify</code> checks every service matches GitHub.</li>
     </ul>

@@ -403,12 +403,23 @@ table.ref td { max-width: none; color: #b9b2a2; }
 @media (max-width: 760px) {
   .vr-grid { grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, 1fr)); }
 }
-.vr-ai { margin-bottom: 1.2rem; padding: .8rem .9rem; border: 1px dashed var(--gold); border-radius: 8px; background: var(--bg); }
-.vr-ai p { margin: 0 0 .5rem; font-size: 13px; color: var(--muted); }
-.vr-ai p b { color: var(--ink); }
-.vr-ai textarea { margin-top: .5rem; font-size: 12px; }
+.vr-ai { margin-bottom: 1.4rem; padding: .9rem 1rem 1rem; border: 1px solid var(--gold); border-radius: 8px; background: var(--bg); }
+.vr-ai > p { margin: .35rem 0 .5rem; font-size: 13px; color: var(--muted); }
+.vr-ai .vr-step.spaced { margin-top: 1rem; }
+.vr-ai textarea { margin-top: .4rem; font-size: 12px; }
 .vr-ai .actions { margin-top: .4rem; }
-.vr-ai .status { margin: .4rem 0 0; }
+.vr-ai-result { margin-top: .7rem; padding: .6rem .7rem; border-radius: 6px; font-size: 13px; }
+.vr-ai-result p { margin: 0 0 .35rem; }
+.vr-ai-result p:last-child { margin-bottom: 0; }
+.vr-ai-result.ok { background: rgba(143, 181, 160, .12); border: 1px solid rgba(143, 181, 160, .4); }
+.vr-ai-result.ok b { color: var(--ok); }
+.vr-ai-result.bad { background: rgba(232, 148, 107, .1); border: 1px solid rgba(232, 148, 107, .45); }
+.vr-ai-result.bad b { color: var(--bad); }
+.vr-ai-report { margin: .4rem 0 .5rem; padding: .5rem .6rem; max-height: 14rem; overflow: auto; background: var(--field); border-radius: 4px; font: 11.5px/1.45 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.vr-quick-title { font-size: 13px !important; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 0 0 .3rem; }
+.vr-advanced { margin-top: 1.1rem; border-top: 1px solid var(--line); padding-top: .8rem; }
+.vr-advanced > summary { cursor: pointer; font-weight: 600; font-size: 13px; }
+.vr-advanced[open] > summary { margin-bottom: .4rem; }
 .vr-grid-sets { display: flex; flex-wrap: wrap; gap: .35rem; margin: 0 0 .7rem; }
 .vr-grid-sets button.on { border-color: var(--gold); color: var(--gold-text); background: var(--panel-hi); }
 .vr-grid.wide .vr-grid-col { font-size: 10px; overflow-wrap: anywhere; line-height: 1.15; }
