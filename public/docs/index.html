@@ -7,7 +7,7 @@
   <meta name="color-scheme" content="dark">
   <title>little tools · docs</title>
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=28">
+  <link rel="stylesheet" href="/style.css?v=29">
   <script type="module" src="/js/docs.js?v=2"></script>
 </head>
 <body class="docs">
@@ -46,7 +46,6 @@
     <a href="#diff">F Diff</a>
     <a href="#cron">N Cron</a>
     <a href="#hash">B Hash</a>
-    <a href="#http">S HTTP status</a>
     <a href="#data">T Data</a>
     <a href="#instagram">I Instagram</a>
     <a href="#check">Deployment check</a>
@@ -57,8 +56,8 @@
     <h2>Start here</h2>
     <div class="split">
       <div class="card ok-edge">
-        <p class="kicker">19 tools · in your browser</p>
-        <h3>Generate, Regex, SQL, JSON, Decode, Endpoint, Calc, VRAM, Cost, Devices, Convert, Prompts, HAR, Diff, Cron, Hash, HTTP status, Data, Instagram</h3>
+        <p class="kicker">18 tools · in your browser</p>
+        <h3>Generate, Regex, SQL, JSON, Decode, Endpoint, Calc, VRAM, Cost, Devices, Convert, Prompts, HAR, Diff, Cron, Hash, Data, Instagram</h3>
         <p>Most data stays in the browser. Endpoint Lab sends requests to the chosen endpoint. Prompts and optional feedback use local storage. Share links may contain your input.</p>
       </div>
       <div class="card steel-edge">
@@ -67,7 +66,7 @@
         <p>These tools connect to their own Cloudflare Workers.</p>
       </div>
     </div>
-    <p class="tip"><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>, <kbd>V</kbd>, <kbd>C</kbd>, <kbd>D</kbd>, <kbd>X</kbd>, <kbd>P</kbd>, <kbd>H</kbd>, <kbd>M</kbd>, <kbd>F</kbd>, <kbd>N</kbd>, <kbd>B</kbd>, <kbd>S</kbd>, <kbd>T</kbd>, <kbd>I</kbd> switch tools · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> runs SQL or formats JSON.</p>
+    <p class="tip"><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>, <kbd>V</kbd>, <kbd>C</kbd>, <kbd>D</kbd>, <kbd>X</kbd>, <kbd>P</kbd>, <kbd>H</kbd>, <kbd>M</kbd>, <kbd>F</kbd>, <kbd>N</kbd>, <kbd>B</kbd>, <kbd>T</kbd>, <kbd>I</kbd> switch tools · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> runs SQL or formats JSON.</p>
   </section>
 
   <!-- Generate -->
@@ -291,7 +290,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
 
   <section id="endpoint" class="doc">
     <div class="doc-head"><h2><kbd>8</kbd> Endpoint Lab</h2><span class="tag local">direct requests</span></div>
-    <p><a class="try" href="/#endpoint">Open Endpoint Lab →</a> Use only approved test endpoints and synthetic inputs. No requests run on page load.</p>
+    <p><a class="try" href="/#endpoint">Open Endpoint Lab →</a> Use only approved test endpoints and synthetic inputs. No requests run on page load. For visual reference, see <a href="https://dumps.chriscyanya.com/explorables/http-status.html">HTTP status codes</a>, <a href="https://dumps.chriscyanya.com/explorables/http-methods.html">HTTP methods</a> and <a href="https://dumps.chriscyanya.com/explorables/authentication.html">authentication</a> in LittleDumps. Expand an endpoint result to open its status explainer.</p>
     <ol class="steps">
       <li><h3>Model endpoint</h3><p>Enter the OpenAI-compatible base URL (for example https://gateway.example.com/v1), choose authentication. Bearer and API key modes reveal a credential field; API key mode also reveals its header name. Open <b>Additional headers</b> for optional JSON headers. Discover models or type an ID, then select the inference tests. JSON mode is not strict schema validation. Use an embedding model for embeddings. Charges may apply.</p></li>
       <li><h3>MCP</h3><p>Enter the exact Streamable HTTP endpoint, select its protocol revision, and Discover MCP. Inspect advertised tools, resources and prompts. Tool execution requires a separate confirmation. Some servers require session headers exposed through CORS. Discovery is first-page only; OAuth, legacy SSE and stdio are not supported.</p></li>
@@ -501,11 +500,6 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
     <p class="expect">SHA-256 of <code>abc</code> is <code>ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad</code>.</p>
     <p class="tip">Files up to 50 MiB; text up to one million characters, encoded as UTF-8. SHA-1 is for legacy compatibility only. A matching checksum does not establish authenticity unless the expected digest comes from a trusted source. No files are uploaded.</p>
   </section>
-  <section id="http" class="doc">
-    <div class="doc-head"><h2><kbd>S</kbd> HTTP status</h2><span class="tag local">reference</span></div>
-    <p><a class="try" href="/#http">Open HTTP status →</a> Search for a code or symptom, or filter by status class. Each card gives the meaning and what to check next. Search <code>401</code>, <code>timeout</code> or <code>CORS</code>.</p>
-    <p class="tip">Common statuses only; suggested checks are not definitive causes. A browser failure can have no readable HTTP response.</p>
-  </section>
   <section id="data" class="doc">
     <div class="doc-head"><h2><kbd>T</kbd> Data explorer</h2><span class="tag local">in browser</span></div>
     <p><a class="try" href="/#data">Open Data →</a> Paste CSV, TSV or a JSON array of objects, click Load, or drop a file. Use Example to try the workflow.</p>
@@ -547,7 +541,6 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
       <li><a href="/#diff">Diff</a>: Example shows added and removed JSON.</li>
       <li><a href="/#cron">Cron</a>: weekday preset shows ten UTC runs.</li>
       <li><a href="/#hash">Hash</a>: calculate SHA-256 of abc and verify the known digest.</li>
-      <li><a href="/#http">HTTP status</a>: search 429 and see rate-limit guidance.</li>
       <li><a href="/#data">Data</a>: Example, filter SG and export two rows.</li>
       <li><a href="/#decode">URL builder</a>: import an HTTP URL with duplicate parameters and edit them.</li>
       <li><a href="/#instagram">Instagram</a>: Example shows one non-reciprocal account on each side and two mutuals. Switch categories and filter the sample list.</li>
