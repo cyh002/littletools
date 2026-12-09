@@ -36,6 +36,10 @@ function render(){
     head.append(el('strong',r.label),badge,el('span',String(r.status??'—'),'mono'),el('span',r.ms==null?'—':r.ms+' ms','muted ep-time'));
     d.append(head);
     d.append(el('p',r.note,'muted'));
+    if(Number.isInteger(r.status)&&r.status>=100&&r.status<=599){
+      const a=el('a','Understand HTTP '+r.status+' ↗','muted');
+      a.href='https://dumps.chriscyanya.com/explorables/http-status.html#'+r.status;a.target='_blank';a.rel='noopener noreferrer';d.append(a);
+    }
     if(r.raw!==undefined)d.append(r.raw?jsonPre(r.raw):el('pre','(empty response)','preview'));
     root.append(d);
   }
