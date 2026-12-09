@@ -8,11 +8,15 @@ const stub=(ns,id)=>ns.get(ns.idFromName(id));
 export default {async fetch(req,env){
   const u=new URL(req.url);
   if(u.hostname!==env.PUBLIC_HOST)return err(404,'Not found');
-  if(req.method==='GET'&&['/','/app.js','/style.css'].includes(u.pathname)){
-    const res=await env.ASSETS.fetch(req);const h=new Headers(res.headers);
+  const embedded=u.pathname==='/embed/';
+  if(req.method==='GET'&&(embedded||['/','/app.js','/style.css','/embed.js'].includes(u.pathname))){
+    const res=await env.ASSETS.fetch(embedded?new Request(new URL('/',u)):req);const h=new Headers(res.headers);
     for(const [k,v] of Object.entries(SECURITY))h.set(k,v);
+    // Only /embed/ may be framed, and only by LittleTools.
+    if(embedded){h.delete('X-Frame-Options');h.set('Content-Security-Policy',SECURITY['Content-Security-Policy'].replace("frame-ancestors 'none'",'frame-ancestors https://tools.chriscyanya.com'));}
     return new Response(res.body,{status:res.status,headers:h});
   }
+  if(u.pathname==='/version')return json({service:'hooks',sha:env.BUILD_SHA||'unknown'});
   if(u.pathname==='/config'&&req.method==='GET')return json({enabled:enabled(env),siteKey:enabled(env)?env.TURNSTILE_SITE_KEY:null});
   if(!enabled(env))return err(503,'Public inspector is not enabled');
   if(u.pathname==='/create'&&req.method==='POST'){

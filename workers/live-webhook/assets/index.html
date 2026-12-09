@@ -4,25 +4,25 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <meta name="color-scheme" content="dark">
 <title>Webhook Inspector · littletools</title>
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/style.css?v=2">
 <script defer src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></script>
-<script type="module" src="/app.js"></script>
+<script type="module" src="/app.js?v=2"></script>
+<script type="module" src="/embed.js?v=1"></script>
 </head>
 <body><main>
 <header><a href="https://tools.chriscyanya.com/#webhook">← littletools</a><span>LIVE ONLY · 1 HOUR</span></header>
-<h1>Webhook Inspector</h1><p>Give any system a temporary URL. Watch its HTTP requests arrive here. No account or admin token.</p>
-<p class="notice">Use synthetic test data only. Incoming payloads are never intentionally written to server storage by this application. Your browser keeps up to 50 captures in memory. Keep this tab open. Cloudflare processes traffic; preview redaction is best effort, not a guarantee.</p>
+<h1>Webhook Inspector</h1><p class="lede">A temporary URL. Requests show up here live and are never stored. Synthetic data only.</p>
 <section id="setup">
-<h2>Start a session</h2>
-<label for="mode">Capture mode</label><select id="mode"><option value="shape">Shape only (recommended)</option><option value="preview">Preview values (redaction is best effort)</option></select>
+<h2>New webhook URL</h2>
+<label for="mode">Capture mode</label><select id="mode"><option value="shape">Shape only (recommended)</option><option value="preview">Preview values (best-effort redaction)</option></select>
 <label for="status">Return HTTP status</label><select id="status"><option>200</option><option>202</option><option>204</option><option>400</option><option>401</option><option>403</option><option>404</option><option>429</option><option>500</option><option>503</option></select>
-<label for="response">Synthetic JSON response (stored until session expiry; up to 1 KiB)</label><textarea id="response" rows="3">{"ok":true}</textarea>
+<label for="response">JSON response (up to 1 KiB)</label><textarea id="response" rows="3">{"ok":true}</textarea>
 <div id="challenge"></div><button id="create" disabled>Create temporary URL</button><p id="setup-state" role="status">Checking availability…</p>
 </section>
 <section id="session" hidden>
-<h2>Listening URL</h2><input id="url" readonly aria-label="Webhook URL"><div class="actions"><button id="copy-url">Copy URL</button><button id="sample">Send sample</button><button id="curl">Copy sample cURL</button><button id="clear">Clear view</button><button id="stop">End session locally</button></div>
-<p id="state" role="status"></p><p class="muted">Share the receiving URL only. The separate listener credential stays in this tab. Requests sent while disconnected are discarded. The URL expires automatically.</p>
+<h2>Listening URL</h2><input id="url" readonly aria-label="Webhook URL"><div class="actions"><button id="copy-url">Copy URL</button><button id="sample">Send sample</button><button id="curl">Copy sample cURL</button><button id="clear">Clear view</button><button id="stop">Stop listening</button></div>
+<p id="state" role="status"></p><p class="muted">Keep this open: requests sent while it is closed are discarded.</p>
 <div class="columns"><section><h2>Requests <span id="count"></span></h2><div id="requests"></div></section><section><h2>Selected request</h2><div id="detail">Send a request to get started.</div></section></div>
 </section>
-<footer>8 KiB body · 50 requests per session · no forwarding · no file uploads · no replay history</footer>
+<footer>1 hour · 50 requests · 8 KiB body · nothing stored</footer>
 </main></body></html>

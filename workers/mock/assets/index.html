@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<meta name="color-scheme" content="dark">
+<title>Mock API · littletools</title>
+<link rel="stylesheet" href="/style.css?v=1">
+<script defer src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></script>
+<script type="module" src="/app.js?v=1"></script>
+<script type="module" src="/embed.js?v=1"></script>
+</head>
+<body><main>
+<header><a href="https://tools.chriscyanya.com/#mock">← littletools</a><span>1 HOUR · 100 REQUESTS</span></header>
+<h1>Mock API</h1>
+
+<section id="editor">
+  <div class="head"><h2 id="editor-title">Endpoints</h2><span class="muted" id="bytes"></span></div>
+  <div id="rows"></div>
+  <button id="add" class="secondary" type="button">+ Add endpoint</button>
+  <div id="create-box">
+    <div id="challenge"></div>
+    <button id="create" type="button" disabled>Create mock API</button>
+  </div>
+  <div id="save-box" class="actions" hidden>
+    <button id="save" type="button">Save changes</button>
+    <button id="cancel-edit" class="secondary" type="button">Cancel</button>
+  </div>
+  <p id="setup-state" role="status">Checking availability…</p>
+</section>
+
+<section id="session" hidden>
+  <div class="head"><h2>Base URL</h2><span class="muted" id="meta"></span></div>
+  <div class="url-row"><input id="base" readonly aria-label="Base URL"><button id="copy-base" type="button">Copy</button></div>
+  <div id="list"></div>
+  <h3>Last response</h3>
+  <pre id="preview" class="preview">Press Try on an endpoint.</pre>
+  <div class="actions">
+    <button id="edit" class="secondary" type="button">Edit endpoints</button>
+    <button id="delete" class="secondary" type="button">Delete now</button>
+  </div>
+  <p id="state" role="status"></p>
+</section>
+
+<footer>Synthetic JSON only · 10 endpoints · 16 KiB · CORS open · expires automatically</footer>
+</main></body></html>

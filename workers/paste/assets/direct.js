@@ -168,6 +168,6 @@ window.addEventListener('pagehide',()=>clear('Page closed.',false));
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
 async function init(){
   sync();if(typeof RTCPeerConnection==='undefined')return state('This browser does not support WebRTC.');
-  try{const c=await fetch('/config',{cache:'no-store'}).then(r=>r.json());if(!c.enabled)return state('Transfer is not enabled.');if(!window.turnstile)return state('Verification unavailable. Reload to retry.');siteKey=c.siteKey;verifyWidget();}catch{state('Service unavailable.');}
+  try{const c=await fetch('/config',{cache:'no-store'}).then(r=>r.json());if(!c.enabled)return state('Transfer is switched off right now.');if(!window.turnstile)return state('Verification unavailable. Reload to retry.');siteKey=c.siteKey;state('Complete the check to continue.');verifyWidget();}catch{state('Service unavailable.');}
 }
 init();

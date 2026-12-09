@@ -19,7 +19,7 @@ export default {async fetch(req,env){
   if(u.hostname!==env.PUBLIC_HOST)return fail(404,'Not found');
   const page=path.match(/^\/p\/([a-f0-9]{32})$/);
   const embedded=path==='/embed/'||path==='/embed/direct';
-  if(req.method==='GET'&&(embedded||page||['/','/create.js','/read.js','/crypto.js','/style.css','/direct','/direct.js','/direct-core.js','/embed.js'].includes(path))){
+  if(req.method==='GET'&&(embedded||page||['/','/read.js','/crypto.js','/style.css','/direct','/direct.js','/direct-core.js','/embed.js'].includes(path))){
     const asset=embedded||page||path==='/'||path==='/direct'?new Request(new URL(page?'/reader.html':'/direct.html',u)):req;
     const r=await env.ASSETS.fetch(asset);
     // The creator has Turnstile; the reader never loads a third-party script.
@@ -28,6 +28,7 @@ export default {async fetch(req,env){
     h.set('Content-Security-Policy',policy(embedded||path==='/'||path==='/direct',embedded));
     return new Response(r.body,{status:r.status,headers:h});
   }
+  if(path==='/version')return json({service:'paste',sha:env.BUILD_SHA||'unknown'});
   if(path==='/config'&&req.method==='GET')return json({enabled:ready(env),siteKey:ready(env)?env.TURNSTILE_SITE_KEY:null});
   if(!ready(env))return fail(503,'Pastebin is disabled');
   if(path==='/api/create'&&req.method==='POST'){
