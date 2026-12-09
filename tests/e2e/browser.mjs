@@ -540,6 +540,39 @@ try {
     assert.ok(output.every(r=>r.region==='SG'));
   });
 
+  await check('Instagram: multi-file exports, searchable results, HTML inert and clear', async () => {
+    await page.goto(TOOLS+'#instagram');
+    await page.click('#ig-sample');
+    assert.equal(await page.textContent('#ig-notBack-count'),'1');
+    assert.equal(await page.textContent('#ig-mutual-count'),'2');
+    await page.locator('[data-ig-category="fans"]').click();
+    assert.match(await page.textContent('#ig-list'),/sample_mina/);
+    const follower=n=>({string_list_data:[{value:n}]});
+    const files=[
+      {name:'followers_1.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify([follower('alice')]))},
+      {name:'followers_2.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify([follower('bob')]))},
+      {name:'following.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({relationships_following:[follower('alice'),follower('carol')]}))}
+    ];
+    await page.locator('#ig-files').setInputFiles(files);
+    await page.locator('#ig-status',{hasText:'Compared selected files'}).waitFor();
+    assert.match(await page.textContent('#ig-list'),/@carol/);
+    await page.fill('#ig-search','car');
+    await page.click('#ig-copy');
+    assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'carol');
+    await page.locator('#ig-files').setInputFiles([files[1],files[2]]);
+    await page.locator('#ig-status',{hasText:'Missing or duplicate'}).waitFor();
+    assert.equal(await page.locator('#ig-results').isVisible(),false);
+    await page.locator('#ig-files').setInputFiles([
+      {name:'followers_1.html',mimeType:'text/html',buffer:Buffer.from('<a href="https://www.instagram.com/alice/">alice</a><script>window.igInjected=true</script>')},
+      {name:'following.html',mimeType:'text/html',buffer:Buffer.from('<a href="https://www.instagram.com/_u/bob">bob</a>')}
+    ]);
+    await page.locator('#ig-status',{hasText:'Compared selected files'}).waitFor();
+    assert.match(await page.textContent('#ig-list'),/@bob/);
+    assert.equal(await page.evaluate(()=>window.igInjected),undefined);
+    await page.click('#ig-clear');
+    assert.equal(await page.locator('#ig-results').isVisible(),false);
+  });
+
   await check('No console or CSP errors across all tools', async () => {
     const real = errors.filter(e => !/favicon|status of (503|410|429) /.test(e)); // These responses are expected in the checks above.
     if (real.length) console.log(real.join('\n'));
@@ -550,7 +583,7 @@ try {
     const phone = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
     await phone.route('https://challenges.cloudflare.com/turnstile/v0/api.js*', r => r.fulfill({ contentType: 'text/javascript', body: TURNSTILE }));
     const p = await phone.newPage();
-    for (const tab of ['mock', 'webhook', 'paste', 'devices', 'prompts', 'har', 'diff', 'cron', 'hash', 'http', 'data', 'decode']) {
+    for (const tab of ['mock', 'webhook', 'paste', 'devices', 'prompts', 'har', 'diff', 'cron', 'hash', 'http', 'data', 'decode', 'instagram']) {
       await p.goto(TOOLS + '#' + tab);
       if (['mock','webhook','paste'].includes(tab)) await p.waitForFunction(t => document.querySelector('.frame-status[data-for="' + t + '"]').hidden, tab);
       const wide = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
