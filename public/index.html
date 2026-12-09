@@ -6,10 +6,10 @@
   <meta name="robots" content="noindex">
   <meta name="color-scheme" content="dark">
   <title>little tools</title>
-  <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators and a notepad calculator.">
+  <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=8">
-  <script type="module" src="/js/app.js?v=10"></script>
+  <link rel="stylesheet" href="/style.css?v=9">
+  <script type="module" src="/js/app.js?v=11"></script>
 </head>
 <body>
 <header class="top">
@@ -37,6 +37,7 @@
     <a href="#endpoint" data-tab="endpoint"><kbd>8</kbd>Endpoint</a>
     <a href="#paste" data-tab="paste" ><kbd>9</kbd>Transfer</a>
     <a href="#calc" data-tab="calc"><kbd>0</kbd>Calc</a>
+    <a href="#vram" data-tab="vram"><kbd>V</kbd>VRAM</a>
   </nav>
 
   <!-- 01 Generate -->
@@ -441,9 +442,63 @@ ORDER BY total_spend DESC;</textarea>
     </div>
   </section>
 
+  <!-- 11 VRAM -->
+  <section id="vram" class="lab" hidden>
+    <div class="section-head">
+      <div><h2>VRAM</h2><p>GPU memory to serve a model: weights, KV cache, activations and overhead, and how many requests fit at a given context length.</p></div>
+      <span class="tag local">in browser</span>
+    </div>
+    <div class="columns">
+      <div class="panel">
+        <label for="vr-preset">Model</label>
+        <select id="vr-preset"></select>
+        <details class="cheatsheet">
+          <summary>Use any model: paste its config.json</summary>
+          <textarea id="vr-config" rows="6" spellcheck="false" autocomplete="off" placeholder='{"num_hidden_layers": 32, "hidden_size": 4096, "num_attention_heads": 32, "num_key_value_heads": 8, …}'></textarea>
+          <div class="actions"><button id="vr-config-apply" class="secondary" type="button">Read config</button></div>
+          <p class="status" id="vr-config-status" role="status"></p>
+          <p class="muted">From the model's page on Hugging Face: Files → config.json. Multimodal configs work too; only the text model is used.</p>
+        </details>
+        <div class="row">
+          <div><label for="vr-params">Parameters (billions)</label><input id="vr-params" type="number" min="0" step="any" inputmode="decimal"></div>
+          <div><label for="vr-bits">Bits per weight</label><input id="vr-bits" type="number" min="0" step="any" inputmode="decimal" placeholder="from format"></div>
+        </div>
+        <label for="vr-quant">Weight format</label>
+        <select id="vr-quant"></select>
+        <label for="vr-kv">KV cache precision</label>
+        <select id="vr-kv"></select>
+        <div class="row">
+          <div><label for="vr-ctx">Tokens per request</label><input id="vr-ctx" type="number" min="1" step="1" value="32768" inputmode="numeric"></div>
+          <div><label for="vr-conc">Concurrent requests</label><input id="vr-conc" type="number" min="1" step="1" value="8" inputmode="numeric"></div>
+        </div>
+        <div class="actions vr-quick">
+          <button class="secondary small" type="button" data-ctx="4096">4k</button>
+          <button class="secondary small" type="button" data-ctx="8192">8k</button>
+          <button class="secondary small" type="button" data-ctx="32768">32k</button>
+          <button class="secondary small" type="button" data-ctx="131072">128k</button>
+        </div>
+        <div class="row">
+          <div><label for="vr-gpu">GPU</label><select id="vr-gpu"></select></div>
+          <div class="vr-small"><label for="vr-gpus">GPUs</label><select id="vr-gpus"><option>1</option><option>2</option><option>4</option><option>8</option><option>16</option></select></div>
+        </div>
+        <div id="vr-custom-wrap" hidden><label for="vr-custom-gb">GPU memory (GiB)</label><input id="vr-custom-gb" type="number" min="1" step="any" value="48" inputmode="decimal"></div>
+        <div class="row">
+          <div><label for="vr-runtime">Server</label><select id="vr-runtime"></select></div>
+          <div class="vr-small"><label for="vr-util">Usable %</label><input id="vr-util" type="number" min="10" max="100" step="1" value="90" inputmode="numeric"></div>
+        </div>
+        <p class="status" id="vr-status" role="status"></p>
+        <p class="notice">Weights and KV cache follow from the architecture and are close to exact. Activations and overhead depend on the server and its settings, so they are shown as a range. Check against your server's start-up log (vLLM prints <code>GPU KV cache size</code>).</p>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Memory</h3><button id="vr-copy" class="secondary small" type="button">Copy summary</button></div>
+        <div id="vr-out" class="results"></div>
+      </div>
+    </div>
+  </section>
+
   <footer>
     <span>littletools · no accounts, no tracking · <span id="version" class="mono"></span></span>
-    <span>press 1–9 or 0 to switch</span>
+    <span>press 1–9, 0 or V to switch</span>
   </footer>
 </main>
 </body>

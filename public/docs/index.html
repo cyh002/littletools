@@ -36,6 +36,7 @@
     <a href="#endpoint">8 Endpoint Lab</a>
     <a href="#paste">9 Transfer</a>
     <a href="#calc">0 Calc</a>
+    <a href="#vram">V VRAM</a>
     <a href="#check">5-minute check</a>
   </nav>
 
@@ -44,8 +45,8 @@
     <h2>Start here</h2>
     <div class="split">
       <div class="card ok-edge">
-        <p class="kicker">1 – 5 and 0 · in your browser</p>
-        <h3>Generate, Regex, SQL, JSON, Decode, Calc</h3>
+        <p class="kicker">1 – 5, 0 and V · in your browser</p>
+        <h3>Generate, Regex, SQL, JSON, Decode, Calc, VRAM</h3>
         <p>Work straight away. Nothing you type is sent anywhere; close the tab and it's gone.</p>
       </div>
       <div class="card steel-edge">
@@ -54,7 +55,7 @@
         <p>These tools connect to their own Cloudflare Workers.</p>
       </div>
     </div>
-    <p class="tip"><kbd>1</kbd>–<kbd>9</kbd> and <kbd>0</kbd> switch tools · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> runs (SQL, JSON) · every result has a <strong>Copy</strong> button.</p>
+    <p class="tip"><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd> and <kbd>V</kbd> switch tools · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> runs (SQL, JSON) · every result has a <strong>Copy</strong> button.</p>
   </section>
 
   <!-- Generate -->
@@ -319,6 +320,38 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
     <p class="tip">Nothing is saved. <b>Copy share link</b> puts the text itself in the link (up to 4,000 characters), so anyone with the link can read it.</p>
   </section>
 
+  <!-- VRAM -->
+  <section id="vram" class="doc">
+    <div class="doc-head"><h2><kbd>V</kbd> VRAM</h2><span class="tag local">in browser</span></div>
+    <p>How much GPU memory it takes to serve a model, and how many requests fit. It splits memory into weights, KV cache, activations and overhead, for one GPU or several.</p>
+
+    <ol class="steps">
+      <li>
+        <h3>Start from the default</h3>
+        <p><a class="try" href="/#vram">Open VRAM →</a> Llama 3.3 70B in BF16, 32k tokens × 8 requests, on one H100.</p>
+        <p class="expect">You should see: <b>Doesn't fit</b>, with weights alone at about <b>132 GiB</b>, and a suggestion of 4× H100.</p>
+      </li>
+      <li>
+        <h3>Make it fit</h3>
+        <p>Switch the weight format to <b>FP8</b> and GPUs to <b>2</b>: still just short, with room for <b>7</b> of the 8 requests. Now set the KV cache to <b>FP8</b> too. It fits, and the big number shows how many 32k requests fit at once.</p>
+      </li>
+      <li>
+        <h3>Any other model</h3>
+        <p>Open <b>Use any model</b>, paste the model's <code>config.json</code> from Hugging Face and press <b>Read config</b>. Layers, KV heads, sliding-window layers and experts are read from it, and the parameter count is worked out from the architecture.</p>
+      </li>
+    </ol>
+    <details class="more"><summary>How it calculates</summary>
+      <table class="ref"><tbody>
+        <tr><th>Weights</th><td>Parameters × bits per weight ÷ 8, split across GPUs. Formats use effective bits, including their scales: Q4_K_M is about 4.85, AWQ 4-bit about 4.25.</td></tr>
+        <tr><th>KV cache</th><td>2 × layers × KV heads × head size × bytes, per token. Uses KV heads, not attention heads. Sliding-window layers stop at the window. DeepSeek-style compressed attention stores one latent per layer and is copied to every GPU.</td></tr>
+        <tr><th>Activations</th><td>An estimate from the batch the server runs at once (8,192 tokens for vLLM, 512 for llama.cpp), shown as a range.</td></tr>
+        <tr><th>Overhead</th><td>CUDA context, libraries and CUDA graphs, per GPU, shown as a range.</td></tr>
+        <tr><th>Usable %</th><td>vLLM uses 90% of the GPU by default (<code>--gpu-memory-utilization</code>) and fills what's left after weights with KV cache.</td></tr>
+      </tbody></table>
+    </details>
+    <p class="tip">Weights and KV cache are close to exact. Activations and overhead vary by server and settings, so check against your server's start-up log: vLLM prints <code>GPU KV cache size: … tokens</code>.</p>
+  </section>
+
   <!-- Check -->
   <section id="check" class="doc">
     <h2>5-minute check</h2>
@@ -332,6 +365,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
       <li><a href="/#mock">Mock API</a>: create, then <b>Try</b> shows <b>HTTP 200</b>.</li>
       <li><a href="/#webhook">Webhooks</a>: create, then <b>Send sample</b> shows a request.</li>
       <li><a href="/#calc">Calc</a>: the sample's last line shows <b>$1,640.49</b>.</li>
+      <li><a href="/#vram">VRAM</a>: the default says <b>Doesn't fit</b> and suggests <b>4× H100</b>.</li>
       <li><a href="/#paste">Transfer</a>: send text from one device and receive it on another.</li>
       <li>The page footer shows a short commit id; <code>npm run verify</code> checks every service matches GitHub.</li>
     </ul>

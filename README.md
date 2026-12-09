@@ -1,6 +1,6 @@
 # LittleTools
 
-A small developer workbench at **https://tools.chriscyanya.com**, reached from the Tools key on link.chriscyanya.com. Ten tools, no accounts, nothing for visitors to configure, no tracking.
+A small developer workbench at **https://tools.chriscyanya.com**, reached from the Tools key on link.chriscyanya.com. Eleven tools, no accounts, nothing for visitors to configure, no tracking.
 
 | Key | Tool | What it does | Runs on |
 |---|---|---|---|
@@ -14,6 +14,7 @@ A small developer workbench at **https://tools.chriscyanya.com**, reached from t
 | 8 | Endpoint Lab | OpenAI-compatible model, REST and MCP diagnostics, gateway comparison | Browser (direct requests) |
 | 9 | Transfer | Text (64 KiB) and/or one file (25 MiB), encrypted in the browser, picked up once with a six-digit code within 5 minutes | `littletools-paste` Worker, embedded |
 | 0 | Calc | Notepad calculator: one sum per line, named values, `k`/`M` suffixes, money and percentages, running totals; totals a pasted column | Browser |
+| V | VRAM | GPU memory to serve a model: weights, KV cache (GQA, MLA, sliding window), activations and overhead; max concurrent requests; presets or a pasted config.json | Browser |
 
 How to use each tool: https://tools.chriscyanya.com/docs (source: `public/docs/`).
 
