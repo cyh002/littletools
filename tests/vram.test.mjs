@@ -1,7 +1,7 @@
 // Unit tests for the VRAM lab's engine. Expected figures are worked out by hand from each config.json.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PRESETS, parseConfig, estimateParams, kvBytesPerLayerToken, kvPerRequest, compute, gpusNeeded, GPUS, buildPrompt, parseSpec, matchGpu } from '../public/js/labs/vram.js';
+import { PRESETS, parseConfig, estimateParams, kvBytesPerLayerToken, kvPerRequest, compute, gpusNeeded, GPUS, buildPrompt, parseSpec, matchGpu, QUANTS, KV_TYPES, GRID_SETS } from '../public/js/labs/vram.js';
 
 const preset = (id) => parseConfig(PRESETS.find((p) => p[0] === id)[4]);
 const GiB = 1024 ** 3;
@@ -160,4 +160,23 @@ test('matchGpu finds a listed GPU by name and memory', () => {
   assert.equal(matchGpu('DGX Spark', 119.7)[0], 'dgx-spark');
   assert.equal(matchGpu('RTX 3090', 48), null); // a modded 48 GB card keeps its own figure
   assert.equal(matchGpu('RTX 3080', 10), null);
+});
+
+test('format and KV cache lists are consistent', () => {
+  for (const list of [QUANTS, KV_TYPES]) {
+    const ids = list.map((x) => x[0]);
+    assert.equal(new Set(ids).size, ids.length, 'unique ids');
+    const groups = list.map((x) => x[3]);
+    const seen = groups.filter((g, i) => g !== groups[i - 1]);
+    assert.equal(new Set(seen).size, seen.length, 'each group is contiguous');
+  }
+  for (const set of Object.values(GRID_SETS)) for (const [id] of set.cols) assert.ok(QUANTS.some((q) => q[0] === id), id);
+  const bits = Object.fromEntries(QUANTS.map((q) => [q[0], q[2]]));
+  assert.ok(bits.q8_0 > bits.q6_k && bits.q6_k > bits.q5_k_m && bits.q5_k_m > bits.q4_k_m && bits.q4_k_m > bits.q3_k_m && bits.q3_k_m > bits.q2_k);
+  assert.ok(bits.iq4_xs > bits.iq3_xxs && bits.iq3_xxs > bits.iq2_xxs && bits.iq2_xxs > bits.iq1_s);
+  assert.ok(bits['ud-q4_k_xl'] >= bits.q4_k_m);
+  const kv = Object.fromEntries(KV_TYPES.map((k) => [k[0], k[2]]));
+  assert.equal(kv.q8_0, 34 / 32);
+  assert.equal(kv.q4_0, 18 / 32);
+  assert.ok(kv.q5_1 > kv.q5_0 && kv.q5_0 > kv.q4_1 && kv.q4_1 > kv.q4_0);
 });
