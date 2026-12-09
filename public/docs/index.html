@@ -34,7 +34,8 @@
     <a href="#mock">6 Mock API</a>
     <a href="#webhook">7 Webhooks</a>
     <a href="#endpoint">8 Endpoint Lab</a>
-    <a href="#paste">9 Five-minute Paste</a>
+    <a href="#paste">9 Transfer</a>
+    <a href="#calc">0 Calc</a>
     <a href="#check">5-minute check</a>
   </nav>
 
@@ -43,8 +44,8 @@
     <h2>Start here</h2>
     <div class="split">
       <div class="card ok-edge">
-        <p class="kicker">1 – 5 · in your browser</p>
-        <h3>Generate, Regex, SQL, JSON, Decode</h3>
+        <p class="kicker">1 – 5 and 0 · in your browser</p>
+        <h3>Generate, Regex, SQL, JSON, Decode, Calc</h3>
         <p>Work straight away. Nothing you type is sent anywhere; close the tab and it's gone.</p>
       </div>
       <div class="card steel-edge">
@@ -53,7 +54,7 @@
         <p>These tools connect to their own Cloudflare Workers.</p>
       </div>
     </div>
-    <p class="tip"><kbd>1</kbd>–<kbd>9</kbd> switch tools · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> runs (SQL, JSON) · every result has a <strong>Copy</strong> button.</p>
+    <p class="tip"><kbd>1</kbd>–<kbd>9</kbd> and <kbd>0</kbd> switch tools · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> runs (SQL, JSON) · every result has a <strong>Copy</strong> button.</p>
   </section>
 
   <!-- Generate -->
@@ -274,6 +275,50 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
     <p class="tip">Works on any network, and the devices don't need to be open at the same time. Each code works once and expires after 5 minutes. Content is encrypted in your browser, but six-digit codes can be guessed, so don't send anything sensitive. Only open files you trust.</p>
   </section>
 
+  <!-- Calc -->
+  <section id="calc" class="doc">
+    <div class="doc-head"><h2><kbd>0</kbd> Calc</h2><span class="tag local">in browser</span></div>
+    <p>A notepad calculator for the quick sums that come up on a call: seat pricing, discounts, token costs, totals. Type one sum per line and the answer appears beside it. Name a value and reuse it on later lines.</p>
+
+    <ol class="steps">
+      <li>
+        <h3>Start from the sample</h3>
+        <p><a class="try" href="/#calc">Open Calc →</a> A pricing example is already there.</p>
+        <p class="expect">You should see: <b>$135,000.00</b> beside <code>annual</code>, <b>$114,750.00</b> beside <code>discounted</code>, and <b>$1,640.49</b> on the last line.</p>
+      </li>
+      <li>
+        <h3>Change a number</h3>
+        <p>Set <code>seats = 300</code>. Every line that uses <code>seats</code> updates at once. Click any answer to copy it.</p>
+      </li>
+      <li>
+        <h3>Try these lines</h3>
+        <div class="samples">
+          <div class="code"><pre id="c-pct">15% off $2,400</pre><button class="secondary small" type="button" data-copy="c-pct">Copy</button></div>
+          <p class="expect">→ <b>$2,040.00</b>. <code>15% of</code> gives $360.00, <code>15% on</code> gives $2,760.00, and <code>$2,400 + 15%</code> also gives 2,760.</p>
+          <div class="code"><pre id="c-as">45 / 60 as %</pre><button class="secondary small" type="button" data-copy="c-as">Copy</button></div>
+          <p class="expect">→ <b>75%</b>.</p>
+          <div class="code"><pre id="c-k">1.2M / 12 / 21</pre><button class="secondary small" type="button" data-copy="c-k">Copy</button></div>
+          <p class="expect">→ <b>4,761.9</b>. <code>k</code>, <code>M</code> and <code>bn</code> work, and so do words like <code>3 million</code>.</p>
+        </div>
+      </li>
+      <li>
+        <h3>Total a pasted column</h3>
+        <p>Copy a column from a spreadsheet or report and paste it on the right. You get the sum, average, median, min, max and count. Header words and blank cells are skipped, and <code>(80)</code> counts as −80. <b>Add sum to calculator</b> puts the total in as <code>pasted</code> so you can keep working with it.</p>
+      </li>
+    </ol>
+    <details class="more"><summary>Everything you can type</summary>
+      <table class="ref"><tbody>
+        <tr><th>Names</th><td><code>seats = 250</code>, then use <code>seats</code> below. Names can have spaces: <code>per seat cost = …</code>.</td></tr>
+        <tr><th>Labels and notes</th><td><code>Monthly: 250 * 45</code> ignores the label. <code># Heading</code> and <code>// comment</code> are ignored. A line of plain words is a note.</td></tr>
+        <tr><th>Money</th><td><code>$</code>, <code>€</code>, <code>£</code>, <code>¥</code>, <code>₹</code> carry through the sum. <code>$100 / $25</code> is a plain 4. Mixing symbols is an error.</td></tr>
+        <tr><th>Percentages</th><td><code>+ 15%</code>, <code>- 10%</code>, <code>15% of</code>, <code>15% off</code>, <code>15% on</code>, and <code>… as %</code> to show an answer as a percentage.</td></tr>
+        <tr><th>Running totals</th><td><code>sum</code> or <code>total</code> and <code>avg</code> cover the lines above, back to the last blank line or heading. <code>prev</code> is the answer on the line above.</td></tr>
+        <tr><th>Functions</th><td><code>round(x, 2)</code>, <code>floor</code>, <code>ceil</code>, <code>abs</code>, <code>sqrt</code>, <code>min</code>, <code>max</code>, <code>log</code>, <code>ln</code>, <code>^</code> for powers, <code>pi</code>. Put a space after commas between arguments: <code>max(1,234)</code> reads as one thousand two hundred thirty-four.</td></tr>
+      </tbody></table>
+    </details>
+    <p class="tip">Nothing is saved. <b>Copy share link</b> puts the text itself in the link (up to 4,000 characters), so anyone with the link can read it.</p>
+  </section>
+
   <!-- Check -->
   <section id="check" class="doc">
     <h2>5-minute check</h2>
@@ -286,6 +331,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
       <li><a href="/#decode">Decode</a>: the sample says <b>Looks like JWT</b>.</li>
       <li><a href="/#mock">Mock API</a>: create, then <b>Try</b> shows <b>HTTP 200</b>.</li>
       <li><a href="/#webhook">Webhooks</a>: create, then <b>Send sample</b> shows a request.</li>
+      <li><a href="/#calc">Calc</a>: the sample's last line shows <b>$1,640.49</b>.</li>
       <li><a href="/#paste">Transfer</a>: send text from one device and receive it on another.</li>
       <li>The page footer shows a short commit id; <code>npm run verify</code> checks every service matches GitHub.</li>
     </ul>

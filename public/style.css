@@ -298,3 +298,18 @@ table.ref td { max-width: none; color: #b9b2a2; }
 #generate input[type=range] { display: block; margin: 0; padding: 0; height: 1.65rem; background: transparent; border: 0; accent-color: var(--gold); }
 #gen-status { margin-bottom: .8rem; }
 #gen-command-box .panel-head { flex-wrap: wrap; }
+/* Calc: a textarea with the answers in a column beside it, lines kept in step */
+.calc-columns { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.calc-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(6.5rem, 10rem); gap: .5rem; align-items: stretch; }
+#calc-in, .calc-results { font: 13px/20px var(--mono); padding: .6rem .7rem; }
+#calc-in { white-space: pre; overflow-wrap: normal; overflow-x: auto; min-height: 16rem; }
+.calc-results { background: var(--field); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; text-align: right; min-width: 0; contain: size; } /* the textarea sets the height; answers scroll with it */
+.calc-results > div { height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.calc-results .res { color: var(--gold-text); cursor: copy; }
+.calc-results .res:hover { color: var(--gold-hi); text-decoration: underline dotted; }
+.calc-results .err { color: var(--bad); cursor: help; }
+.calc-help td:first-child { color: var(--gold-text); white-space: normal; min-width: 9rem; }
+@media (max-width: 760px) {
+  .calc-columns { grid-template-columns: 1fr; }
+  .calc-grid { grid-template-columns: minmax(0, 1fr) minmax(5.5rem, 8rem); }
+}

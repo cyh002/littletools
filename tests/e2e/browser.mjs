@@ -167,6 +167,32 @@ try {
     assert.equal(await page.locator('#sql-results td').textContent(), '2');
   });
 
+  await check('Calc: key 0, live answers, click to copy, pasted column, share link', async () => {
+    await page.goto(TOOLS + '#generate');
+    await page.keyboard.press('0');
+    await page.waitForURL('**/#calc');
+    const results = page.locator('#calc-results > div');
+    await page.locator('#calc-results', { hasText: '$1,640.49' }).waitFor();
+    assert.equal(await results.nth(5).textContent(), '$114,750.00');
+    await page.locator('#calc-in').fill('seats = 300\nprice = $45\nseats * price\n15% off prev\n3 +');
+    assert.equal(await results.nth(3).textContent(), '$11,475.00');
+    assert.match(await page.locator('#calc-status').textContent(), /^Line 5:/);
+    await results.nth(2).click();
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), '$13,500.00');
+    await page.locator('#calc-col').fill('Amount\n$1,200\n(89.99)\n350.50');
+    await page.locator('#calc-col-out', { hasText: '$1,460.51' }).waitFor();
+    assert.match(await page.locator('#calc-col-status').textContent(), /3 numbers, 1 non-number cell skipped/);
+    await page.locator('#calc-add').click();
+    assert.match(await page.locator('#calc-in').inputValue(), /pasted = \$1460\.51\n$/);
+    await page.locator('#calc-in').fill('a = 6\na * 7');
+    await page.locator('#calc-share').click();
+    const shared = await page.evaluate(() => navigator.clipboard.readText());
+    const other = await ctx.newPage();
+    await other.goto(shared);
+    await other.locator('#calc-results', { hasText: '42' }).waitFor();
+    await other.close();
+  });
+
   await check('Mock API: paste routes, create, try, edit, CORS from another origin, delete', async () => {
     await page.goto(TOOLS + '#mock');
     const f = frameOf(page, 'mock.chriscyanya.com');
