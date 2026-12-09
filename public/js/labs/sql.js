@@ -1,7 +1,7 @@
 // SQL: SQLite in a browser worker. Ctrl+Enter runs (just the selection, if any).
 import { $, el, status, table, download, saveBlob, copyWithFeedback, onSubmitKey } from '../ui.js?v=2';
 import { toCSV } from '../csv.js';
-import { pick, draw, svgString, pngBlob } from './sql-chart.js?v=1';
+import { pick, draw, svgString, pngBlob } from './sql-chart.js?v=2';
 
 const TIMEOUT_MS = 10000;
 const MAX_CSV_BYTES = 1000000;

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { pick, profileColumn, toNumber, toTime, niceTicks, groupByScale, fmt, MAX_CATEGORIES, MAX_SERIES } from '../public/js/labs/sql-chart.js';
+import { pick, profileColumn, toNumber, toTime, niceTicks, groupByScale, histogram, fmt, MAX_CATEGORIES, MAX_SERIES } from '../public/js/labs/sql-chart.js';
 
 const require = createRequire(import.meta.url);
 const initSqlJs = require('sql.js');
@@ -81,7 +81,8 @@ test('ID columns and row numbers are never measures', () => {
   const k = kinds(['id', 'customer_id', 'userId', 'n', 'spend'], [[1, 7, 3, 1, 10], [2, 7, 4, 2, 20], [3, 9, 5, 3, 5]]);
   assert.deepEqual(k, { id: 'id', customer_id: 'id', userId: 'id', n: 'id', spend: 'number' });
   const r = chart(['id', 'customer_id', 'spend'], [[1, 1, 120], [2, 1, 80], [3, 2, 20]]);
-  assert.equal(r.type, 'none', 'one measure and nothing to plot it against');
+  assert.equal(r.type, 'histogram', 'IDs skipped, one measure left');
+  assert.deepEqual(r.ys, ['spend']);
   const ids = chart(['id', 'customer_id'], [[1, 1], [2, 1], [3, 2]]);
   assert.match(ids.reason, /ID columns \(id, customer_id\) are skipped/);
   const forced = chart(['name', 'customer_id'], [['a', 1], ['b', 2]], { y: 'customer_id' });
@@ -181,7 +182,7 @@ test('nothing to chart: no rows, text only, empty columns', () => {
   assert.match(chart(['a'], []).reason, /No rows/);
   assert.equal(chart(['name', 'note'], [['a', 'x'], ['b', 'y']]).type, 'none');
   assert.equal(kinds(['x'], [[null], ['']]).x, 'empty');
-  assert.match(chart(['score'], [[3], [9], [4]]).reason, /Nothing to plot score against/);
+  assert.match(chart(['score', 'other'], [[3, 1], [9, 2], [4, 3]], { type: 'bar' }).reason, /Pick a column for X/);
 });
 
 test('overrides: chart type, X and Y', () => {
@@ -212,4 +213,47 @@ test('axis ticks and number formatting', () => {
   assert.equal(fmt(1234.567), '1,234.57');
   assert.equal(fmt(2500000), '2.5M');
   assert.equal(fmt(null), '–');
+});
+
+test('one number column is a histogram', async () => {
+  const r = chart(...await run('SELECT spend FROM customers'));
+  assert.equal(r.type, 'histogram');
+  assert.deepEqual(r.ys, ['spend']);
+  assert.equal(r.n, 8);
+  assert.equal(r.median, 97.5);
+  assert.equal(r.bins.reduce((a, b) => a + b.count, 0), 8, 'every value lands in a bin');
+  const ids = chart(...await run('SELECT id, amount FROM orders'));
+  assert.equal(ids.type, 'histogram', 'the ID column is skipped, leaving one measure');
+  assert.deepEqual(ids.ys, ['amount']);
+  const forced = chart(...await run('SELECT name, spend FROM customers'), { type: 'histogram' });
+  assert.equal(forced.type, 'histogram', 'forced even with a text column for X');
+});
+
+test('histogram bins: one per whole number when the range is small', () => {
+  const b = histogram([1, 2, 2, 5, 5, 5]);
+  assert.deepEqual(b.map((x) => [x.label, x.count]), [['1', 1], ['2', 2], ['3', 0], ['4', 0], ['5', 3]]);
+  assert.ok(b[0].whole);
+});
+
+test('histogram bins: round edges, every value counted, top edge included', () => {
+  const vals = Array.from({ length: 100 }, (_, i) => i * 3.7);
+  const b = histogram(vals);
+  assert.ok(b.length >= 5 && b.length <= 20, `${b.length} bins`);
+  assert.equal(b.reduce((a, x) => a + x.count, 0), 100);
+  for (let i = 1; i < b.length; i++) assert.equal(b[i].lo, b[i - 1].hi, 'bins touch');
+  assert.ok(b[0].lo <= 0 && b.at(-1).hi >= 99 * 3.7);
+  const top = histogram([0, 10, 20, 30, 40, 50.5]);
+  assert.equal(top.at(-1).count, 1, 'the maximum lands in the last bin');
+  assert.equal(top.reduce((a, x) => a + x.count, 0), 6);
+});
+
+test('histogram edge cases: one repeated value, NULLs and text left out with a note', () => {
+  assert.deepEqual(histogram([2.5, 2.5, 2.5]), [{ lo: 2.5, hi: 2.5, count: 3, label: '2.5' }]);
+  assert.deepEqual(histogram([]), []);
+  const r = chart(['score'], [[1.5], [null], [2.5], ['n/a'], [3.5], [4.5], [5.5], [6.5], [7.5], [8.5], [9.5], [10.5]]);
+  assert.equal(r.type, 'histogram');
+  assert.equal(r.n, 10);
+  assert.match(r.note, /1 NULL left out\. 1 value that isn’t a number left out\./);
+  const many = chart(['a', 'b'], [[1, 2], [3, 4]], { type: 'histogram', y: 'b' });
+  assert.deepEqual(many.ys, ['b']);
 });
