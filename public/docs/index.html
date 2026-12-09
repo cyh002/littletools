@@ -330,6 +330,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
         <h3>Set your hardware</h3>
         <p><a class="try" href="/#vram">Open VRAM →</a> Step 1 is the GPU and how many. The box under it shows the total memory and the share the server gets.</p>
         <p class="expect">You should see: <b>Models that run on this hardware</b>, a grid of every model in 16-bit, 8-bit and 4-bit. On one H100 at 32k × 8, <b>10/15</b> run. A ✓ cell fits your load and shows how many requests fit, a gold number fits fewer, and ✕ doesn't load. Set How many to 2 and the count goes up.</p>
+        <p>The buttons above the grid switch formats: <b>16 · 8 · 4-bit</b> (BF16, FP8, AWQ), <b>GGUF</b> (Q8_0 to Q3_K_M) and <b>Small GGUF</b> (Unsloth UD and IQ quants, for big models on small machines). Choosing llama.cpp as the server switches to GGUF. Every GGUF, IQ and UD type is also in the <b>Weight format</b> list, and llama.cpp's cache types (q8_0, q5_1, q5_0, q4_1, iq4_nl, q4_0) are under <b>KV cache precision</b>. UD figures vary by model; the AI prompt gets the exact one from the file size.</p>
       </li>
       <li>
         <h3>Look at one model</h3>

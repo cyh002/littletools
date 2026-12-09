@@ -409,3 +409,8 @@ table.ref td { max-width: none; color: #b9b2a2; }
 .vr-ai textarea { margin-top: .5rem; font-size: 12px; }
 .vr-ai .actions { margin-top: .4rem; }
 .vr-ai .status { margin: .4rem 0 0; }
+.vr-grid-sets { display: flex; flex-wrap: wrap; gap: .35rem; margin: 0 0 .7rem; }
+.vr-grid-sets button.on { border-color: var(--gold); color: var(--gold-text); background: var(--panel-hi); }
+.vr-grid.wide .vr-grid-col { font-size: 10px; overflow-wrap: anywhere; line-height: 1.15; }
+.vr-grid.wide .vr-cell { font-size: 11px; padding: .15rem; }
+.vr-grid.wide .vr-grid-model b { white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
