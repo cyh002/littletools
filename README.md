@@ -6,7 +6,7 @@ A small developer workbench at **https://tools.chriscyanya.com**, reached from t
 |---|---|---|---|
 | 1 | Generate | Passwords with exact character counts, random integers, PINs, UUID v4 and OpenSSL-style tokens | Browser (Web Crypto) |
 | 2 | Regex | Paste CSV or text for live matches, groups, replace preview and share links | Browser (Web Worker) |
-| 3 | SQL | SQLite with a sample shop, schema cards (columns, types, keys, click to insert, per-column profile), import CSV from pasted text or a file, an automatic chart of each result, histograms included (SVG / PNG), CSV / Markdown export | Browser (sql.js WASM) |
+| 3 | SQL | SQLite with a sample shop, schema cards (columns, types, keys, click to insert, per-column profile), paste spreadsheet cells (Excel, Google Sheets) or CSV, or import a CSV file, an automatic chart of each result, histograms included (SVG / PNG), CSV / Markdown export | Browser (sql.js WASM) |
 | 4 | JSON | Format, minify, sort keys, escape, errors with hints, path queries, collapsible tree | Browser |
 | 5 | Decode | JWTs, Base64/Base64URL, URLs, percent-encoding, timestamps | Browser |
 | 6 | Mock API | Paste or edit up to 10 synthetic JSON routes and serve them at a temporary URL | `littletools-mock` Worker, embedded |
@@ -88,14 +88,14 @@ One Turnstile widget can cover `paste`, `hooks` and `mock.chriscyanya.com`; each
 | Use per session | 100 calls, 50 edits | 50 requests | received once, then deleted |
 | Size | 10 endpoints, 16 KiB of JSON in total | 8 KiB body, 16 KiB headers | 25 MiB file + 64 KiB text; 1 GiB active in total |
 | What the server keeps | your mock responses, until expiry | session config only; incoming requests are never stored | ciphertext only, in 1 MiB chunks, until received or expired |
-| Creations | 5 per IP per hour, 300 per day, 100 active | 3 per IP per hour, 300 per day, 100 active | 10 per IP per hour, 300 per day, 100 active; 5 wrong codes per IP per 5 minutes |
+| Creations | 5 per IP per hour, 300 per day, 100 active | 10 per IP per hour, 300 per day, 100 active | 10 per IP per hour, 300 per day, 100 active; 5 wrong codes per IP per 5 minutes |
 | Owner access | per-session token, only in the creator's tab | per-session listener token, only in the creator's tab | whoever has the code |
 
 Also true for all three: no arbitrary proxying or forwarding, no executable HTML, no uploads other than Transfer's encrypted, size-capped bytes, no cross-project bindings, no admin credentials in the browser, observability logs off, IPs only as short-lived keyed hashes for quotas. Devices is the one tool allowed camera and microphone (`Permissions-Policy: camera=(self), microphone=(self)`, never for the embedded frames); the mic clip is decoded into memory and played with Web Audio, so CSP needs no `media-src`. Mock responses are JSON only with a sandboxed CSP and open CORS (no cookies). Webhook preview redaction is key-based and best effort; the Full values mode (for debugging) shows every header, query value and body unredacted, still only to the open tab and never stored. The sender IP (cf-connecting-ip and similar) is never shown. Transfer encrypts with AES-256-GCM under a key derived (PBKDF2, 200k rounds) from the six-digit code, so stored bytes are unreadable without it; but a six-digit code is guessable offline by anyone holding the ciphertext, and the server sees the code when it is redeemed. It is not end-to-end secret: non-sensitive data only. If a download fails after the code is redeemed, send again.
 
 Application limits reduce abuse but cannot stop someone burning Cloudflare free-tier request quotas with junk traffic. Add WAF rate-limiting rules for `POST /api/create` (mock), `POST /create` and `/w/*` (hooks) and `/api/paste/*` (paste). Never upgrade plans without review. No security audit is claimed.
 
-SQL: 1 MB CSV, 100 columns, 10,000 rows, 20 statements, 1,000 result rows, 10-second timeout; in-memory only. Regex: 1-second timeout. Convert: 50 images of 50 MB each, 25 MB spreadsheets, 5 MB for Decode's file → Base64; all in memory, nothing uploaded. Endpoint Lab: direct browser requests only (CORS applies), no cookies, no redirects, 25-second timeout, 128 KiB responses; explicit confirmation for tool calls and mutations.
+SQL: 1 MB per import, 100 columns, 10,000 rows, 20 statements, 1,000 result rows, 10-second timeout; in-memory only. Regex: 1-second timeout. Convert: 50 images of 50 MB each, 25 MB spreadsheets, 5 MB for Decode's file → Base64; all in memory, nothing uploaded. Endpoint Lab: direct browser requests only (CORS applies), no cookies, no redirects, 25-second timeout, 128 KiB responses; explicit confirmation for tool calls and mutations.
 
 ## Testing
 

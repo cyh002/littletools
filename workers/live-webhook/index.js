@@ -1,7 +1,7 @@
 import {TTL,MAX_BODY,MAX_REQUESTS,METHODS,size,capture,options,reserve,readBounded,random,digest,ipKey,same} from './core.js';
 const SECURITY={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'none'; script-src 'self' https://challenges.cloudflare.com; style-src 'self'; connect-src 'self' https://challenges.cloudflare.com wss://hooks.chriscyanya.com; frame-src https://challenges.cloudflare.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'"};
 function json(v,status=200,extra={}){return new Response(status===204?null:JSON.stringify(v),{status,headers:{...SECURITY,'Content-Type':'application/json; charset=utf-8',...extra}});}
-const err=(status,message)=>json({error:message},status);
+const err=(status,message,extra)=>json({error:message},status,extra);
 const origin=env=>'https://'+env.PUBLIC_HOST;
 const enabled=env=>env.PUBLIC_ENABLED==='true'&&!!env.TURNSTILE_SECRET&&!!env.TURNSTILE_SITE_KEY;
 const stub=(ns,id)=>ns.get(ns.idFromName(id));
@@ -35,7 +35,8 @@ export default {async fetch(req,env){
     const id=random().slice(0,32),token=random(),now=Date.now();
     const key=await ipKey(env.TURNSTILE_SECRET,ip,now);
     const allowed=await stub(env.REGISTRY,'global').fetch('https://internal/reserve',{method:'POST',body:JSON.stringify({id,ip:key,now})});
-    if(!allowed.ok)return err(429,'Creation limit reached; try later');
+    if(allowed.status===429)return allowed;
+    if(!allowed.ok)return err(503,'Webhook creation is temporarily unavailable. Try again.');
     const initialized=await stub(env.HOOKS,id).fetch('https://internal/init',{method:'POST',body:JSON.stringify({...opts,hash:await digest(token),expires:now+TTL,count:0})});
     if(!initialized.ok)return err(503,'Session unavailable');
     return json({id,token,expires:now+TTL},201);
@@ -57,13 +58,19 @@ export class Registry {
   constructor(ctx){this.ctx=ctx;}
   async fetch(req){
     const {id,ip,now}=await req.json();
-    const ok=await this.ctx.storage.transaction(async tx=>{
-      const next=reserve(await tx.get('limits'),ip,now,id);
-      if(!next)return false;
-      await tx.put('limits',next);return true;
+    const result=await this.ctx.storage.transaction(async tx=>{
+      const reservation=reserve(await tx.get('limits'),ip,now,id);
+      if(reservation.state)await tx.put('limits',reservation.state);
+      return reservation;
     });
-    if(ok)await this.ctx.storage.setAlarm(Math.ceil((now+1)/TTL)*TTL);
-    return json({ok},ok?200:429);
+    if(!result.state){
+      const hours=result.retryAfter>3600;
+      const amount=Math.ceil(result.retryAfter/(hours?3600:60));
+      const unit=hours?'hour':'minute';
+      return err(429,`${result.reason} Try again in about ${amount} ${unit}${amount===1?'':'s'}.`,{'Retry-After':String(result.retryAfter)});
+    }
+    await this.ctx.storage.setAlarm(Math.ceil((now+1)/TTL)*TTL);
+    return json({ok:true});
   }
   async alarm(){
     const now=Date.now();

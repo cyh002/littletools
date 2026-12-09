@@ -9,7 +9,7 @@
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css?v=25">
-  <script type="module" src="/js/app.js?v=32"></script>
+  <script type="module" src="/js/app.js?v=33"></script>
 </head>
 <body>
 <header class="top">
@@ -187,7 +187,7 @@
   <!-- 03 SQL -->
   <section id="sql" class="lab" hidden>
     <div class="section-head">
-      <div><h2>SQL</h2><p>SQLite in a browser worker for practicing SQL and exploring data. Starts with a small sample shop; paste CSV text or drop in a file to query your own. Results are charted as you run.</p></div>
+      <div><h2>SQL</h2><p>SQLite in a browser worker for practicing SQL and exploring data. Starts with a small sample shop; paste spreadsheet cells or CSV, or drop in a file, to query your own. Results are charted as you run.</p></div>
       <span class="tag local">in browser</span>
     </div>
     <details class="panel sq-schema" open>
@@ -216,14 +216,21 @@ ORDER BY total_spend DESC;</textarea>
           <button id="sql-reset" class="secondary" type="button">Reset sample DB</button>
         </div>
         <p class="status" id="sql-status" role="status">The SQL engine loads when you open this tab.</p>
-        <h3>Import CSV <span class="muted">up to 1 MB</span></h3>
+        <h3>Import table <span class="muted">up to 1 MB</span></h3>
         <div class="row">
           <div><label for="table-name">Table name</label><input id="table-name" value="imported_data"></div>
           <label class="check"><input id="csv-typed" type="checkbox" checked> Detect number columns</label>
         </div>
-        <label for="csv-text">CSV text</label>
-        <textarea id="csv-text" rows="5" spellcheck="false" autocomplete="off" placeholder="Paste a CSV with column names in the first row"></textarea>
-        <div class="actions"><button id="sql-import-text" class="secondary" type="button">Import pasted CSV</button></div>
+        <div class="panel-head">
+          <label for="csv-text">Spreadsheet cells or CSV</label>
+          <select id="csv-format" class="compact" aria-label="Pasted data format">
+            <option value="auto">Auto-detect</option>
+            <option value="tsv">Tab-separated</option>
+            <option value="csv">Comma-separated</option>
+          </select>
+        </div>
+        <textarea id="csv-text" rows="5" spellcheck="false" autocomplete="off" placeholder="Paste cells from Excel or Google Sheets, including the header row"></textarea>
+        <div class="actions"><button id="sql-import-text" class="secondary" type="button">Import pasted data</button></div>
         <details class="more">
           <summary>Import a file</summary>
           <div class="actions">

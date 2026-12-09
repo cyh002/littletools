@@ -34,14 +34,40 @@ test('configuration accepts only bounded JSON object and permitted status',()=>{
   assert.throws(()=>options({mode:'shape',status:200,response:{big:'x'.repeat(1024)}}));
   assert.throws(()=>options({mode:'shape',status:200,response:[]}));
 });
-test('quota reserves at most three per IP per hour, 100 active and 300 per day',()=>{
-  let s;for(let i=0;i<3;i++)s=reserve(s,'ip',1,'id'+i);
-  assert.equal(reserve(s,'ip',1,'extra'),null);
-  assert.ok(reserve(s,'ip',TTL+1,'later'));
-  s=null;for(let i=0;i<100;i++)s=reserve(s,'ip'+i,1,'id'+i);
-  assert.equal(reserve(s,'another',1,'extra'),null);
-  for(let h=1;h<3;h++)for(let i=0;i<100;i++)s=reserve(s,'ip'+i,h*TTL+1,'h'+h+'id'+i);
-  assert.equal(s.daily,300);assert.equal(reserve(s,'next',3*TTL+1,'extra'),null);
+test('quota allows ten creations per IP per hour, 100 active and 300 per day', () => {
+  let state;
+  for (let i = 0; i < 10; i++) state = reserve(state, 'ip', 1, 'id' + i).state;
+  const networkLimit = reserve(state, 'ip', TTL - 90000, 'extra');
+  assert.match(networkLimit.reason, /This network reached 10/);
+  assert.equal(networkLimit.retryAfter, 90);
+  assert.ok(reserve(state, 'ip', TTL, 'later').state);
+
+  state = undefined;
+  for (let i = 0; i < 100; i++) state = reserve(state, 'ip' + i, 1, 'id' + i).state;
+  const activeLimit = reserve(state, 'other', 1001, 'extra');
+  assert.match(activeLimit.reason, /All webhook slots/);
+  assert.equal(activeLimit.retryAfter, 3599);
+  for (let hour = 1; hour < 3; hour++) {
+    for (let i = 0; i < 100; i++) state = reserve(state, 'ip' + i, hour * TTL + 1, `${hour}-${i}`).state;
+  }
+  const dailyLimit = reserve(state, 'next', 3 * TTL + 1, 'extra');
+  assert.match(dailyLimit.reason, /daily creation limit/);
+  assert.equal(dailyLimit.retryAfter, 21 * 3600);
+  assert.ok(reserve(state, 'next', 24 * TTL, 'next-day').state);
+});
+
+test('registry returns the remaining wait time without consuming a denied reservation', async () => {
+  const ctx = fakeContext(), registry = new Registry(ctx);
+  const request = (id, now) => new Request('https://internal/reserve', {
+    method: 'POST', body: JSON.stringify({ id, ip: 'network', now }),
+  });
+  for (let i = 0; i < 10; i++) assert.equal((await registry.fetch(request(String(i), 1))).status, 200);
+  const response = await registry.fetch(request('extra', TTL - 90000));
+  assert.equal(response.status, 429);
+  assert.equal(response.headers.get('Retry-After'), '90');
+  assert.match((await response.json()).error, /Try again in about 2 minutes/);
+  assert.equal((await ctx.storage.get('limits')).daily, 10);
+  assert.equal((await registry.fetch(request('next-hour', TTL))).status, 200);
 });
 test('bounded stream rejects oversized requests even without Content-Length',async()=>{
   await assert.rejects(readBounded(new Request('https://example.com',{method:'POST',body:'x'.repeat(MAX_BODY+1)}),MAX_BODY));

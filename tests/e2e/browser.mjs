@@ -266,6 +266,30 @@ try {
     await page.evaluate(() => localStorage.removeItem('littletools:feedback'));
   });
 
+  await check('SQL imports spreadsheet clipboard cells and CSV files', async () => {
+    await page.goto(TOOLS + '#sql');
+    const input = page.locator('#csv-text');
+    const cells = 'id\tcompany\tnote\tqty\r\n1\tSample, Ltd\t"First line\nSecond line"\t3\r\n2\tAnother Co\t\t\r\n';
+    await page.locator('#table-name').fill('spreadsheet_cells');
+    await page.evaluate(text => navigator.clipboard.writeText(text), cells);
+    await input.selectText();
+    await page.keyboard.press('Control+v');
+    await page.locator('#sql-import-text').click();
+    await page.locator('#sql-schema .sq-name', { hasText: 'spreadsheet_cells' }).waitFor();
+    assert.deepEqual(await page.locator('#sql-results td').allTextContents(), [
+      '1', 'Sample, Ltd', 'First line\nSecond line', '3', '2', 'Another Co', '', 'NULL',
+    ]);
+
+    await page.locator('#csv-format').selectOption('tsv');
+    await page.locator('#table-name').fill('uploaded_csv');
+    await page.getByText('Import a file', { exact: true }).click();
+    await page.locator('#csv-file').setInputFiles({
+      name: 'numbers.csv', mimeType: 'text/csv', buffer: Buffer.from('id,note\n7,"with\ta tab"'),
+    });
+    await page.locator('#sql-schema .sq-name', { hasText: 'uploaded_csv' }).waitFor();
+    assert.deepEqual(await page.locator('#sql-results td').allTextContents(), ['7', 'with\ta tab']);
+  });
+
   await check('Mock API: paste routes, create, try, edit, CORS from another origin, delete', async () => {
     await page.goto(TOOLS + '#mock');
     const f = frameOf(page, 'mock.chriscyanya.com');
@@ -310,6 +334,14 @@ try {
     await page.goto(TOOLS + '#webhook');
     const f = frameOf(page, 'hooks.chriscyanya.com');
     await f.locator('#setup-state', { hasText: 'Ready.' }).waitFor();
+    await ctx.route('https://hooks.chriscyanya.com/create', route => route.fulfill({
+      status: 429, headers: { 'Retry-After': '90' },
+      json: { error: 'This network reached 10 new webhook URLs this hour. Try again in about 2 minutes.' },
+    }), { times: 1 });
+    await f.locator('#create').click();
+    await f.locator('#setup-error', { hasText: 'Try again in about 2 minutes.' }).waitFor();
+    await f.locator('#setup-state', { hasText: 'Ready.' }).waitFor();
+    assert.equal(await f.locator('#setup-error').isVisible(), true);
     await f.locator('#mode').selectOption('preview');
     await f.locator('#response').fill('{"reply":{"accepted":true}}');
     await f.locator('#create').click();
@@ -433,7 +465,7 @@ try {
   });
 
   await check('No console or CSP errors across all tools', async () => {
-    const real = errors.filter(e => !/favicon|status of (503|410) /.test(e)); // 503/410 are the tests' own expected responses // 503/410 are the test's own mock responses
+    const real = errors.filter(e => !/favicon|status of (503|410|429) /.test(e)); // These responses are expected in the checks above.
     if (real.length) console.log(real.join('\n'));
     assert.deepEqual(real, []);
   });

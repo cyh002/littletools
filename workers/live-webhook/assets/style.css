@@ -2,7 +2,7 @@
 body.embedded{background:#121212;color:#ece6d6}body.embedded main{max-width:none;padding:0 2px 6px}body.embedded header,body.embedded h1,body.embedded .lede{display:none}body.embedded a{color:#e6c744}body.embedded section{border-color:#4a4538;background:#181818}body.embedded section:first-of-type{margin-top:0}body.embedded input,body.embedded select,body.embedded textarea,body.embedded button{border-color:#4a4538;background:#141414;color:#ece6d6}body.embedded button{color:#e6c744;border-color:#d4a600;background:#1f1d19}body.embedded button[aria-pressed=true]{background:#262116}body.embedded label,body.embedded footer,body.embedded .muted{color:#8a8170}body.embedded pre{background:#141414}
 
 #sample-status:empty{display:none}
-#sample-status[data-error="true"]{color:#e8946b}
+#setup-error,#sample-status[data-error="true"]{color:#e8946b}
 #sample-body{resize:vertical}
 .json-actions{margin:8px 0}
 .json-actions button{font-size:12px;padding:4px 8px}

@@ -4,9 +4,9 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <meta name="color-scheme" content="dark">
 <title>Webhook Inspector · littletools</title>
-<link rel="stylesheet" href="/style.css?v=3">
+<link rel="stylesheet" href="/style.css?v=4">
 <script defer src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></script>
-<script type="module" src="/app.js?v=5"></script>
+<script type="module" src="/app.js?v=6"></script>
 <script type="module" src="/embed.js?v=1"></script>
 </head>
 <body><main>
@@ -19,6 +19,7 @@
 <label for="status">Return HTTP status</label><select id="status"><option>200</option><option>202</option><option>204</option><option>400</option><option>401</option><option>403</option><option>404</option><option>429</option><option>500</option><option>503</option></select>
 <label for="response">JSON response (up to 1 KiB)</label><textarea id="response" rows="3">{"ok":true}</textarea>
 <div id="challenge"></div><button id="create" disabled>Create temporary URL</button><p id="setup-state" role="status">Checking availability…</p>
+<p id="setup-error" role="alert" hidden></p>
 </section>
 <section id="session" hidden>
 <h2>Listening URL</h2><input id="url" readonly aria-label="Webhook URL"><div class="actions"><button id="copy-url">Copy URL</button><button id="sample">Send sample</button><button id="curl">Copy sample cURL</button><button id="clear">Clear view</button><button id="stop">Stop listening</button></div>
