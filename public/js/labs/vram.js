@@ -50,6 +50,10 @@ export const GPUS = [
   ['rtx-4090', 'RTX 4090 24GB', 24564],
   ['rtx-3090', 'RTX 3090 24GB', 24576],
   ['mi300x', 'MI300X 192GB', 196592],
+  // Unified-memory boxes: the share the GPU can actually address, not the RAM on the box.
+  ['dgx-spark', 'DGX Spark (Digits), 128 GB unified', 119.7 * 1024],
+  ['ai-max-128', 'Ryzen AI Max+ 395, 128 GB (96 GB to GPU)', 96 * 1024],
+  ['ai-max-64', 'Ryzen AI Max+ 395, 64 GB (48 GB to GPU)', 48 * 1024],
   ['mac-64', 'Mac, 64 GB unified (≈75% for GPU)', 64 * 1024 * 0.75],
   ['mac-128', 'Mac, 128 GB unified (≈75% for GPU)', 128 * 1024 * 0.75],
   ['mac-512', 'Mac, 512 GB unified (≈75% for GPU)', 512 * 1024 * 0.75],
@@ -613,6 +617,8 @@ function render() {
   if (arch.maxContext && o.ctx > arch.maxContext) notes.push(`${intFmt(o.ctx)} tokens is longer than this model's max_position_embeddings (${intFmt(arch.maxContext)}).`);
   if (o.runtime === 'vllm') notes.push('vLLM reserves the whole usable share up front and fills what is left after weights with KV cache; requests only use blocks as they grow, so many short requests can share it.');
   else notes.push('llama.cpp allocates the full context for every parallel slot at start-up. Ollama multiplies the context by OLLAMA_NUM_PARALLEL.');
+  if (o.gpuLabel.startsWith('DGX Spark')) notes.push('DGX Spark shares its 128 GB between the CPU and GPU; the OS keeps a few GiB, so about 119.7 GiB is counted here. Two Sparks can be linked over their ConnectX port.');
+  if (o.gpuLabel.startsWith('Ryzen AI Max')) notes.push('Ryzen AI Max+ 395 sets aside up to 75% of RAM for the GPU in the BIOS (Variable Graphics Memory), which is what is counted here. On Linux, ROCm and Vulkan can use more through shared memory (GTT), so treat this as the safe figure.');
   if (o.gpuLabel.startsWith('Mac')) notes.push('On a Mac the GPU can use about 75% of unified memory by default; macOS lets you raise that limit.');
   const ul = el('ul', undefined, 'vr-notes');
   for (const n of notes) ul.append(el('li', n));

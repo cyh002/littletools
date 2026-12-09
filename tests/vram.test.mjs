@@ -1,7 +1,7 @@
 // Unit tests for the VRAM lab's engine. Expected figures are worked out by hand from each config.json.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PRESETS, parseConfig, estimateParams, kvBytesPerLayerToken, kvPerRequest, compute, gpusNeeded } from '../public/js/labs/vram.js';
+import { PRESETS, parseConfig, estimateParams, kvBytesPerLayerToken, kvPerRequest, compute, gpusNeeded, GPUS } from '../public/js/labs/vram.js';
 
 const preset = (id) => parseConfig(PRESETS.find((p) => p[0] === id)[4]);
 const GiB = 1024 ** 3;
@@ -86,4 +86,12 @@ test('fit: MLA cache is copied to every GPU', () => {
   const eight = compute(a, { ...base, params: 671, bits: 8, gpus: 8, gpuMiB: 143771 });
   assert.equal(one.kvReq, eight.kvReq);
   assert.ok(eight.fits); // 671B FP8 on 8× H200
+});
+
+test('unified-memory boxes count the GPU share', () => {
+  const g = Object.fromEntries(GPUS.map(([id, , mib]) => [id, mib / 1024]));
+  assert.equal(g['ai-max-128'], 96);
+  assert.equal(g['ai-max-64'], 48);
+  assert.ok(g['dgx-spark'] > 115 && g['dgx-spark'] < 128);
+  for (const id of ['rtx-3090', 'rtx-4090', 'rtx-5090']) assert.ok(g[id] > 23, id);
 });
