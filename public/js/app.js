@@ -65,7 +65,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'p' || e.key === 'P') { location.hash = 'prompts'; return; }
   if (e.key === 'h' || e.key === 'H') { location.hash = 'har'; return; }
   if (e.key === 'm' || e.key === 'M') { location.hash = 'mcp'; return; }
-  const quickKeys={f:'diff',n:'cron',k:'hash',s:'http',t:'data'};
+  const quickKeys={f:'diff',n:'cron',b:'hash',s:'http',t:'data'};
   if (Object.hasOwn(quickKeys,e.key.toLowerCase())) { location.hash=quickKeys[e.key.toLowerCase()]; return; }
   if (!/^\d$/.test(e.key)) return;
   const n = e.key === '0' ? 10 : Number(e.key);
