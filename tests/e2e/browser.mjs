@@ -502,6 +502,44 @@ try {
     await page.locator('#ep-body').locator('..').locator('.json-boolean').waitFor();
   });
 
+  await check('Quick tools: diff, cron, checksum, HTTP, URL and data', async () => {
+    await page.goto(TOOLS+'#diff');
+    await page.click('#qd-sample');
+    assert.ok(await page.locator('#qd-left del').count());
+    assert.ok(await page.locator('#qd-right ins').count());
+    await page.goto(TOOLS+'#cron');
+    await page.fill('#qc-expression','0 9 * * MON-FRI');
+    await page.fill('#qc-start','2026-12-11T09:00:00Z');
+    await page.locator('#qc-runs .quick-run').first().filter({hasText:'2026-12-14 09:00 UTC'}).waitFor();
+    assert.equal(await page.locator('#qc-runs .quick-run').count(),10);
+    await page.goto(TOOLS+'#hash');
+    await page.fill('#qh-text','abc');
+    await page.click('#qh-run');
+    await page.waitForFunction(()=>document.getElementById('qh-result').value.startsWith('ba7816bf'));
+    await page.fill('#qh-expected','ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+    await page.locator('#qh-match',{hasText:'✓ Match'}).waitFor();
+    await page.goto(TOOLS+'#http');
+    await page.fill('#hs-search','429');
+    assert.equal(await page.locator('#hs-results .http-card').count(),1);
+    assert.match(await page.locator('#hs-results').textContent(),/Rate limit/);
+    await page.goto(TOOLS+'#decode');
+    await page.locator('.quick-url > summary').click();
+    await page.fill('#ub-source','https://example.com/a?k=1&k=2');
+    await page.click('#ub-import');
+    assert.equal(await page.locator('#ub-params .url-param').count(),2);
+    await page.locator('#ub-params [data-value]').first().fill('a&b');
+    assert.equal(await page.inputValue('#ub-result'),'https://example.com/a?k=a%26b&k=2');
+    await page.goto(TOOLS+'#data');
+    await page.click('#dx-sample');
+    await page.fill('#dx-filter','SG');
+    await page.locator('#dx-count',{hasText:'2 / 4 rows'}).waitFor();
+    assert.equal(await page.locator('#dx-table tbody tr').count(),2);
+    await page.click('#dx-copy');
+    const output=JSON.parse(await page.evaluate(()=>navigator.clipboard.readText()));
+    assert.equal(output.length,2);
+    assert.ok(output.every(r=>r.region==='SG'));
+  });
+
   await check('No console or CSP errors across all tools', async () => {
     const real = errors.filter(e => !/favicon|status of (503|410|429) /.test(e)); // These responses are expected in the checks above.
     if (real.length) console.log(real.join('\n'));
@@ -512,9 +550,9 @@ try {
     const phone = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
     await phone.route('https://challenges.cloudflare.com/turnstile/v0/api.js*', r => r.fulfill({ contentType: 'text/javascript', body: TURNSTILE }));
     const p = await phone.newPage();
-    for (const tab of ['mock', 'webhook', 'paste', 'devices', 'prompts', 'har']) {
+    for (const tab of ['mock', 'webhook', 'paste', 'devices', 'prompts', 'har', 'diff', 'cron', 'hash', 'http', 'data', 'decode']) {
       await p.goto(TOOLS + '#' + tab);
-      if (!['devices', 'prompts', 'har'].includes(tab)) await p.waitForFunction(t => document.querySelector('.frame-status[data-for="' + t + '"]').hidden, tab);
+      if (['mock','webhook','paste'].includes(tab)) await p.waitForFunction(t => document.querySelector('.frame-status[data-for="' + t + '"]').hidden, tab);
       const wide = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
       assert.equal(wide, false, tab + ' overflows');
       await p.screenshot({ path: '.wrangler/e2e/phone-' + tab + '.png', fullPage: true });
