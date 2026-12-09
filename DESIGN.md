@@ -4,6 +4,8 @@ Maximize utility while minimizing the user's cognitive effort. The interface sho
 
 ## Core principles
 
+- **Tools do; Dumps teach.** Keep standalone educational references and animated conceptual explainers in LittleDumps. LittleTools retains actionable diagnostic feedback and contextual links to those explanations, not separate reference-only tabs.
+
 - **Convenience over comprehensiveness.** Optimize for time to useful result, like a disposable troubleshooting utility rather than a full professional suite. No install, registration or setup where avoidable; keep common paths short, preserve safety gates, and favor sensible limits over unnecessary complexity.
 
 - **Purpose before presence.** Every visible element must help the user act, understand, orient, recover, or enjoy the experience. Remove redundant controls, repeated explanations and decorative chrome without a purpose. Preserve deliberate personality and delight.
