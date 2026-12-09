@@ -1,6 +1,6 @@
 # LittleTools
 
-A small developer workbench at **https://tools.chriscyanya.com**, reached from the Tools key on link.chriscyanya.com. Twenty-two tool tabs, no accounts, nothing for visitors to configure, no tracking.
+A small developer workbench at **https://tools.chriscyanya.com**, reached from the Tools key on link.chriscyanya.com. Twenty-three tool tabs, no accounts, nothing for visitors to configure, no tracking.
 
 | Key | Tool | What it does | Runs on |
 |---|---|---|---|
@@ -27,9 +27,13 @@ A small developer workbench at **https://tools.chriscyanya.com**, reached from t
 | S | HTTP status | Searchable reference for common HTTP statuses and diagnostic starting points | Browser |
 | T | Data | CSV/TSV/JSON array preview, filtering, sorting, column selection, CSV/JSON export | Browser |
 
+| I | Instagram | Compare followers and following exports; non-reciprocal accounts and mutuals, search, copy and CSV export | Browser |
+
 How to use each tool: https://tools.chriscyanya.com/docs (source: `public/docs/`).
 
 Quick utilities are browser-only and do not persist inputs or require new services. Diff limits: 200,000 total input characters, 400,000 normalized JSON characters; bounded diff search. Cron uses UTC, five fields and an eight-year search horizon. Hash files up to 50 MiB, text up to one million characters. Data Explorer accepts files up to 1 MiB, input up to one million characters, 10,000 rows, 100 columns and 200,000 cells; CSV exports escape formula-like cells. The URL builder never sends requests.
+
+Instagram comparison accepts named followers/following JSON or HTML files from an extracted export, including numbered parts, or pasted usernames/profile URLs. Up to 100 files, 20 MiB combined, 100,000 unique accounts per list. No account access, scraping, uploads, persistent history or automatic unfollows. Use all parts from one all-time export; results reflect that snapshot, not unfollow history.
 
 ## Layout
 
