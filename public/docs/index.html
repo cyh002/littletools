@@ -129,6 +129,11 @@
         <p class="expect">"LEFT JOIN · missing" should show <b>1 row: Mei, MY</b> (the only customer with no orders).</p>
       </li>
       <li>
+        <h3>Read the chart</h3>
+        <p>Every result gets a chart above the table, picked from the columns: text and numbers make bars, a date or year column makes lines, two number columns make a scatter, and one row shows big numbers. Change <b>Chart</b>, <b>X</b>, <b>Y</b> or <b>Series</b> to override it, or set <b>Chart</b> to <b>off</b>. <b>SVG</b> and <b>PNG</b> save it.</p>
+        <p class="expect">The CTE example should draw two lines, <code>revenue</code> and <code>running_total</code>, by <code>month</code>.</p>
+      </li>
+      <li>
         <h3>Run just part of a query</h3>
         <p>Highlight one line, e.g. <code>SELECT * FROM orders;</code>, and press <kbd>Ctrl</kbd>+<kbd>Enter</kbd>. Only the highlighted bit runs.</p>
       </li>
@@ -147,6 +152,7 @@ ORDER BY revenue DESC;</pre><button class="secondary small" type="button" data-c
       <summary>Limits and good to know</summary>
       <table class="ref">
         <tr><th>Detect number columns</th><td>on: columns that are all numbers become INTEGER/REAL so <code>SUM</code> and sorting work. Off: everything is text.</td></tr>
+        <tr><th>Chart</th><td>Columns named <code>id</code> or <code>…_id</code> are never plotted unless you pick them as <b>Y</b>. Up to 20 bars and 8 series; the largest are kept and a note says what was left out. Numbers more than 10× apart get separate panels.</td></tr>
         <tr><th>Export</th><td><b>Export CSV</b> or <b>Copy as Markdown</b> (for Slack, Notion, tickets). Uses the last result.</td></tr>
         <tr><th>Limits</th><td>CSV up to 1 MB, 10,000 rows, 100 columns. 1,000 rows shown per result. 10 s per query.</td></tr>
         <tr><th>Not saved</th><td>reloading the page or pressing <b>Reset sample DB</b> wipes your tables. Re-import the CSV.</td></tr>

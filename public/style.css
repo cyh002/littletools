@@ -571,3 +571,23 @@ table.ref td { max-width: none; color: #b9b2a2; }
 .ph-diff del { background: rgba(232, 148, 107, .2); color: var(--bad); border-radius: 2px; }
 .ph-skip { display: block; margin: .3rem 0; color: var(--line-hi); font-size: 12px; text-align: center; }
 @media (max-width: 760px) { .ph-columns { grid-template-columns: minmax(0, 1fr); } }
+/* SQL chart */
+.sc { margin-bottom: 1rem; padding-bottom: .6rem; border-bottom: 1px solid var(--line); }
+.sc-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; }
+.sc-controls label { display: inline-flex; align-items: center; gap: .35rem; margin: 0; font-size: 12px; }
+.sc-controls select { max-width: 11rem; }
+.sc-save { display: inline-flex; gap: .35rem; margin-left: auto; }
+#sc-plot { margin-top: .7rem; overflow-x: auto; }
+#sc-plot > p { margin: .2rem 0; }
+.sc-svg { display: block; max-width: 100%; height: auto; overflow: visible; }
+.sc-svg text { font: 11px var(--mono); fill: var(--muted); }
+.sc-svg .pt { fill: var(--ink); font-weight: 600; }
+.sc-svg .vl { fill: var(--ink); }
+.sc-svg .lg { fill: var(--ink); }
+.sc-svg .big { font: 700 26px var(--mono); fill: var(--gold-text); }
+.sc-svg .gr { stroke: var(--line); }
+.sc-svg .ax { stroke: var(--line-hi); }
+.sc-svg .ln { fill: none; stroke-width: 2; stroke-linejoin: round; }
+.sc-svg .dt { stroke: var(--panel); stroke-width: 1.5; }
+.sc-svg rect:hover, .sc-svg .dt:hover { opacity: .8; }
+#sc-note:empty { display: none; }
