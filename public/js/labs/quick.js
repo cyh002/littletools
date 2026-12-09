@@ -118,70 +118,6 @@ function initHash(){
   hashInputs();
 }
 
-// Static diagnostic reference. Not an exhaustive registry or a root-cause classifier.
-const HTTP=[
-[100,'Continue','Server is ready for the request body.','Expect: 100-continue'],
-[101,'Switching Protocols','Protocol upgrade accepted.','Upgrade, WebSocket'],
-[103,'Early Hints','Preliminary response headers.','Link preload'],
-[200,'OK','Request succeeded.','Check response body and application-level errors'],
-[201,'Created','Resource created.','Location header'],
-[202,'Accepted','Accepted, not necessarily completed.','Async job status'],
-[204,'No Content','Success with no response body.','Do not parse an empty body as JSON'],
-[206,'Partial Content','A byte range was returned.','Range, Content-Range'],
-[301,'Moved Permanently','Resource has a permanent new URL.','Location, cached redirect'],
-[302,'Found','Temporary redirect.','Location; method may change'],
-[303,'See Other','Retrieve another resource using GET or HEAD.','Location'],
-[304,'Not Modified','Use the cached representation.','ETag, If-None-Match, cache'],
-[307,'Temporary Redirect','Temporary redirect preserving method and body.','Location'],
-[308,'Permanent Redirect','Permanent redirect preserving method and body.','Location'],
-[400,'Bad Request','Server rejected the request.','Malformed JSON, parameters, schema'],
-[401,'Unauthorized','Missing or invalid authentication.','Authorization, token expiry, WWW-Authenticate'],
-[403,'Forbidden','Server refuses access.','Permissions, scopes, policy, origin'],
-[404,'Not Found','Resource missing or concealed.','Path, base URL, route, resource ID'],
-[405,'Method Not Allowed','Method not supported for this resource.','Allow header, GET versus POST'],
-[406,'Not Acceptable','No acceptable representation.','Accept header, content negotiation'],
-[408,'Request Timeout','Server did not receive the request in time.','Request upload, slow client'],
-[409,'Conflict','Request conflicts with resource state.','Duplicate, version, concurrent writes'],
-[410,'Gone','Resource is no longer available.','Expired URL, deleted resource'],
-[411,'Length Required','Content-Length required.','Request framing'],
-[412,'Precondition Failed','A request precondition failed.','If-Match, ETag'],
-[413,'Content Too Large','Request content exceeds a limit.','Body size, upload or proxy limits'],
-[414,'URI Too Long','Request URI exceeds a limit.','Query parameters'],
-[415,'Unsupported Media Type','Request content type is unsupported.','Content-Type, encoding'],
-[416,'Range Not Satisfiable','Requested range cannot be served.','Range, Content-Range'],
-[418,"I'm a teapot",'Nonstandard application use; reserved in HTTP semantics.','Check server-specific meaning'],
-[421,'Misdirected Request','Server cannot produce a response for this origin.','Host, TLS connection reuse'],
-[422,'Unprocessable Content','Syntax understood; instructions cannot be processed.','Validation, schema, semantic error'],
-[423,'Locked','Resource is locked.','WebDAV lock'],
-[425,'Too Early','Server refuses possible replay risk.','TLS early data'],
-[426,'Upgrade Required','Protocol upgrade required.','Upgrade header'],
-[428,'Precondition Required','Conditional request required.','If-Match, ETag'],
-[429,'Too Many Requests','Rate limit reached.','Retry-After, quota, concurrency'],
-[431,'Request Header Fields Too Large','Headers exceed a limit.','Cookies, tokens, gateway header limits'],
-[451,'Unavailable For Legal Reasons','Access restricted for legal reasons.','Server policy'],
-[500,'Internal Server Error','Unexpected server failure.','Application logs, request ID'],
-[501,'Not Implemented','Server does not support required functionality.','Method or protocol support'],
-[502,'Bad Gateway','Gateway received an invalid upstream response.','Upstream connection, protocol, logs'],
-[503,'Service Unavailable','Server temporarily unavailable.','Overload, maintenance, Retry-After'],
-[504,'Gateway Timeout','Gateway did not receive a timely upstream response.','Upstream latency, proxy timeout'],
-[505,'HTTP Version Not Supported','HTTP version unsupported.','Protocol negotiation'],
-[507,'Insufficient Storage','Server cannot store required representation.','Storage quota'],
-[511,'Network Authentication Required','Network access requires authentication.','Captive portal']
-];
-function renderHttp(){
-  const q=value('hs-search').trim().toLowerCase(),group=value('hs-class');
-  const result=HTTP.filter(r=>(!group||String(r[0]).startsWith(group))&&r.join(' ').toLowerCase().includes(q));
-  const nodes=result.map(([code,name,meaning,checks])=>{
-    const d=el('div',undefined,'http-card'),head=el('div',undefined,'result-head');
-    head.append(el('strong',String(code),'pill '+(code>=400?'bad':code>=200&&code<300?'ok':'')),el('strong',name));
-    d.append(head,el('p',meaning),el('p','Check: '+checks,'muted'));return d;
-  });
-  if(!group&&(!q||'cors network failed fetch timeout'.includes(q))){
-    const d=el('div',undefined,'http-card');d.append(el('strong','No readable HTTP response'),el('p','Browser CORS, DNS, TLS, connection or timeout errors may have no visible HTTP status.'),el('p','Check DevTools and a trusted terminal; do not infer downtime from a browser failure.','muted'));nodes.push(d);
-  }
-  $('hs-results').replaceChildren(...nodes);$('hs-count').textContent=result.length+' common statuses';
-}
-function initHttp(){listen('hs-search','input',renderHttp);listen('hs-class','change',renderHttp);renderHttp();}
 
 function urlRows(){return [...$('ub-params').children].map(n=>[n.querySelector('[data-key]').value,n.querySelector('[data-value]').value]);}
 function renderUrl(){
@@ -275,4 +211,4 @@ function initData(){
   $('dx-csv').onclick=()=>download('data.csv','\uFEFF'+toCSV([outputColumns,...outputRows.map(r=>r.map(v=>v!==null&&typeof v==='object'?JSON.stringify(v):v))]),'text/csv;charset=utf-8');
 }
 export function show(id){if(id==='cron'&&!value('qc-start'))renderCron();}
-export function init(){initDiff();initCron();initHash();initHttp();initUrl();initData();}
+export function init(){initDiff();initCron();initHash();initUrl();initData();}
