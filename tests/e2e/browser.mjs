@@ -502,7 +502,7 @@ try {
     await page.locator('#ep-body').locator('..').locator('.json-boolean').waitFor();
   });
 
-  await check('Quick tools: diff, cron, checksum, HTTP, URL and data', async () => {
+  await check('Quick tools: diff, cron, checksum, URL and data', async () => {
     await page.goto(TOOLS+'#diff');
     await page.click('#qd-sample');
     assert.ok(await page.locator('#qd-left del').count());
@@ -518,10 +518,10 @@ try {
     await page.waitForFunction(()=>document.getElementById('qh-result').value.startsWith('ba7816bf'));
     await page.fill('#qh-expected','ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
     await page.locator('#qh-match',{hasText:'✓ Match'}).waitFor();
-    await page.goto(TOOLS+'#http');
-    await page.fill('#hs-search','429');
-    assert.equal(await page.locator('#hs-results .http-card').count(),1);
-    assert.match(await page.locator('#hs-results').textContent(),/Rate limit/);
+    await page.goto(TOOLS+'#http'); // old bookmark goes to Endpoint Lab
+    await page.locator('#endpoint').waitFor();
+    assert.equal(await page.locator('[data-tab="http"]').count(),0);
+    assert.equal(await page.locator('#ep-http-reference').getAttribute('href'),'https://dumps.chriscyanya.com/explorables/http-status.html');
     await page.goto(TOOLS+'#decode');
     await page.locator('.quick-url > summary').click();
     await page.fill('#ub-source','https://example.com/a?k=1&k=2');
@@ -583,7 +583,7 @@ try {
     const phone = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
     await phone.route('https://challenges.cloudflare.com/turnstile/v0/api.js*', r => r.fulfill({ contentType: 'text/javascript', body: TURNSTILE }));
     const p = await phone.newPage();
-    for (const tab of ['mock', 'webhook', 'paste', 'devices', 'prompts', 'har', 'diff', 'cron', 'hash', 'http', 'data', 'decode', 'instagram']) {
+    for (const tab of ['mock', 'webhook', 'paste', 'devices', 'prompts', 'har', 'diff', 'cron', 'hash', 'data', 'decode', 'instagram']) {
       await p.goto(TOOLS + '#' + tab);
       if (['mock','webhook','paste'].includes(tab)) await p.waitForFunction(t => document.querySelector('.frame-status[data-for="' + t + '"]').hidden, tab);
       const wide = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);

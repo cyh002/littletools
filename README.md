@@ -1,6 +1,6 @@
 # LittleTools
 
-A small developer workbench at **https://tools.chriscyanya.com**, reached from the Tools key on link.chriscyanya.com. Twenty-three tool tabs, no accounts, nothing for visitors to configure, no tracking.
+A small developer workbench at **https://tools.chriscyanya.com**, reached from the Tools key on link.chriscyanya.com. Twenty-two tool tabs, no accounts, nothing for visitors to configure, no tracking.
 
 | Key | Tool | What it does | Runs on |
 |---|---|---|---|
@@ -24,10 +24,11 @@ A small developer workbench at **https://tools.chriscyanya.com**, reached from t
 | F | Diff | Disposable text or JSON comparison; line/word modes, JSON key-order normalization, highlighted changes | Browser |
 | N | Cron | Five-field UTC cron playground with presets, field breakdown and next ten runs in UTC and browser local time | Browser |
 | B | Hash | SHA-256/384/512 or legacy SHA-1 for text and files, optional checksum verification | Browser (Web Crypto) |
-| S | HTTP status | Searchable reference for common HTTP statuses and diagnostic starting points | Browser |
 | T | Data | CSV/TSV/JSON array preview, filtering, sorting, column selection, CSV/JSON export | Browser |
 
 | I | Instagram | Compare followers and following exports; non-reciprocal accounts and mutuals, search, copy and CSV export | Browser |
+
+The standalone HTTP reference moved to [LittleDumps Explorables](https://dumps.chriscyanya.com/explorables/http-status.html). Endpoint Lab retains diagnostic guidance and links directly to status explanations. The old #http hash opens Endpoint Lab; no user data is sent to the reference.
 
 How to use each tool: https://tools.chriscyanya.com/docs (source: `public/docs/`).
 

@@ -787,9 +787,6 @@ table.hr-kv { width: 100%; border-collapse: collapse; font: 12px var(--mono); }
 .quick-url > summary { cursor:pointer; color:var(--gold-text); font-weight:600; }
 .quick-url[open] > summary { margin-bottom:.8rem; }
 .url-param { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) auto; gap:.35rem; align-items:center; margin:.35rem 0; }
-.http-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr)); gap:.55rem; }
-.http-card { border:1px solid var(--line); background:var(--field); padding:.65rem; border-radius:6px; overflow-wrap:anywhere; }
-.http-card p { font-size:13px; }
 #qh-file-panel.dropping, #data .panel.dropping { outline:2px dashed var(--gold); }
 #dx-columns { gap:.3rem .7rem; max-height:12rem; overflow:auto; overflow-wrap:anywhere; }
 #dx-table { min-width:0; }
