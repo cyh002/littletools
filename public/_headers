@@ -4,3 +4,10 @@
   Referrer-Policy: no-referrer
   X-Frame-Options: DENY
   Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+# Scripts and styles: always check for a newer copy (cheap 304 via ETag), so a deploy
+# never runs new HTML against a cached older module.
+/js/*
+  Cache-Control: no-cache
+/*.css
+  Cache-Control: no-cache
