@@ -1,6 +1,6 @@
 // Shared by the AI-filled tools (VRAM, Cost): check an AI's JSON reply against a field table, show
 // the result, and export a calculation for an AI to check. Pure functions first, DOM helpers last.
-import { el, copyWithFeedback, download } from './ui.js';
+import { el, copyWithFeedback, download } from './ui.js?v=2';
 
 export const shown = (v) => { const t = JSON.stringify(v); return t === undefined ? 'nothing' : t.length > 48 ? t.slice(0, 45) + '…' : t; };
 const isObject = (v) => v && typeof v === 'object' && !Array.isArray(v);

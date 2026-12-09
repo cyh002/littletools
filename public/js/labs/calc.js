@@ -1,6 +1,6 @@
 // Calc: a notepad calculator. Each line is a sum, the answer shows beside it, and lines can name
 // values for later lines. Also totals a pasted column of numbers. Everything stays in this tab.
-import { $, el, status, copyWithFeedback, table } from '../ui.js';
+import { $, el, status, copyWithFeedback, table } from '../ui.js?v=2';
 
 const SAMPLE = `# Seat pricing
 seats = 250

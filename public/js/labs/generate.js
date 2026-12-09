@@ -1,4 +1,4 @@
-import { $, copy, status } from '../ui.js';
+import { $, copy, status } from '../ui.js?v=2';
 import { bytesToB64 } from './decode.js';
 
 const LOWERCASE = 'abcdefghijklmnopqrstuvwxyz';

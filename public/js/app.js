@@ -1,15 +1,15 @@
 // Entry point: wires up every lab and switches between them with the URL hash (#regex, #sql, …).
-import * as regex from './labs/regex.js?v=2';
-import * as sql from './labs/sql.js?v=2';
-import * as json from './labs/json.js?v=5';
-import * as decode from './labs/decode.js?v=3';
-import * as endpoint from './labs/endpoint.js?v=2';
-import * as generate from './labs/generate.js?v=2';
-import * as calc from './labs/calc.js?v=2';
-import * as vram from './labs/vram.js?v=10';
-import * as cost from './labs/cost.js?v=1';
-import * as devices from './labs/devices.js?v=1';
-import * as convert from './labs/convert.js?v=1';
+import * as regex from './labs/regex.js?v=3';
+import * as sql from './labs/sql.js?v=3';
+import * as json from './labs/json.js?v=6';
+import * as decode from './labs/decode.js?v=4';
+import * as endpoint from './labs/endpoint.js?v=3';
+import * as generate from './labs/generate.js?v=3';
+import * as calc from './labs/calc.js?v=3';
+import * as vram from './labs/vram.js?v=11';
+import * as cost from './labs/cost.js?v=2';
+import * as devices from './labs/devices.js?v=2';
+import * as convert from './labs/convert.js?v=2';
 
 const LABS = ['generate', 'regex', 'sql', 'json', 'decode', 'mock', 'webhook', 'endpoint', 'paste', 'calc', 'vram', 'cost', 'devices', 'convert'];
 
