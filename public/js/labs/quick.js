@@ -20,7 +20,7 @@ function renderDiff(){
     for(const op of r.ops){
       const write=(root,tag)=>{
         const n=el(tag);
-        if(mode==='json')highlight(n,op.text);else n.textContent=op.text;
+        if(mode==='json'&&op.text.length<=32768)highlight(n,op.text);else n.textContent=op.text;
         root.append(n);
       };
       if(op.type==='eq'){write(left,'span');write(right,'span');}
@@ -185,7 +185,7 @@ function initHttp(){listen('hs-search','input',renderHttp);listen('hs-class','ch
 
 function urlRows(){return [...$('ub-params').children].map(n=>[n.querySelector('[data-key]').value,n.querySelector('[data-value]').value]);}
 function renderUrl(){
-  try{set('ub-result',buildUrl(value('ub-base'),urlRows(),value('ub-fragment')));status('ub-status','');buttons(['ub-copy'],false);}
+  try{const u=buildUrl(value('ub-base'),urlRows(),value('ub-fragment'));if(u.length>32768)throw Error('URL exceeds 32 KiB.');set('ub-result',u);status('ub-status','');buttons(['ub-copy'],false);}
   catch(e){set('ub-result','');status('ub-status',e.message,true);buttons(['ub-copy'],true);}
 }
 function urlRow(k='',v=''){
@@ -200,7 +200,7 @@ function importUrl(raw){
     const u=splitUrl(raw);
     if(u.params.length>100)throw Error('Limit: 100 parameters.');
     set('ub-base',u.base);set('ub-fragment',u.fragment);$('ub-params').replaceChildren(...u.params.map(([k,v])=>urlRow(k,v)));renderUrl();
-  }catch(e){status('ub-status',e.message,true);}
+  }catch(e){set('ub-result','');buttons(['ub-copy'],true);status('ub-status',e.message,true);}
 }
 function initUrl(){
   $('ub-params').append(urlRow('limit','10'));
@@ -274,4 +274,5 @@ function initData(){
   $('dx-json').onclick=()=>download('data.json',json(),'application/json');
   $('dx-csv').onclick=()=>download('data.csv','\uFEFF'+toCSV([outputColumns,...outputRows.map(r=>r.map(v=>v!==null&&typeof v==='object'?JSON.stringify(v):v))]),'text/csv;charset=utf-8');
 }
+export function show(id){if(id==='cron'&&!value('qc-start'))renderCron();}
 export function init(){initDiff();initCron();initHash();initHttp();initUrl();initData();}
