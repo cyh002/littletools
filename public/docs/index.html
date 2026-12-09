@@ -38,6 +38,7 @@
     <a href="#calc">0 Calc</a>
     <a href="#vram">V VRAM</a>
     <a href="#cost">C Cost</a>
+    <a href="#devices">D Devices</a>
     <a href="#check">5-minute check</a>
   </nav>
 
@@ -385,6 +386,18 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
     <p class="tip">Exact: prices and arithmetic. Estimated: tokens (±15% unless you enter a real count) and output length. <strong>Feedback</strong> notes stay in your browser; <strong>Copy all for Claude</strong> exports them.</p>
   </section>
 
+  <!-- Devices -->
+  <section id="devices" class="doc">
+    <div class="doc-head"><h2><kbd>D</kbd> Devices</h2><span class="tag local">in browser</span></div>
+    <ol>
+      <li><strong>Keyboard</strong>: click the keyboard, press every key. Green = worked, gold = held down. Press Esc twice to leave.</li>
+      <li><strong>Webcam</strong>: Start camera, allow access. Resolution and fps should be non-zero.</li>
+      <li><strong>Mic</strong>: Start mic, talk. Record (up to 10 s), then Play.</li>
+      <li><strong>Speakers</strong>: Left, Both, Right. Each side should only come from that side.</li>
+    </ol>
+    <p class="tip">Fn and OS shortcuts never reach a web page. The camera and mic stop when you switch tools; the recording is never uploaded or saved.</p>
+  </section>
+
   <!-- Check -->
   <section id="check" class="doc">
     <h2>5-minute check</h2>
@@ -399,6 +412,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
       <li><a href="/#webhook">Webhooks</a>: create, then <b>Send sample</b> shows a request.</li>
       <li><a href="/#calc">Calc</a>: the sample's last line shows <b>$1,640.49</b>.</li>
       <li><a href="/#vram">VRAM</a>: the grid shows <b>10/15</b> models on one H100, the default 70B says <b>Doesn't fit</b> and suggests <b>4× H100</b>, and pasting <code>{}</code> into the JSON box gives a numbered error list.</li>
+      <li><a href="/#devices">Devices</a>: pressing keys turns them green; the camera shows a picture; the mic bar moves.</li>
       <li><a href="/#paste">Transfer</a>: send text from one device and receive it on another.</li>
       <li>The page footer shows a short commit id; <code>npm run verify</code> checks every service matches GitHub.</li>
     </ul>

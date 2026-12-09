@@ -6,10 +6,10 @@
   <meta name="robots" content="noindex">
   <meta name="color-scheme" content="dark">
   <title>little tools</title>
-  <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator.">
+  <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator and a keyboard, webcam and mic check.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=17">
-  <script type="module" src="/js/app.js?v=21"></script>
+  <link rel="stylesheet" href="/style.css?v=18">
+  <script type="module" src="/js/app.js?v=22"></script>
 </head>
 <body>
 <header class="top">
@@ -39,6 +39,7 @@
     <a href="#calc" data-tab="calc"><kbd>0</kbd>Calc</a>
     <a href="#vram" data-tab="vram"><kbd>V</kbd>VRAM</a>
     <a href="#cost" data-tab="cost"><kbd>C</kbd>Cost</a>
+    <a href="#devices" data-tab="devices"><kbd>D</kbd>Devices</a>
   </nav>
 
   <!-- 01 Generate -->
@@ -621,9 +622,73 @@ ORDER BY total_spend DESC;</textarea>
     </div>
   </section>
 
+  <!-- 13 Devices -->
+  <section id="devices" class="lab" hidden>
+    <div class="section-head">
+      <div><h2>Devices</h2><p>Keyboard, webcam, mic and speakers. Nothing leaves this tab.</p></div>
+      <span class="tag local">in browser</span>
+    </div>
+    <div class="dev-strip" aria-label="Device status">
+      <span id="dev-pill-kb" class="pill"><b>Keyboard</b> <span>untested</span></span>
+      <span id="dev-pill-cam" class="pill"><b>Webcam</b> <span>untested</span></span>
+      <span id="dev-pill-mic" class="pill"><b>Mic</b> <span>untested</span></span>
+      <span id="dev-pill-spk" class="pill"><b>Speakers</b> <span>untested</span></span>
+    </div>
+    <div class="panel dev-kb-panel">
+      <div class="panel-head"><h3>Keyboard</h3><button id="dev-kb-reset" class="secondary small" type="button">Reset</button></div>
+      <div class="kb-wrap">
+        <div id="dev-kb" class="kb" tabindex="0" data-capture-keys role="application" aria-label="Keyboard test. Press keys; press Escape twice to leave." aria-describedby="dev-kb-hint"></div>
+        <p id="dev-kb-hint" class="kb-hint">Click here, then press every key</p>
+      </div>
+      <p class="dev-stats"><span><b id="dev-kb-count">0</b> keys work</span><span><b id="dev-kb-most">0</b> held at once</span><span class="muted">Esc twice to leave</span></p>
+      <div class="dev-history" id="dev-kb-history" aria-label="Last 20 keys"></div>
+      <p id="dev-kb-extra-row" class="dev-history" hidden><span class="muted">Not on the map:</span> <span id="dev-kb-extra"></span></p>
+      <p class="notice">Fn, and shortcuts your OS keeps (like ⌘Tab or Alt+Tab), never reach a web page. Grey there doesn't mean broken.</p>
+    </div>
+    <div class="columns dev-columns">
+      <div class="panel">
+        <div class="panel-head"><h3>Webcam</h3><select id="dev-cam-select" class="compact" aria-label="Camera" disabled><option value="">Default camera</option></select></div>
+        <div class="dev-video">
+          <video id="dev-cam-video" class="mirror" muted playsinline></video>
+          <p id="dev-cam-empty">Camera off</p>
+        </div>
+        <p class="dev-stats"><span><b id="dev-cam-res">–</b> resolution</span><span><b id="dev-cam-fps">–</b> fps</span></p>
+        <p class="status" id="dev-cam-status" role="status"></p>
+        <div class="actions">
+          <button id="dev-cam-start" type="button">Start camera</button>
+          <button id="dev-cam-snap" class="secondary" type="button" disabled>Snapshot</button>
+          <label class="check"><input type="checkbox" id="dev-cam-mirror" checked> Mirror</label>
+        </div>
+        <div id="dev-cam-shot-wrap" class="dev-shot" hidden>
+          <img id="dev-cam-shot" alt="Snapshot from the camera">
+          <a id="dev-cam-save" download="snapshot.png">Save PNG</a>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Microphone</h3><select id="dev-mic-select" class="compact" aria-label="Microphone" disabled><option value="">Default mic</option></select></div>
+        <canvas id="dev-mic-wave" class="dev-wave" aria-hidden="true"></canvas>
+        <div class="dev-meter"><div id="dev-mic-bar" class="dev-meter-bar"></div><span id="dev-mic-db" class="mono">–</span></div>
+        <p class="status" id="dev-mic-status" role="status"></p>
+        <div class="actions">
+          <button id="dev-mic-start" type="button">Start mic</button>
+          <button id="dev-mic-rec" class="secondary" type="button" disabled>Record</button>
+          <button id="dev-mic-play" class="secondary" type="button" disabled>Play</button>
+          <span id="dev-mic-clip" class="muted"></span>
+        </div>
+        <p class="muted">Up to 10 s. The clip stays in memory and is gone when you leave this tab.</p>
+        <h3 class="spaced">Speakers</h3>
+        <div class="actions dev-tones">
+          <button class="secondary" type="button" data-tone="-1" data-side="left">◀ Left</button>
+          <button class="secondary" type="button" data-tone="0" data-side="both">Both</button>
+          <button class="secondary" type="button" data-tone="1" data-side="right">Right ▶</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <footer>
     <span>littletools · no accounts, no tracking · <span id="version" class="mono"></span></span>
-    <span>press 1–9, 0, V or C to switch</span>
+    <span>press 1–9, 0, V, C or D to switch</span>
   </footer>
 </main>
 </body>

@@ -33,7 +33,7 @@ async function check(name, fn) {
 const mf = await start({ sha: 'e2e-sha' });
 const browser = await playwright.chromium.launch({
   executablePath: process.env.CHROME || '/usr/bin/google-chrome',
-  args: ['--host-resolver-rules=MAP *.chriscyanya.com 127.0.0.1', '--ignore-certificate-errors', '--no-proxy-server', '--disable-features=WebRtcHideLocalIpsWithMdns'],
+  args: ['--host-resolver-rules=MAP *.chriscyanya.com 127.0.0.1', '--ignore-certificate-errors', '--no-proxy-server', '--disable-features=WebRtcHideLocalIpsWithMdns', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
 });
 async function context() {
   const c = await browser.newContext({ acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] });
@@ -377,6 +377,28 @@ try {
     await other.close();
   });
 
+  await check('Devices: key D, keys turn green without switching tools, fake camera and mic run, stop on leaving', async () => {
+    await page.goto('about:blank'); // a fresh load, so no field or embedded frame from an earlier test still has focus
+    await page.goto(TOOLS + '#generate');
+    await page.keyboard.press('d');
+    await page.waitForURL('**/#devices');
+    await page.click('#dev-kb');
+    for (const k of ['a', '1', 'c', 'Tab', 'Space']) await page.keyboard.press(k);
+    assert.equal(new URL(page.url()).hash, '#devices'); // 1 and c went to the test, not the tab router
+    assert.equal(await page.textContent('#dev-kb-count'), '5');
+    await page.locator('#dev-kb .kb-key.ok[title="KeyA"]').waitFor();
+    await page.click('#dev-cam-start');
+    await page.waitForFunction(() => document.getElementById('dev-pill-cam').classList.contains('ok'));
+    await page.click('#dev-mic-start');
+    await page.waitForFunction(() => document.getElementById('dev-pill-mic').classList.contains('ok'));
+    await page.click('#dev-mic-rec');
+    await page.waitForTimeout(1200);
+    await page.click('#dev-mic-rec');
+    await page.locator('#dev-mic-play:not([disabled])').waitFor();
+    await page.evaluate(() => { location.hash = 'generate'; });
+    await page.waitForFunction(() => !document.getElementById('dev-cam-video').srcObject);
+  });
+
   await check('No console or CSP errors across all tools', async () => {
     const real = errors.filter(e => !/favicon|status of (503|410) /.test(e)); // 503/410 are the tests' own expected responses // 503/410 are the test's own mock responses
     if (real.length) console.log(real.join('\n'));
@@ -387,9 +409,9 @@ try {
     const phone = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
     await phone.route('https://challenges.cloudflare.com/turnstile/v0/api.js*', r => r.fulfill({ contentType: 'text/javascript', body: TURNSTILE }));
     const p = await phone.newPage();
-    for (const tab of ['mock', 'webhook', 'paste']) {
+    for (const tab of ['mock', 'webhook', 'paste', 'devices']) {
       await p.goto(TOOLS + '#' + tab);
-      await p.waitForFunction(t => document.querySelector('.frame-status[data-for="' + t + '"]').hidden, tab);
+      if (tab !== 'devices') await p.waitForFunction(t => document.querySelector('.frame-status[data-for="' + t + '"]').hidden, tab);
       const wide = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
       assert.equal(wide, false, tab + ' overflows');
       await p.screenshot({ path: '.wrangler/e2e/phone-' + tab + '.png', fullPage: true });
