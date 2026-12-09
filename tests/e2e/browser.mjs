@@ -225,6 +225,8 @@ try {
     await page.locator('#vr-config-apply').click();
     assert.equal(await page.locator('#vr-params').inputValue(), '8.03');
     await page.locator('#vr-out', { hasText: 'pasted config.json' }).waitFor();
+    assert.equal(await page.locator('#vram .ai-box').getAttribute('open'), null);
+    await page.locator('#vram .ai-box > summary').click();
     await page.locator('#vr-ai-json').fill('```json\n' + JSON.stringify({
       hardware: { gpu_name: 'RTX 3090', memory_gib_per_gpu: 24, count: 2, server: 'llamacpp', usable_fraction: 0.95 },
       workload: { tokens_per_request: 16384, concurrent_requests: 4, kv_cache_dtype: 'q8_0' },
@@ -249,6 +251,8 @@ try {
     await page.keyboard.press('c');
     await page.waitForURL('**/#cost');
     await page.locator('#co-out-box .co-tiles').waitFor();
+    assert.equal(await page.locator('#cost .ai-box').getAttribute('open'), null);
+    await page.locator('#cost .ai-box > summary').click();
     await page.fill('#co-ai-json', '{"mode":"generation","model":{"name":"X"},"pricing":{"input_per_mtok":"$3"}}');
     await page.click('#co-ai-apply');
     await page.locator('#co-ai-result.bad .ai-report', { hasText: 'pricing.input_per_mtok: must be a number' }).waitFor();
@@ -462,6 +466,40 @@ try {
     await page.click('#hr-reset');
     await page.click('#hr-list .hr-row:has-text("/api/v1/usage")');
     assert.match(await page.textContent('.hr-hint'), /expired 10 min/);
+  });
+
+  await check('JSON: colored native editor, raw/tree switch and exact copy', async () => {
+    await page.goto(TOOLS + '#json');
+    await page.locator('#json-in').fill('{"name":"sample","n":42,"ok":true,"nil":null}');
+    await page.click('#json-format');
+    await page.locator('#json-in').locator('..').locator('.json-editor-layer .json-key').first().waitFor();
+    assert.equal(await page.locator('#json-in').inputValue(), '{"name":"sample","n":42,"ok":true,"nil":null}');
+    await page.getByRole('button', {name:'Show raw',exact:true}).click();
+    assert.equal(await page.locator('#json-out').isVisible(),true);
+    await page.locator('#json-out').locator('..').locator('.json-editor-layer .json-number', {hasText:'42'}).waitFor();
+    const parsed=JSON.parse(await page.locator('#json-out').inputValue());
+    assert.deepEqual(parsed,{name:'sample',n:42,ok:true,nil:null});
+    await page.getByRole('button', {name:'Show tree',exact:true}).click();
+    assert.equal(await page.locator('#json-out').locator('..').isVisible(),false);
+  });
+
+  await check('Endpoint: only relevant auth and REST body controls are visible', async () => {
+    await page.goto(TOOLS + '#endpoint');
+    await page.selectOption('#ep-auth','none');
+    assert.equal(await page.locator('#ep-secret').isVisible(),false);
+    await page.selectOption('#ep-auth','bearer');
+    assert.equal(await page.locator('#ep-secret').isVisible(),true);
+    assert.equal(await page.locator('#ep-key-name').isVisible(),false);
+    await page.selectOption('#ep-auth','key');
+    assert.equal(await page.locator('#ep-key-name').isVisible(),true);
+    await page.selectOption('#ep-auth','none');
+    await page.locator('#endpoint summary',{hasText:'REST request'}).click();
+    await page.selectOption('#ep-method','GET');
+    assert.equal(await page.locator('#ep-body').isVisible(),false);
+    await page.selectOption('#ep-method','POST');
+    assert.equal(await page.locator('#ep-body').isVisible(),true);
+    await page.locator('#ep-body').fill('{"test":true}');
+    await page.locator('#ep-body').locator('..').locator('.json-boolean').waitFor();
   });
 
   await check('No console or CSP errors across all tools', async () => {
