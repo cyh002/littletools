@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=24">
-  <script type="module" src="/js/app.js?v=31"></script>
+  <link rel="stylesheet" href="/style.css?v=25">
+  <script type="module" src="/js/app.js?v=32"></script>
 </head>
 <body>
 <header class="top">
@@ -396,6 +396,21 @@ ORDER BY total_spend DESC;</textarea>
           <label for="ep-body">JSON body (not sent for GET / HEAD)</label><textarea id="ep-body" rows="4" spellcheck="false">{}</textarea>
           <button id="ep-rest-run" data-ep-run type="button">Send request</button>
         </details>
+        <details id="ep-load-panel">
+          <summary>Load check</summary>
+          <p class="muted">Ramps parallel requests 1, 2, 4 … and flags where latency bends, rate limits, proxy timeouts, stream stalls and 5xx. Only test endpoints you're authorized to test.</p>
+          <label for="ep-load-mode">Send</label>
+          <select id="ep-load-mode"><option value="chat">Chat completion (model + prompt above)</option><option value="stream">Streaming chat (model + prompt above)</option><option value="rest">REST request (method + body below)</option></select>
+          <label for="ep-load-max">Up to <output id="ep-load-max-out">8</output> in parallel</label>
+          <input id="ep-load-max" type="range" min="0" max="4" step="1" value="3">
+          <label for="ep-load-secs"><output id="ep-load-secs-out">8</output> s at each step</label>
+          <input id="ep-load-secs" type="range" min="3" max="30" step="1" value="8">
+          <label for="ep-load-total">Request cap (max 500)</label><input id="ep-load-total" type="number" min="10" max="500" step="10" value="200">
+          <label class="check"><input id="ep-load-probes" type="checkbox"> Then send bad-input probes (expect 4xx)</label>
+          <div class="actions"><button id="ep-load-run" data-ep-run type="button">Run load check</button><button id="ep-load-cli" type="button" class="secondary">Copy terminal command</button></div>
+          <label for="ep-load-import">Import a report from the terminal</label><input id="ep-load-import" type="file" accept="application/json,.json">
+          <p class="muted">Browser runs are capped at 16 in parallel and 500 requests, and need CORS. The terminal command has no CORS limits, goes to 64 in parallel and sees every header.</p>
+        </details>
         <div class="actions"><button id="ep-cancel" type="button" class="secondary" disabled>Cancel</button><button id="ep-clear" type="button" class="secondary">Clear all</button></div>
         <p id="ep-status" class="status" role="status">No requests sent yet.</p>
       </div>
@@ -403,6 +418,10 @@ ORDER BY total_spend DESC;</textarea>
         <div class="panel-head"><h3>Diagnostics</h3><button id="ep-curl" type="button" class="secondary small">Copy cURL template</button></div>
         <p class="muted">Expand a test for raw response, timing and visible header names. Responses may contain secrets; do not share them. cURL replaces header and query values; supply request.json separately and review the URL path.</p>
         <div id="ep-results" class="results"></div>
+        <div id="ep-load-section" hidden>
+          <div class="panel-head lc-head"><h3>Load check</h3><button id="ep-load-save" type="button" class="secondary small" disabled>Download report</button></div>
+          <div id="ep-load-out" class="results"></div>
+        </div>
         <h3 class="spaced">Gateway comparison</h3>
         <p class="muted">Save this run as a baseline, change the URL, re-enter matching credentials and repeat the same tests. Compare HTTP outcomes and elapsed time. Changing URL clears credentials.</p>
         <div class="actions"><button id="ep-save-baseline" type="button" class="secondary">Save baseline</button><button id="ep-export" type="button" class="secondary">Export summary JSON</button></div>
