@@ -309,28 +309,151 @@ function readOpts() {
   };
 }
 
-function bar(r) {
+const SVG = 'http://www.w3.org/2000/svg';
+function svg(tag, attrs = {}, text) {
+  const n = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+const short = (bytes) => (bytes / GiB >= 100 ? (bytes / GiB).toFixed(0) : (bytes / GiB).toFixed(1));
+
+/** A stacked bar of one scenario against the usable limit. `scale` is the byte width of the whole track. */
+function stack(r, scale, labels) {
+  const track = el('div', undefined, 'vr-track');
   const wrap = el('div', undefined, 'vr-bar');
-  const total = Math.max(r.capacity, r.needed);
   const parts = [['weights', r.weights], ['kv', r.kv], ['act', r.activations[1]], ['over', r.overhead[1]]];
   for (const [cls, bytes] of parts) {
-    const seg = el('span', undefined, 'vr-seg vr-' + cls);
-    seg.style.width = (100 * bytes / total).toFixed(2) + '%';
+    const pct = 100 * bytes / scale;
+    const seg = el('span', labels && pct >= 9 ? short(bytes) : undefined, 'vr-seg vr-' + cls);
+    seg.style.width = pct.toFixed(2) + '%';
     wrap.append(seg);
   }
   const mark = el('span', undefined, 'vr-mark');
-  mark.style.left = (100 * r.usable / total).toFixed(2) + '%';
-  mark.title = 'Usable limit';
-  const cap = el('span', undefined, 'vr-cap');
-  cap.style.left = (100 * r.capacity / total).toFixed(2) + '%';
-  wrap.append(mark, cap);
-  const legend = el('div', undefined, 'vr-legend');
+  mark.style.left = (100 * r.usable / scale).toFixed(2) + '%';
+  track.append(wrap, mark);
+  return track;
+}
+
+function legend() {
+  const box = el('div', undefined, 'vr-legend');
   for (const [cls, label] of [['weights', 'weights'], ['kv', 'KV cache'], ['act', 'activations'], ['over', 'overhead']]) {
     const item = el('span');
     item.append(el('i', undefined, 'vr-' + cls), label);
-    legend.append(item);
+    box.append(item);
   }
-  return [wrap, legend];
+  const lim = el('span');
+  lim.append(el('i', undefined, 'vr-limit'), 'usable limit');
+  box.append(lim);
+  return box;
+}
+
+/** The main bar, with GiB on each segment and the usable limit labelled. */
+function mainBar(r) {
+  const scale = Math.max(r.capacity, r.needed) * 1.02;
+  const track = stack(r, scale, true);
+  const tag = el('span', `usable ${gib(r.usable)}`, 'vr-mark-label');
+  const at = 100 * r.usable / scale;
+  tag.style.left = at.toFixed(2) + '%';
+  if (at > 70) tag.classList.add('left');
+  track.append(tag);
+  return track;
+}
+
+/** Weight format × KV precision: which combinations fit, as mini bars. Click a row to use it. */
+function optionsChart(o, current) {
+  const quantName = (id) => ({ bf16: 'BF16', fp8: 'FP8', awq4: '4-bit AWQ' }[id]);
+  const curQuant = $('vr-bits').value ? null : $('vr-quant').value;
+  const weights = [[curQuant, o.bits, curQuant ? (quantName(curQuant) || QUANTS.find((q) => q[0] === curQuant)[1].split(' (')[0]) : `${o.bits} bits`]];
+  for (const id of ['bf16', 'fp8', 'awq4']) {
+    const bits = QUANTS.find((q) => q[0] === id)[2];
+    if (!weights.some((w) => w[1] === bits)) weights.push([id, bits, quantName(id)]);
+  }
+  const curKv = $('vr-kv').value;
+  const kvs = [[curKv, o.kvBytes, curKv === 'fp16' ? 'BF16' : KV_TYPES.find((k) => k[0] === curKv)[1].split(' (')[0]]];
+  for (const [id, bytes, name] of [['fp16', 2, 'BF16'], ['fp8', 1, 'FP8']]) if (!kvs.some((k) => k[1] === bytes)) kvs.push([id, bytes, name]);
+
+  const rows = [];
+  for (const [wid, bits, wname] of weights) {
+    for (const [kid, kvBytes, kname] of kvs) {
+      const r = compute(arch, { ...o, bits, kvBytes });
+      const gpus = r.fits ? o.gpus : gpusNeeded(arch, { ...o, bits, kvBytes });
+      rows.push({ wid, kid, wname, kname, r, gpus, now: bits === o.bits && kvBytes === o.kvBytes });
+    }
+  }
+  rows.sort((a, b) => a.r.needed - b.r.needed);
+  const scale = Math.max(current.capacity, ...rows.map((x) => x.r.needed)) * 1.02;
+
+  const box = el('div', undefined, 'result');
+  box.append(el('strong', 'What would fit'), el('p', `Weights and KV cache precision on ${o.gpus}× ${o.gpuLabel}, smallest first. Click a row to use it.`, 'muted'));
+  const list = el('div', undefined, 'vr-options');
+  for (const x of rows) {
+    const row = el('button', undefined, 'vr-option' + (x.now ? ' now' : '') + (x.r.fits ? ' fits' : ''));
+    row.type = 'button';
+    const label = el('span', undefined, 'vr-option-label');
+    label.append(el('b', x.wname), el('span', 'cache ' + x.kname));
+    const verdict = el('span', x.r.fits ? `✓ ${intFmt(x.r.maxConcurrent)} req` : x.gpus ? `✕ needs ${x.gpus} GPUs` : '✕ too big', 'vr-option-verdict');
+    row.append(label, stack(x.r, scale, false), verdict);
+    row.title = `${x.wname} weights, ${x.kname} KV cache: ${gib(x.r.needed)} of ${gib(x.r.usable)} usable`;
+    if (!x.now) {
+      row.addEventListener('click', () => {
+        if (x.wid) { $('vr-quant').value = x.wid; $('vr-bits').value = ''; }
+        if (x.kid) $('vr-kv').value = x.kid;
+        if (!x.r.fits && x.gpus && [...$('vr-gpus').options].some((op) => op.value === String(x.gpus))) $('vr-gpus').value = String(x.gpus);
+        render();
+      });
+    } else row.disabled = true;
+    list.append(row);
+  }
+  box.append(list);
+  return box;
+}
+
+/** How many requests fit as each request gets longer, with the requested point marked. */
+function contextCurve(o, r) {
+  const limit = Math.min(arch.maxContext || 131072, 1 << 20);
+  const xs = [];
+  for (let c = 1024; c <= limit; c *= 2) xs.push(c);
+  if (xs[xs.length - 1] !== limit && limit > 1024) xs.push(limit);
+  const ys = xs.map((ctx) => compute(arch, { ...o, ctx }).maxConcurrent);
+  // Drawn at the panel's real width so the 11px labels stay 11px on any screen.
+  const W = Math.max(280, Math.min(720, ($('vr-out').clientWidth || 560) - 26)), H = 200, L = 14, R = 14, T = 26, B = 30;
+  const lx = (c) => L + (W - L - R) * (Math.log2(c / xs[0]) / Math.log2(xs[xs.length - 1] / xs[0] || 2));
+  // Log scale, so 3 requests and 400 requests both stay readable.
+  const yMax = Math.log2(Math.max(1, ...ys, o.concurrency) + 1) * 1.12;
+  const ly = (v) => H - B - (H - T - B) * (Math.log2(v + 1) / yMax);
+
+  const chart = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'vr-chart', role: 'img', 'aria-label': 'Concurrent requests that fit at each request length' });
+  chart.append(svg('line', { x1: L, x2: W - R, y1: H - B, y2: H - B, class: 'axis' }));
+  const need = ly(o.concurrency);
+  chart.append(svg('line', { x1: L, x2: W - R, y1: need, y2: need, class: 'need' }));
+  // Short lengths fit the most requests, so the left side under the line is always clear.
+  chart.append(svg('text', { x: L, y: Math.min(need + 14, H - B - 4), 'text-anchor': 'start', class: 'need-label' }, `you asked for ${o.concurrency}`));
+  if (o.ctx >= xs[0] && o.ctx <= xs[xs.length - 1]) {
+    const cx = lx(o.ctx);
+    chart.append(svg('line', { x1: cx, x2: cx, y1: T - 8, y2: H - B, class: 'now' }));
+  }
+  chart.append(svg('polyline', { points: xs.map((c, i) => `${lx(c).toFixed(1)},${ly(ys[i]).toFixed(1)}`).join(' '), class: 'curve' }));
+  xs.forEach((c, i) => {
+    const x = lx(c);
+    const ok = ys[i] >= o.concurrency;
+    chart.append(svg('circle', { cx: x, cy: ly(ys[i]), r: 4.5, class: ok ? 'dot ok' : 'dot bad' }));
+    chart.append(svg('text', { x, y: ly(ys[i]) - 9, 'text-anchor': 'middle', class: 'val' }, intFmt(ys[i])));
+    const crowded = (W - L - R) / xs.length < 46; // on a phone, label every other length
+    if (!crowded || i % 2 === 0 || i === xs.length - 1) {
+      if (!(crowded && i === xs.length - 2)) chart.append(svg('text', { x, y: H - 10, 'text-anchor': i === 0 ? 'start' : i === xs.length - 1 ? 'end' : 'middle', class: 'tick' }, tokensFmt(c)));
+    }
+  });
+
+  const box = el('div', undefined, 'result');
+  box.append(el('strong', 'Requests that fit as each request gets longer'));
+  if (!ys.some((y) => y > 0)) {
+    box.append(el('p', 'The weights alone leave no room for a KV cache on this setup, at any length. Pick a row above that fits first.', 'muted'));
+    return box;
+  }
+  box.append(el('p', `Green dots meet your ${o.concurrency} concurrent requests; the dashed line marks ${tokensFmt(o.ctx)} tokens.`, 'muted'));
+  box.append(chart);
+  return box;
 }
 
 let lastSummary = '';
@@ -339,6 +462,7 @@ function render() {
   if (!arch) return;
   const o = readOpts();
   const root = $('vr-out');
+  const wasOpen = root.querySelector('.vr-more')?.open ?? false;
   root.replaceChildren();
   const bad = [];
   if (!(o.params > 0)) bad.push('parameters');
@@ -351,7 +475,7 @@ function render() {
 
   const r = compute(arch, o);
   const per = o.gpus > 1 ? ' per GPU' : '';
-  const verdict = el('p', undefined, 'verdict ' + (r.fits ? 'ok' : 'bad'));
+  const verdict = el('p', undefined, 'verdict vr-verdict-line ' + (r.fits ? 'ok' : 'bad'));
   if (r.fits) {
     verdict.textContent = `Fits. Needs about ${gib(r.needed)}${per} of ${gib(r.usable)} usable (${Math.round(o.util * 100)}% of ${gib(r.capacity)}).`;
   } else {
@@ -360,8 +484,12 @@ function render() {
   }
   status('vr-status', '');
 
+  const banner = el('div', undefined, 'vr-banner ' + (r.fits ? 'ok' : 'bad'));
+  const words = el('div');
+  words.append(el('b', r.fits ? 'Fits' : "Doesn't fit"), el('span', `${gib(r.needed)} of ${gib(r.usable)} usable${per} · ${o.gpus}× ${o.gpuLabel}`));
+  banner.append(el('span', r.fits ? '✓' : '✕', 'vr-banner-icon'), words);
   const head = el('div', undefined, 'result');
-  head.append(el('strong', `${archSource} · ${o.bits} bits/weight · ${intFmt(o.ctx)} tokens × ${o.concurrency} · ${o.gpus}× ${o.gpuLabel}`), verdict, ...bar(r));
+  head.append(el('strong', `${archSource} · ${o.bits} bits/weight · ${intFmt(o.ctx)} tokens × ${o.concurrency}`), banner, mainBar(r), legend(), verdict);
   root.append(head);
 
   const big = el('div', undefined, 'vr-stats');
@@ -371,6 +499,11 @@ function render() {
   stat(r.maxCtx ? tokensFmt(capped ? arch.maxContext : r.maxCtx) : '0', capped ? `tokens for one request: the model's maximum (memory allows ${tokensFmt(r.maxCtx)})` : 'tokens for one request');
   stat(size(r.kvReq / o.ctx), 'KV cache per token' + per + (arch.kinds.some((k) => k !== 'full') ? ', averaged at this length' : ''));
   root.append(big);
+  root.append(optionsChart(o, r), contextCurve(o, r));
+  const more = el('details', undefined, 'result vr-more');
+  more.open = wasOpen;
+  more.append(el('summary', 'Breakdown and notes'));
+  root.append(more);
 
   const range = (arr) => `${gib(arr[0])} – ${gib(arr[2])}`;
   const rows = [
@@ -382,7 +515,7 @@ function render() {
   ];
   const wrap = el('div', undefined, 'table-wrap');
   wrap.append(table(['' + (o.gpus > 1 ? 'Per GPU' : 'Memory'), 'Size', 'How'], rows));
-  root.append(wrap);
+  more.append(wrap);
 
   const notes = [...arch.notes];
   const kinds = arch.kinds.reduce((m, k) => ({ ...m, [k]: (m[k] || 0) + 1 }), {});
@@ -399,7 +532,7 @@ function render() {
   if (o.gpuLabel.startsWith('Mac')) notes.push('On a Mac the GPU can use about 75% of unified memory by default; macOS lets you raise that limit.');
   const ul = el('ul', undefined, 'vr-notes');
   for (const n of notes) ul.append(el('li', n));
-  root.append(ul);
+  more.append(ul);
 
   lastSummary = [
     `${archSource}, ${o.params}B params, ${o.bits} bits/weight, KV ${$('vr-kv').selectedOptions[0].textContent}`,
@@ -432,5 +565,10 @@ export function init() {
   document.querySelectorAll('[data-ctx]').forEach((b) => b.addEventListener('click', () => { $('vr-ctx').value = b.dataset.ctx; render(); }));
   $('vr-config-apply').onclick = applyConfig;
   $('vr-copy').onclick = (e) => copyWithFeedback(e.currentTarget, lastSummary);
+  let resizeTimer;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => { if (!$('vram').hidden) render(); }, 150);
+  });
   render();
 }

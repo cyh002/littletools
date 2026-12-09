@@ -333,7 +333,11 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
       </li>
       <li>
         <h3>Make it fit</h3>
-        <p>Switch the weight format to <b>FP8</b> and GPUs to <b>2</b>: still just short, with room for <b>7</b> of the 8 requests. Now set the KV cache to <b>FP8</b> too. It fits, and the big number shows how many 32k requests fit at once.</p>
+        <p>Look at <b>What would fit</b>: every mix of weight format and KV cache precision, smallest first, each with a bar against the usable limit and either the requests that fit or the GPUs it needs. Click <b>FP8 · cache FP8</b>. It switches to that format and 2 GPUs, and the banner turns green.</p>
+      </li>
+      <li>
+        <h3>Read the curve</h3>
+        <p><b>Requests that fit as each request gets longer</b> plots concurrent requests against tokens per request. Green dots meet the number you asked for, red ones don't, so you can see the longest requests you can serve at that load.</p>
       </li>
       <li>
         <h3>Any other model</h3>
