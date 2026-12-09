@@ -6,7 +6,7 @@ A small developer workbench at **https://tools.chriscyanya.com**, reached from t
 |---|---|---|---|
 | 1 | Generate | Passwords with exact character counts, random integers, PINs, UUID v4 and OpenSSL-style tokens | Browser (Web Crypto) |
 | 2 | Regex | Paste CSV or text for live matches, groups, replace preview and share links | Browser (Web Worker) |
-| 3 | SQL | SQLite with a sample shop, import CSV from pasted text or a file, CSV / Markdown export | Browser (sql.js WASM) |
+| 3 | SQL | SQLite with a sample shop, import CSV from pasted text or a file, an automatic chart of each result (SVG / PNG), CSV / Markdown export | Browser (sql.js WASM) |
 | 4 | JSON | Format, minify, sort keys, escape, errors with hints, path queries, collapsible tree | Browser |
 | 5 | Decode | JWTs, Base64/Base64URL, URLs, percent-encoding, timestamps | Browser |
 | 6 | Mock API | Paste or edit up to 10 synthetic JSON routes and serve them at a temporary URL | `littletools-mock` Worker, embedded |

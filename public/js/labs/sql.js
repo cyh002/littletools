@@ -1,6 +1,7 @@
 // SQL: SQLite in a browser worker. Ctrl+Enter runs (just the selection, if any).
-import { $, el, status, table, download, copyWithFeedback, onSubmitKey } from '../ui.js?v=2';
+import { $, el, status, table, download, saveBlob, copyWithFeedback, onSubmitKey } from '../ui.js?v=2';
 import { toCSV } from '../csv.js';
+import { pick, draw, svgString, pngBlob } from './sql-chart.js?v=1';
 
 const TIMEOUT_MS = 10000;
 const MAX_CSV_BYTES = 1000000;
@@ -54,7 +55,59 @@ function done(r) {
   });
   if (!r.results.length) root.append(el('p', 'Statement ran. Nothing to show.', 'muted'));
   $('sql-export').disabled = $('sql-markdown').disabled = !last;
+  renderChart();
   status(jobStatus, `Done in ${ms} ms.`);
+}
+
+// ---------- chart of the last result ----------
+
+const OFF_KEY = 'sql-chart-off';
+let chartCols = null;
+
+function fillSelect(id, options, keep) {
+  const sel = $(id);
+  sel.replaceChildren(...options.map(([value, text]) => { const o = el('option', text); o.value = value; return o; }));
+  sel.value = options.some(([v]) => v === keep) ? keep : options[0][0];
+}
+
+/** Draws (or explains why it can't draw) the last result. Choices stay while the columns stay the same. */
+function renderChart() {
+  const box = $('sql-chart');
+  box.hidden = !last;
+  if (!last) return;
+  const cols = last.columns;
+  if (chartCols !== cols.join('\u0000')) {
+    chartCols = cols.join('\u0000');
+    const all = cols.map((c) => [c, c]);
+    fillSelect('sc-x', [['', 'auto'], ...all], '');
+    fillSelect('sc-y', [['', 'auto'], ...all], '');
+    fillSelect('sc-series', [['auto', 'auto'], ['', 'none'], ...all], 'auto');
+  }
+  const type = $('sc-type').value;
+  const off = type === 'off';
+  for (const id of ['sc-x', 'sc-y', 'sc-series']) $(id).disabled = off;
+  const plot = $('sc-plot');
+  const spec = off ? null : pick(cols, last.values, { type, x: $('sc-x').value, y: $('sc-y').value, series: $('sc-series').value });
+  // Show what "auto" resolved to, so the choice is visible before anyone changes it.
+  $('sc-x').options[0].text = spec?.x ? `auto · ${spec.x}` : 'auto';
+  $('sc-y').options[0].text = spec?.ys?.length ? `auto · ${spec.ys.length > 1 ? spec.ys.length + ' columns' : spec.ys[0]}` : 'auto';
+  $('sc-series').options[0].text = spec?.series ? `auto · ${spec.series}` : 'auto';
+  $('sc-type').options[0].text = spec && spec.type !== 'none' ? `auto · ${spec.type}` : 'auto';
+  const svg = spec && spec.type !== 'none' ? draw(spec, plot.clientWidth || 560) : null;
+  plot.replaceChildren(svg || el('p', off ? 'Chart off.' : spec.reason, 'muted'));
+  $('sc-note').textContent = svg ? spec.note : '';
+  $('sc-svg').disabled = $('sc-png').disabled = !svg;
+}
+
+async function saveChart(png) {
+  const svg = $('sc-plot').querySelector('svg');
+  if (!svg) return;
+  try {
+    if (png) saveBlob('chart.png', await pngBlob(svg));
+    else download('chart.svg', svgString(svg), 'image/svg+xml');
+  } catch (e) {
+    $('sc-note').textContent = e.message;
+  }
 }
 
 function renderSchema(schema) {
@@ -138,6 +191,17 @@ export function init() {
   $('csv-file').onchange = () => importFile($('csv-file').files[0]);
   $('sql-export').onclick = () => last && download('results.csv', toCSV([last.columns, ...last.values]), 'text/csv');
   $('sql-markdown').onclick = (e) => last && copyWithFeedback(e.currentTarget, markdown(last));
+
+  if (localStorage.getItem(OFF_KEY) === '1') $('sc-type').value = 'off';
+  $('sc-type').onchange = () => {
+    localStorage.setItem(OFF_KEY, $('sc-type').value === 'off' ? '1' : '0');
+    renderChart();
+  };
+  for (const id of ['sc-x', 'sc-y', 'sc-series']) $(id).onchange = renderChart;
+  $('sc-svg').onclick = () => saveChart(false);
+  $('sc-png').onclick = () => saveChart(true);
+  let resizing;
+  addEventListener('resize', () => { clearTimeout(resizing); resizing = setTimeout(() => !$('sql-chart').hidden && renderChart(), 150); });
 
   // Drop a CSV anywhere on the SQL lab.
   const zone = $('sql');

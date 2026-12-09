@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, and file converters.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=20">
-  <script type="module" src="/js/app.js?v=25"></script>
+  <link rel="stylesheet" href="/style.css?v=21">
+  <script type="module" src="/js/app.js?v=26"></script>
 </head>
 <body>
 <header class="top">
@@ -186,7 +186,7 @@
   <!-- 03 SQL -->
   <section id="sql" class="lab" hidden>
     <div class="section-head">
-      <div><h2>SQL</h2><p>SQLite in a browser worker, with a small sample shop. Paste CSV text or drop in a file to query it.</p></div>
+      <div><h2>SQL</h2><p>SQLite in a browser worker, with a small sample shop. Paste CSV text or drop in a file to query it. Results are charted as you run.</p></div>
       <span class="tag local">in browser</span>
     </div>
     <div class="columns">
@@ -237,6 +237,19 @@ ORDER BY total_spend DESC;</textarea>
             <button id="sql-markdown" class="secondary small" type="button" disabled>Copy as Markdown</button>
             <button id="sql-export" class="secondary small" type="button" disabled>Export CSV</button>
           </div>
+        </div>
+        <div id="sql-chart" class="sc" hidden>
+          <div class="sc-controls">
+            <label>Chart <select id="sc-type" class="compact">
+              <option value="auto">auto</option><option value="bar">bar</option><option value="line">line</option><option value="scatter">scatter</option><option value="number">number</option><option value="off">off</option>
+            </select></label>
+            <label>X <select id="sc-x" class="compact"></select></label>
+            <label>Y <select id="sc-y" class="compact"></select></label>
+            <label>Series <select id="sc-series" class="compact"></select></label>
+            <span class="sc-save"><button id="sc-svg" class="secondary small" type="button">SVG</button><button id="sc-png" class="secondary small" type="button">PNG</button></span>
+          </div>
+          <div id="sc-plot"></div>
+          <p id="sc-note" class="muted"></p>
         </div>
         <div id="sql-results"></div>
       </div>
