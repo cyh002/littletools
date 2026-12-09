@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=16">
-  <script type="module" src="/js/app.js?v=20"></script>
+  <link rel="stylesheet" href="/style.css?v=17">
+  <script type="module" src="/js/app.js?v=21"></script>
 </head>
 <body>
 <header class="top">
@@ -446,22 +446,20 @@ ORDER BY total_spend DESC;</textarea>
   <!-- 11 VRAM -->
   <section id="vram" class="lab" hidden>
     <div class="section-head">
-      <div><h2>VRAM</h2><p>Which models run on your GPUs, how many requests fit, and why.</p></div>
+      <div><h2>VRAM</h2><p>Which models fit your GPUs.</p></div>
       <span class="tag local">in browser</span>
     </div>
     <div class="columns">
       <div class="panel">
         <div class="ai-box">
           <h3 class="vr-step"><span>1</span> Ask an AI</h3>
-          <p>Copy this prompt into ChatGPT, Claude or Gemini. It asks you a few questions about your setup, looks up the details, and gives you JSON.</p>
-          <div class="actions"><button id="vr-ai-copy" type="button">Copy AI prompt</button></div>
+                    <div class="actions"><button id="vr-ai-copy" type="button">Copy AI prompt</button></div>
           <h3 class="vr-step spaced"><span>2</span> Paste its JSON</h3>
           <textarea id="vr-ai-json" rows="3" spellcheck="false" autocomplete="off" aria-label="JSON from the AI" placeholder='{"hardware": …, "workload": …, "model": …}'></textarea>
           <div class="actions"><button id="vr-ai-apply" class="secondary" type="button">Fill in from JSON</button></div>
           <div id="vr-ai-result" class="ai-result" role="status" hidden></div>
           <h3 class="vr-step spaced"><span>3</span> Check it with an AI</h3>
-          <p>Export the settings, results and assumptions for an AI to check. If it corrects anything, it replies with JSON you can paste in step 2.</p>
-          <div class="actions"><button id="vr-export" class="secondary" type="button">Export for AI</button><button id="vr-export-dl" class="secondary" type="button">Download .md</button></div>
+                    <div class="actions"><button id="vr-export" class="secondary" type="button">Export for AI</button><button id="vr-export-dl" class="secondary" type="button">Download .md</button></div>
         </div>
 
         <h3 class="vr-quick-title">Quick settings</h3>
@@ -504,9 +502,8 @@ ORDER BY total_spend DESC;</textarea>
             <textarea id="vr-config" rows="6" spellcheck="false" autocomplete="off" placeholder='{"num_hidden_layers": 32, "hidden_size": 4096, "num_attention_heads": 32, "num_key_value_heads": 8, …}'></textarea>
             <div class="actions"><button id="vr-config-apply" class="secondary" type="button">Read config</button></div>
             <p class="status" id="vr-config-status" role="status"></p>
-            <p class="muted">From the model's page on Hugging Face: Files → config.json. Multimodal configs work too; only the text model is used.</p>
+            <p class="muted">Hugging Face → Files → config.json</p>
           </details>
-          <p class="notice">Weights and KV cache follow from the architecture and are close to exact. Activations and overhead depend on the server and its settings, so they are shown as a range. Check against your server's start-up log (vLLM prints <code>GPU KV cache size</code>).</p>
         </details>
         <details id="vr-feedback" class="fb">
           <summary>Feedback <span class="muted">(saved in this browser)</span></summary>

@@ -157,7 +157,7 @@ export function parseConfig(json) {
   } else {
     kinds = Array(layers).fill('full');
   }
-  if (c.hybrid_override_pattern) notes.push('Hybrid Mamba layers (hybrid_override_pattern) are not modelled; every layer is counted as attention, which overstates the KV cache.');
+  if (c.hybrid_override_pattern) notes.push('Hybrid Mamba layers counted as attention: KV cache overstated.');
 
   const experts = num(c.num_local_experts) ?? num(c.num_experts) ?? num(c.n_routed_experts) ?? 0;
   const moe = experts > 1 ? {
@@ -551,7 +551,7 @@ function optionsChart(o, current) {
   const scale = Math.max(current.capacity, ...rows.map((x) => x.r.needed)) * 1.02;
 
   const box = el('div', undefined, 'result');
-  box.append(el('strong', 'What would fit'), el('p', `Weights and KV cache precision on ${o.gpus}× ${o.gpuLabel}, smallest first. Click a row to use it.`, 'muted'));
+  box.append(el('strong', 'What would fit'));
   const list = el('div', undefined, 'vr-options');
   for (const x of rows) {
     const row = el('button', undefined, 'vr-option' + (x.now ? ' now' : '') + (x.r.fits ? ' fits' : ''));
@@ -612,13 +612,16 @@ function contextCurve(o, r) {
   });
 
   const box = el('div', undefined, 'result');
-  box.append(el('strong', 'Requests that fit as each request gets longer'));
+  box.append(el('strong', 'Requests vs length'));
   if (!ys.some((y) => y > 0)) {
-    box.append(el('p', 'The weights alone leave no room for a KV cache on this setup, at any length. Pick a row above that fits first.', 'muted'));
+    box.append(el('p', '⚠ No room left after weights.', 'muted'));
     return box;
   }
-  box.append(el('p', `Green dots meet your ${o.concurrency} concurrent requests; the dashed line marks ${tokensFmt(o.ctx)} tokens.`, 'muted'));
   box.append(chart);
+  const key = el('div', undefined, 'vr-legend');
+  const k = (cls, text) => { const s = el('span'); s.append(el('i', undefined, cls), text); return s; };
+  key.append(k('vr-k-ok', `≥ ${o.concurrency} requests`), k('vr-k-bad', 'fewer'), k('vr-k-now', tokensFmt(o.ctx)));
+  box.append(key);
   return box;
 }
 
@@ -665,7 +668,7 @@ function renderMatrix(o) {
   const head = el('div', undefined, 'vr-grid-head');
   const count = el('b', `${fitting}/${rows.length}`);
   const words = el('div');
-  words.append(el('strong', 'Models that run on this hardware'), el('span', `at ${tokensFmt(o.ctx)} tokens × ${o.concurrency} requests. Numbers are how many requests fit. Click one to see why.`, 'muted'));
+  words.append(el('strong', 'Models that fit'), el('span', `${tokensFmt(o.ctx)} × ${o.concurrency} · cell = requests that fit`, 'muted'));
   head.append(count, words);
   box.append(head);
 
@@ -776,11 +779,16 @@ function render() {
   const r = compute(arch, o);
   const per = o.gpus > 1 ? ' per GPU' : '';
   const verdict = el('p', undefined, 'verdict vr-verdict-line ' + (r.fits ? 'ok' : 'bad'));
+  // The banner already says fits / doesn't and the sizes; on the page this line only adds what would fit.
+  let verdictText;
   if (r.fits) {
-    verdict.textContent = `Fits. Needs about ${gib(r.needed)}${per} of ${gib(r.usable)} usable (${Math.round(o.util * 100)}% of ${gib(r.capacity)}).`;
+    verdictText = `Fits. Needs about ${gib(r.needed)}${per} of ${gib(r.usable)} usable (${Math.round(o.util * 100)}% of ${gib(r.capacity)}).`;
+    verdict.hidden = true;
   } else {
     const need = gpusNeeded(arch, o);
-    verdict.textContent = `Doesn't fit. Needs about ${gib(r.needed)}${per}, but only ${gib(r.usable)} is usable.` + (need ? ` ${need}× ${o.gpuLabel} would fit.` : ' Even 64 of these GPUs would not fit.');
+    const fix = need ? `${need}× ${o.gpuLabel} would fit.` : 'Even 64 of these GPUs would not fit.';
+    verdictText = `Doesn't fit. Needs about ${gib(r.needed)}${per}, but only ${gib(r.usable)} is usable. ${fix}`;
+    verdict.textContent = '→ ' + fix;
   }
   status('vr-status', '');
 
@@ -794,15 +802,15 @@ function render() {
 
   const big = el('div', undefined, 'vr-stats');
   const stat = (n, label) => { const d = el('div'); d.append(el('b', n), el('span', label)); big.append(d); };
-  stat(intFmt(r.maxConcurrent), `concurrent requests at ${tokensFmt(o.ctx)} tokens`);
+  stat(intFmt(r.maxConcurrent), `requests at ${tokensFmt(o.ctx)}`);
   const capped = arch.maxContext && r.maxCtx > arch.maxContext;
-  stat(r.maxCtx ? tokensFmt(capped ? arch.maxContext : r.maxCtx) : '0', capped ? `tokens for one request: the model's maximum (memory allows ${tokensFmt(r.maxCtx)})` : 'tokens for one request');
-  stat(size(r.kvReq / o.ctx), 'KV cache per token' + per + (arch.kinds.some((k) => k !== 'full') ? ', averaged at this length' : ''));
+  stat(r.maxCtx ? tokensFmt(capped ? arch.maxContext : r.maxCtx) : '0', capped ? `longest request · model max (memory: ${tokensFmt(r.maxCtx)})` : 'longest request');
+  stat(size(r.kvReq / o.ctx), 'KV / token' + per + (arch.kinds.some((k) => k !== 'full') ? ' (avg)' : ''));
   root.append(big);
   root.append(optionsChart(o, r), contextCurve(o, r));
   const more = el('details', undefined, 'result vr-more');
   more.open = wasOpen;
-  more.append(el('summary', 'Breakdown and notes'));
+  more.append(el('summary', 'Breakdown'));
   root.append(more);
 
   const range = (arr) => `${gib(arr[0])} – ${gib(arr[2])}`;
@@ -810,8 +818,8 @@ function render() {
     ['Weights', gib(r.weights), `${o.params}B params × ${o.bits} bits${o.gpus > 1 ? ' ÷ ' + o.gpus + ' GPUs' : ''}`],
     ['KV cache', gib(r.kv), `${size(r.kvReq)} per request × ${o.concurrency}`],
     ['Activations', gib(r.activations[1]), 'estimate, ' + range(r.activations)],
-    ['Overhead', gib(r.overhead[1]), 'CUDA context, libraries, graphs; ' + range(r.overhead)],
-    ['Total', gib(r.needed), `likely range ${gib(r.low)} – ${gib(r.high)}`],
+    ['Overhead', gib(r.overhead[1]), 'estimate, ' + range(r.overhead)],
+    ['Total', gib(r.needed), `${gib(r.low)} – ${gib(r.high)}`],
   ];
   const wrap = el('div', undefined, 'table-wrap');
   wrap.append(table(['' + (o.gpus > 1 ? 'Per GPU' : 'Memory'), 'Size', 'How'], rows));
@@ -819,24 +827,24 @@ function render() {
 
   const notes = [...arch.notes];
   const kinds = arch.kinds.reduce((m, k) => ({ ...m, [k]: (m[k] || 0) + 1 }), {});
-  if (arch.mla) notes.push(`Compressed (MLA) attention: the cache holds ${arch.mla.rank + arch.mla.rope} values per layer per token instead of full keys and values, and it is copied to every GPU rather than split.`);
-  else if (arch.kvHeads < arch.heads) notes.push(`Grouped-query attention: ${arch.kvHeads} KV heads for ${arch.heads} attention heads, so the cache is ${arch.heads / arch.kvHeads}× smaller than counting every head.`);
-  if (!arch.mla && o.gpus > arch.kvHeads) notes.push(`More GPUs (${o.gpus}) than KV heads (${arch.kvHeads}): each GPU keeps a full copy of one head's cache, so the KV cache stops shrinking as you add GPUs.`);
-  if (o.runtime === 'vllm' && o.gpus > 1 && arch.heads % o.gpus !== 0) notes.push(`vLLM's tensor parallelism needs the ${arch.heads} attention heads to divide evenly across GPUs, so ${o.gpus} GPUs won't split this model that way. Use pipeline parallelism, a GPU count that divides ${arch.heads}, or llama.cpp.`);
+  if (arch.mla) notes.push(`MLA: ${arch.mla.rank + arch.mla.rope} cache values per layer-token, copied to every GPU.`);
+  else if (arch.kvHeads < arch.heads) notes.push(`GQA: ${arch.kvHeads} KV heads / ${arch.heads}, cache ${arch.heads / arch.kvHeads}× smaller.`);
+  if (!arch.mla && o.gpus > arch.kvHeads) notes.push(`${o.gpus} GPUs > ${arch.kvHeads} KV heads: cache stops shrinking with more GPUs.`);
+  if (o.runtime === 'vllm' && o.gpus > 1 && arch.heads % o.gpus !== 0) notes.push(`⚠ ${arch.heads} heads don't split over ${o.gpus} GPUs in vLLM tensor parallel. Use a divisor of ${arch.heads} or pipeline parallel.`);
   const kvId = $('vr-kv').value;
-  if (o.runtime === 'llamacpp' && kvId === 'fp8') notes.push('llama.cpp has no FP8 cache. Use q8_0 (about the same size) with --cache-type-k q8_0 --cache-type-v q8_0.');
-  if (o.runtime === 'vllm' && /^(q|iq)/.test(kvId)) notes.push(`${kvId} is a llama.cpp cache type. vLLM and SGLang quantize the cache to FP8 only (--kv-cache-dtype fp8).`);
-  if (o.runtime === 'llamacpp' && /^(q|iq)/.test(kvId)) notes.push(`A quantized V cache in llama.cpp needs flash attention (-fa). Ollama: OLLAMA_FLASH_ATTENTION=1 and OLLAMA_KV_CACHE_TYPE=${kvId}.`);
-  if (kinds.sliding) notes.push(`${kinds.sliding} of ${arch.layers} layers use a ${intFmt(arch.window)}-token sliding window, so their cache stops growing past that length.`);
-  if (kinds.linear) notes.push(`${kinds.linear} linear-attention layers keep a fixed-size state per request instead of a growing cache.`);
-  if (PRESETS.find((x) => x[1] === archSource)?.[5] && $('vr-bits').value) notes.push(`Bits per weight is the checkpoint's effective rate: quantized experts with BF16 attention and embeddings.`);
-  if (arch.moe) notes.push(`Mixture of experts: all ${arch.moe.experts} experts sit in memory even though ${arch.moe.topK} run per token (about ${(estimateParams(arch).active / 1e9).toFixed(1)}B active parameters).`);
-  if (arch.maxContext && o.ctx > arch.maxContext) notes.push(`${intFmt(o.ctx)} tokens is longer than this model's max_position_embeddings (${intFmt(arch.maxContext)}).`);
-  if (o.runtime === 'vllm') notes.push('vLLM reserves the whole usable share up front and fills what is left after weights with KV cache; requests only use blocks as they grow, so many short requests can share it.');
-  else notes.push('llama.cpp allocates the full context for every parallel slot at start-up. Ollama multiplies the context by OLLAMA_NUM_PARALLEL.');
-  if (o.gpuLabel.startsWith('DGX Spark')) notes.push('DGX Spark shares its 128 GB between the CPU and GPU; the OS keeps a few GiB, so about 119.7 GiB is counted here. Two Sparks can be linked over their ConnectX port.');
-  if (o.gpuLabel.startsWith('Ryzen AI Max')) notes.push('Ryzen AI Max+ 395 sets aside up to 75% of RAM for the GPU in the BIOS (Variable Graphics Memory), which is what is counted here. On Linux, ROCm and Vulkan can use more through shared memory (GTT), so treat this as the safe figure.');
-  if (o.gpuLabel.startsWith('Mac')) notes.push('On a Mac the GPU can use about 75% of unified memory by default; macOS lets you raise that limit.');
+  if (o.runtime === 'llamacpp' && kvId === 'fp8') notes.push('⚠ llama.cpp has no FP8 cache: use q8_0.');
+  if (o.runtime === 'vllm' && /^(q|iq)/.test(kvId)) notes.push(`⚠ ${kvId} is llama.cpp only. vLLM/SGLang: fp8.`);
+  if (o.runtime === 'llamacpp' && /^(q|iq)/.test(kvId)) notes.push(`Needs -fa. Ollama: OLLAMA_FLASH_ATTENTION=1, OLLAMA_KV_CACHE_TYPE=${kvId}.`);
+  if (kinds.sliding) notes.push(`${kinds.sliding}/${arch.layers} layers: ${intFmt(arch.window)}-token sliding window.`);
+  if (kinds.linear) notes.push(`${kinds.linear} linear-attention layers: fixed-size state.`);
+  if (PRESETS.find((x) => x[1] === archSource)?.[5] && $('vr-bits').value) notes.push('Bits per weight: checkpoint average (mixed precision).');
+  if (arch.moe) notes.push(`MoE: all ${arch.moe.experts} experts in memory, ${arch.moe.topK} active (~${(estimateParams(arch).active / 1e9).toFixed(1)}B).`);
+  if (arch.maxContext && o.ctx > arch.maxContext) notes.push(`⚠ ${intFmt(o.ctx)} > model max ${intFmt(arch.maxContext)} tokens.`);
+  if (o.runtime === 'vllm') notes.push('vLLM: fills spare memory with KV cache; short requests share it.');
+  else notes.push('llama.cpp: full context per slot at start-up (Ollama: × OLLAMA_NUM_PARALLEL).');
+  if (o.gpuLabel.startsWith('DGX Spark')) notes.push('DGX Spark: 128 GB shared with the CPU, ~119.7 GiB counted.');
+  if (o.gpuLabel.startsWith('Ryzen AI Max')) notes.push('Ryzen AI Max+: BIOS VGM share counted (Linux GTT can give more).');
+  if (o.gpuLabel.startsWith('Mac')) notes.push('Mac: GPU gets ~75% of unified memory by default (raisable).');
   const ul = el('ul', undefined, 'vr-notes');
   for (const n of notes) ul.append(el('li', n));
   more.append(ul);
@@ -844,7 +852,7 @@ function render() {
   lastSummary = [
     `${archSource}, ${o.params}B params, ${o.bits} bits/weight, KV ${$('vr-kv').selectedOptions[0].textContent}`,
     `${intFmt(o.ctx)} tokens × ${o.concurrency} concurrent on ${o.gpus}× ${o.gpuLabel} (${Math.round(o.util * 100)}% usable, ${RUNTIMES[o.runtime].label})`,
-    verdict.textContent,
+    verdictText,
     ...rows.map(([a, b, c]) => `${a}${per}: ${b} (${c})`),
     `Max concurrent requests at ${intFmt(o.ctx)} tokens: ${intFmt(r.maxConcurrent)}`,
     `Longest single request: ${intFmt(r.maxCtx)} tokens`,
@@ -852,7 +860,7 @@ function render() {
   ].join('\n');
   lastExport = {
     results: [
-      verdict.textContent,
+      verdictText,
       ...rows.map(([a, b, c]) => `${a}${per}: ${b} (${c})`),
       `Max concurrent requests at ${intFmt(o.ctx)} tokens: ${intFmt(r.maxConcurrent)}`,
       `Longest single request: ${intFmt(r.maxCtx)} tokens`,
@@ -905,7 +913,6 @@ function applySpec() {
   const parts = [head];
   if (res.notes.length) parts.push(el('p', 'Defaults used: ' + res.notes.join('; ') + '.', 'muted'));
   parts.push(...sourcesLine(res.root));
-  parts.push(el('p', 'Change anything in Quick settings or Advanced settings below.', 'muted'));
   showResult(box, res, { okParts: parts });
   lastSources = Array.isArray(res.root.sources) ? res.root.sources.filter((u) => typeof u === 'string') : [];
 }
