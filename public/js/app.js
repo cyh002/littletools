@@ -51,6 +51,7 @@ function show() {
     else t.removeAttribute('aria-current');
   }
   loadFrame(id);
+  quick.show(id);
   if (id === 'sql') sql.load(); // the SQLite WASM only downloads when someone opens SQL
 }
 
