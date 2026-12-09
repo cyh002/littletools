@@ -3,7 +3,7 @@ import {execSync} from 'node:child_process';
 const ref=process.argv[2]||'origin/main';
 try{execSync('git fetch -q origin',{stdio:'ignore'});}catch{}
 const want=execSync('git rev-parse '+ref).toString().trim();
-const targets={pages:'https://tools.chriscyanya.com/version.json',paste:'https://paste.chriscyanya.com/version',hooks:'https://hooks.chriscyanya.com/version',mock:'https://mock.chriscyanya.com/version'};
+const targets={pages:'https://tools.chriscyanya.com/version.json',paste:'https://paste.chriscyanya.com/version',hooks:'https://hooks.chriscyanya.com/version',mock:'https://mock.chriscyanya.com/version',mcp:'https://mcp.chriscyanya.com/version'};
 let bad=0;
 for(const [name,url] of Object.entries(targets)){
   let got='unreachable';
