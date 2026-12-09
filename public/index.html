@@ -6,10 +6,10 @@
   <meta name="robots" content="noindex">
   <meta name="color-scheme" content="dark">
   <title>little tools</title>
-  <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator and a keyboard, webcam and mic check.">
+  <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, and file converters.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=18">
-  <script type="module" src="/js/app.js?v=22"></script>
+  <link rel="stylesheet" href="/style.css?v=19">
+  <script type="module" src="/js/app.js?v=23"></script>
 </head>
 <body>
 <header class="top">
@@ -40,6 +40,7 @@
     <a href="#vram" data-tab="vram"><kbd>V</kbd>VRAM</a>
     <a href="#cost" data-tab="cost"><kbd>C</kbd>Cost</a>
     <a href="#devices" data-tab="devices"><kbd>D</kbd>Devices</a>
+    <a href="#convert" data-tab="convert"><kbd>X</kbd>Convert</a>
   </nav>
 
   <!-- 01 Generate -->
@@ -292,7 +293,7 @@ ORDER BY total_spend DESC;</textarea>
   <!-- 05 Decode -->
   <section id="decode" class="lab" hidden>
     <div class="section-head">
-      <div><h2>Decode</h2><p>Paste a JWT, Base64, a URL, percent-encoding or a Unix timestamp. It works out which.</p></div>
+      <div><h2>Decode</h2><p>Paste a JWT, Base64 (or a data: URL), a URL, percent-encoding or a Unix timestamp. It works out which.</p></div>
       <span class="tag local">in browser</span>
     </div>
     <div class="columns">
@@ -309,6 +310,8 @@ ORDER BY total_spend DESC;</textarea>
           <button class="secondary" type="button" data-encode="hex">Hex</button>
           <button class="secondary" type="button" data-encode="now">Now → timestamp</button>
         </div>
+        <h3 class="spaced">File → Base64 <span class="muted">up to 5 MB · Base64 → file: paste it above</span></h3>
+        <input type="file" id="decode-file" aria-label="File to encode as Base64">
       </div>
       <div class="panel">
         <h3>Decoded</h3>
@@ -686,9 +689,94 @@ ORDER BY total_spend DESC;</textarea>
     </div>
   </section>
 
+  <!-- 14 Convert -->
+  <section id="convert" class="lab" hidden>
+    <div class="section-head">
+      <div><h2>Convert</h2><p>Images, PDF, spreadsheets, Markdown. Files never leave this tab.</p></div>
+      <span class="tag local">in browser</span>
+    </div>
+    <div class="co-modes cv-modes" role="radiogroup" aria-label="Converter">
+      <label><input type="radio" name="cv-mode" value="image" checked> Images</label>
+      <label><input type="radio" name="cv-mode" value="pdf"> Images → PDF</label>
+      <label><input type="radio" name="cv-mode" value="sheet"> Spreadsheet</label>
+      <label><input type="radio" name="cv-mode" value="md"> Markdown</label>
+    </div>
+
+    <div class="columns" data-cv="image">
+      <div class="panel">
+        <label class="cv-drop" for="cv-img-files"><strong>Drop images or click</strong><span class="muted">PNG · JPG · WebP · GIF · BMP · SVG · HEIC · AVIF</span></label>
+        <input type="file" id="cv-img-files" class="cv-file" multiple accept="image/*,.heic,.heif,.svg">
+        <div class="row">
+          <div><label for="cv-img-format">Save as</label><select id="cv-img-format"><option value="image/png">PNG</option><option value="image/jpeg" selected>JPG</option><option value="image/webp">WebP</option></select></div>
+          <div><label for="cv-img-width">Max width <span class="muted">px</span></label><input id="cv-img-width" type="number" min="1" step="1" inputmode="numeric" placeholder="original"></div>
+        </div>
+        <div class="row">
+          <div data-cv-lossy><label for="cv-img-quality">Quality <span id="cv-img-quality-out" class="muted">85</span></label><input id="cv-img-quality" type="range" min="10" max="100" value="85"></div>
+          <div data-cv-jpg><label for="cv-img-bg">Fill transparency</label><input id="cv-img-bg" type="color" value="#ffffff"></div>
+        </div>
+        <div class="actions"><button id="cv-img-zip" type="button" disabled>Download all (.zip)</button><button id="cv-img-clear" class="secondary" type="button">Clear</button></div>
+        <p class="status" id="cv-img-status" role="status"></p>
+      </div>
+      <div class="panel"><div id="cv-img-out" class="cv-list"></div></div>
+    </div>
+
+    <div class="columns" data-cv="pdf" hidden>
+      <div class="panel">
+        <label class="cv-drop" for="cv-pdf-files"><strong>Drop images or click</strong><span class="muted">one page each · reorder on the right</span></label>
+        <input type="file" id="cv-pdf-files" class="cv-file" multiple accept="image/*,.heic,.heif,.svg">
+        <div class="row">
+          <div><label for="cv-pdf-size">Page size</label><select id="cv-pdf-size"><option value="fit">Same as image</option><option value="a4">A4</option><option value="letter">US Letter</option></select></div>
+          <div><label for="cv-pdf-quality">Quality <span id="cv-pdf-quality-out" class="muted">85</span></label><input id="cv-pdf-quality" type="range" min="10" max="100" value="85"></div>
+        </div>
+        <label class="check"><input id="cv-pdf-margin" type="checkbox"> Margin</label>
+        <div class="actions"><button id="cv-pdf-make" type="button" disabled>Download PDF</button><button id="cv-pdf-clear" class="secondary" type="button">Clear</button></div>
+        <p class="status" id="cv-pdf-status" role="status"></p>
+      </div>
+      <div class="panel"><div id="cv-pdf-out" class="cv-list"></div></div>
+    </div>
+
+    <div class="columns" data-cv="sheet" hidden>
+      <div class="panel">
+        <label class="cv-drop" for="cv-sheet-file"><strong>Drop a spreadsheet or click</strong><span class="muted">XLSX · XLS · ODS · CSV · TSV · JSON</span></label>
+        <input type="file" id="cv-sheet-file" class="cv-file" accept=".xlsx,.xlsm,.xlsb,.xls,.ods,.csv,.tsv,.txt,.json,text/csv,application/json">
+        <label for="cv-sheet-text">…or paste CSV, rows copied from Excel, or JSON</label>
+        <textarea id="cv-sheet-text" rows="7" spellcheck="false" autocomplete="off" placeholder='name,qty&#10;Widget,3   or   [{"name":"Widget","qty":3}]'></textarea>
+        <p class="status" id="cv-sheet-status" role="status"></p>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <select id="cv-sheet-pick" class="compact" aria-label="Sheet" hidden></select>
+          <div class="actions tight">
+            <button class="secondary small" type="button" data-cv-save="csv" disabled>CSV</button>
+            <button class="secondary small" type="button" data-cv-save="tsv" disabled>TSV</button>
+            <button class="secondary small" type="button" data-cv-save="json" disabled>JSON</button>
+            <button class="secondary small" type="button" data-cv-save="xlsx" disabled>XLSX</button>
+            <button class="secondary small" type="button" data-cv-copy="json" disabled>Copy JSON</button>
+          </div>
+        </div>
+        <div id="cv-sheet-out"></div>
+      </div>
+    </div>
+
+    <div class="columns" data-cv="md" hidden>
+      <div class="panel">
+        <div class="panel-head"><label for="cv-md-in">Markdown</label><label class="cv-open secondary small" for="cv-md-file">Open .md</label></div>
+        <input type="file" id="cv-md-file" class="cv-file" accept=".md,.markdown,.txt,text/markdown,text/plain">
+        <textarea id="cv-md-in" rows="16" spellcheck="false" autocomplete="off"></textarea>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Preview</h3>
+          <div class="actions tight"><button id="cv-md-copy" class="secondary small" type="button">Copy HTML</button><button id="cv-md-save" class="secondary small" type="button">Download .html</button></div>
+        </div>
+        <div id="cv-md-out" class="cv-md"></div>
+      </div>
+    </div>
+  </section>
+
   <footer>
     <span>littletools · no accounts, no tracking · <span id="version" class="mono"></span></span>
-    <span>press 1–9, 0, V, C or D to switch</span>
+    <span>press 1–9, 0, V, C, D or X to switch</span>
   </footer>
 </main>
 </body>

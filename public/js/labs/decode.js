@@ -1,6 +1,10 @@
 // Decode: paste a JWT, Base64, URL, percent-encoded text or a Unix timestamp; it works out which.
 // Also encodes the other way. Everything runs in this tab.
-import { $, el, status, copyWithFeedback, relative, table } from '../ui.js';
+import { $, el, status, copyWithFeedback, relative, table, saveBlob } from '../ui.js';
+import { sniff, parseDataUrl, humanBytes } from './convert-core.js';
+
+const MAX_FILE_BYTES = 5 * 1024 * 1024;
+const SHOW_CHARS = 4000; // longer Base64 is copied in full but only partly shown
 
 const SAMPLE = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyXzQyIiwibmFtZSI6IlNhbXBsZSBVc2VyIiwic2NvcGUiOiJyZWFkOm9yZGVycyIsImlzcyI6Imh0dHBzOi8vYXV0aC5leGFtcGxlLmNvbSIsImlhdCI6MTc5NjA4MzIwMCwiZXhwIjoxNzk2MDg2ODAwfQ.c2lnbmF0dXJlLW5vdC12ZXJpZmllZA';
 
@@ -55,12 +59,12 @@ function card(title, ...children) {
   return box;
 }
 
-function copyable(text, className = 'preview') {
+function copyable(text, className = 'preview', copyText = text) {
   const wrap = el('div', undefined, 'copyable');
   const pre = el('pre', text, className);
   const b = el('button', 'Copy', 'secondary small');
   b.type = 'button';
-  b.addEventListener('click', () => copyWithFeedback(b, text));
+  b.addEventListener('click', () => copyWithFeedback(b, copyText));
   wrap.append(pre, b);
   return wrap;
 }
@@ -71,6 +75,44 @@ function kv(rows) {
   wrap.querySelector('thead').remove();
   return wrap;
 }
+
+function previewImage(bytes, mime) {
+  const c = el('canvas', undefined, 'b64-img');
+  const blob = new Blob([bytes], { type: mime });
+  const paint = (img, w, h) => {
+    const s = Math.min(1, 480 / w);
+    c.width = Math.max(1, Math.round(w * s));
+    c.height = Math.max(1, Math.round(h * s));
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  };
+  if (mime === 'image/svg+xml') {
+    // data: images are allowed by the CSP; blob: images are not.
+    const img = new Image();
+    blob.text().then((t) => { img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(t); return img.decode(); })
+      .then(() => paint(img, img.naturalWidth || 300, img.naturalHeight || 150)).catch(() => c.remove());
+  } else {
+    createImageBitmap(blob).then((b) => paint(b, b.width, b.height)).catch(() => c.remove());
+  }
+  return c;
+}
+
+/** Bytes decoded from Base64: what they look like, an image preview, and a Save button. */
+function bytesCard(bytes, mimeHint) {
+  const kind = sniff(bytes) || (mimeHint && mimeHint !== 'application/octet-stream' ? { ext: (mimeHint.split('/')[1] || 'bin').replace('jpeg', 'jpg').replace(/\+.*/, ''), mime: mimeHint } : null);
+  const parts = [el('p', `${humanBytes(bytes.length)}${kind ? ' · ' + kind.mime : ' of binary data'}`, 'muted')];
+  if (kind?.mime.startsWith('image/')) parts.push(previewImage(bytes, kind.mime));
+  else parts.push(copyable(hex(bytes)));
+  const save = el('button', `Save as .${kind?.ext || 'bin'}`, 'secondary small');
+  save.type = 'button';
+  save.onclick = () => saveBlob('decoded.' + (kind?.ext || 'bin'), new Blob([bytes], { type: kind?.mime || 'application/octet-stream' }));
+  const row = el('div', undefined, 'actions');
+  row.append(save);
+  parts.push(row);
+  return card(`Base64 → ${kind ? kind.ext.toUpperCase() : 'file'}`, ...parts);
+}
+
+/** Long text is cut short on screen; Copy still copies all of it. */
+const copyableLong = (text) => copyable(text.length > SHOW_CHARS ? text.slice(0, SHOW_CHARS) + ` … (${(text.length - SHOW_CHARS).toLocaleString()} more characters)` : text, 'preview', text);
 
 const CLAIMS = { iss: 'issuer', sub: 'subject', aud: 'audience', exp: 'expires', nbf: 'not before', iat: 'issued at', jti: 'token id', azp: 'authorized party' };
 
@@ -114,6 +156,11 @@ function detect(input) {
   const found = [];
   if (!s) return found;
 
+  const dataUrl = parseDataUrl(s);
+  if (dataUrl) {
+    try { found.push(['data: URL', [bytesCard(b64ToBytes(dataUrl.b64), dataUrl.mime)]]); } catch { /* bad Base64 inside */ }
+    return found;
+  }
   if (/^[\w-]+\.[\w-]+\.[\w-]*$/.test(s)) {
     try { found.push(['JWT', renderJwt(decodeJwt(s))]); } catch { /* not a JWT */ }
   }
@@ -142,11 +189,10 @@ function detect(input) {
         let pretty = text;
         try { pretty = JSON.stringify(JSON.parse(text), null, 2); } catch { /* not JSON */ }
         parts.push(copyable(pretty));
-      } else {
-        parts.push(el('p', `${bytes.length} bytes of binary data:`, 'muted'), copyable(hex(bytes)));
       }
       // Plain words like "hello" are valid Base64 too, so only trust it when it decodes to readable text or is long.
-      if (printable || s.length >= 16) found.push(['Base64', [card(`Base64 → ${printable ? 'text' : 'bytes'} (${bytes.length} bytes)`, ...parts)]]);
+      if (printable && sniff(bytes)?.ext !== 'svg') found.push(['Base64', [card(`Base64 → text (${bytes.length} bytes)`, ...parts)]]);
+      else if (printable || s.length >= 16) found.push(['Base64', [bytesCard(bytes)]]);
     } catch { /* not Base64 */ }
   }
   return found;
@@ -180,7 +226,21 @@ function encode(kind) {
   $('decode-kind').textContent = '';
 }
 
+async function encodeFile(file) {
+  if (!file) return;
+  if (file.size > MAX_FILE_BYTES) return status('decode-status', `That file is ${humanBytes(file.size)}; the limit here is ${humanBytes(MAX_FILE_BYTES)}.`, true);
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const b64 = bytesToB64(bytes);
+  const mime = file.type || sniff(bytes)?.mime || 'application/octet-stream';
+  const parts = [el('p', `${file.name} · ${humanBytes(bytes.length)} → ${humanBytes(b64.length)} of Base64`, 'muted')];
+  if (mime.startsWith('image/')) parts.push(previewImage(bytes, mime));
+  $('decode-out').replaceChildren(card('Base64', ...parts, copyableLong(b64)), card('data: URL', copyableLong(`data:${mime};base64,${b64}`)));
+  $('decode-kind').textContent = '';
+  status('decode-status', 'File encoded. To turn Base64 back into a file, paste it in the box.');
+}
+
 export function init() {
+  $('decode-file').addEventListener('change', (e) => { encodeFile(e.target.files[0]); e.target.value = ''; });
   $('decode-in').value = SAMPLE;
   $('decode-in').addEventListener('input', render);
   document.querySelectorAll('[data-encode]').forEach((b) => b.addEventListener('click', () => encode(b.dataset.encode)));

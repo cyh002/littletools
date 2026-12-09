@@ -39,6 +39,7 @@
     <a href="#vram">V VRAM</a>
     <a href="#cost">C Cost</a>
     <a href="#devices">D Devices</a>
+    <a href="#convert">X Convert</a>
     <a href="#check">5-minute check</a>
   </nav>
 
@@ -216,6 +217,10 @@ ORDER BY revenue DESC;</pre><button class="secondary small" type="button" data-c
       <li>
         <h3>Encode the other way</h3>
         <p>Type any text, then press <b>Base64</b>, <b>URL-encode</b> or <b>Hex</b>. <b>Now → timestamp</b> gives the current Unix time.</p>
+      </li>
+      <li>
+        <h3>Files and Base64</h3>
+        <p><b>File → Base64</b> turns a file (up to 5 MB) into Base64 and a <code>data:</code> URL. Going back: paste Base64 or a <code>data:</code> URL into the box, and <b>Save as</b> gives you the file. Images get a preview.</p>
       </li>
     </ol>
     <p class="tip">The signature on a JWT is <b>not checked</b>: Decode shows what a token says, not whether it's genuine. Prefer expired or test tokens.</p>
@@ -396,6 +401,17 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
       <li><strong>Speakers</strong>: Left, Both, Right. Each side should only come from that side.</li>
     </ol>
     <p class="tip">Fn and OS shortcuts never reach a web page. The camera and mic stop when you switch tools; the recording is never uploaded or saved.</p>
+  </section>
+
+  <section id="convert" class="doc">
+    <div class="doc-head"><h2><kbd>X</kbd> Convert</h2><span class="tag local">in browser</span></div>
+    <ol>
+      <li><strong>Images</strong>: drop PNG, JPG, WebP, GIF, BMP, SVG, HEIC (iPhone) or AVIF. Pick <strong>Save as</strong>, quality and an optional max width. Save one, or <strong>Download all (.zip)</strong>.</li>
+      <li><strong>Images → PDF</strong>: drop images, reorder with ↑ ↓, pick a page size, <strong>Download PDF</strong>. One image per page.</li>
+      <li><strong>Spreadsheet</strong>: drop XLSX, XLS, ODS, CSV, TSV or JSON, or paste (rows copied from Excel work). Save the sheet as CSV, TSV or JSON, or the workbook as XLSX.</li>
+      <li><strong>Markdown</strong>: type or open a <code>.md</code>; copy the HTML or download a page.</li>
+    </ol>
+    <p class="tip">Nothing is uploaded. Not here: Word, PDF → anything, audio and video. JPG has no transparency, so transparent areas get the fill color. A very large photo may need a max width on phones.</p>
   </section>
 
   <!-- Check -->

@@ -1,6 +1,6 @@
 # LittleTools
 
-A small developer workbench at **https://tools.chriscyanya.com**, reached from the Tools key on link.chriscyanya.com. Thirteen tools, no accounts, nothing for visitors to configure, no tracking.
+A small developer workbench at **https://tools.chriscyanya.com**, reached from the Tools key on link.chriscyanya.com. Fourteen tools, no accounts, nothing for visitors to configure, no tracking.
 
 | Key | Tool | What it does | Runs on |
 |---|---|---|---|
@@ -17,6 +17,7 @@ A small developer workbench at **https://tools.chriscyanya.com**, reached from t
 | V | VRAM | GPU memory to serve a model: weights, KV cache (GQA, MLA, sliding window), activations and overhead; max concurrent requests; presets or a pasted config.json | Browser |
 | C | Cost | What a batch of LLM calls costs: text generation with prompt caching and the batch API, or embeddings with chunk overlap; tokens from a pasted document; budget at a percentile, per document and for the whole batch. An AI prompt fills in current prices as JSON | Browser |
 | D | Devices | Keyboard (every key, how many held at once), webcam (resolution, fps, snapshot), mic (level, 10-second record and playback) and left/right speaker tones. Nothing is uploaded; streams stop when you switch tools | Browser |
+| X | Convert | Images between PNG, JPG and WebP (reads HEIC, SVG, AVIF), images to one PDF, spreadsheets between XLSX, CSV, TSV and JSON, Markdown to HTML | Browser (SheetJS, marked, libheif WASM; vendored) |
 
 How to use each tool: https://tools.chriscyanya.com/docs (source: `public/docs/`).
 
@@ -30,7 +31,7 @@ workers/mock/            Mock API          → mock.chriscyanya.com   (Durable O
 workers/live-webhook/    Webhook Inspector → hooks.chriscyanya.com  (Durable Objects: Registry, Hook)
 workers/paste/           Transfer          → paste.chriscyanya.com  (Durable Object: PasteStore)
 workers/shared/          quota, bounded-read, token and Turnstile helpers
-scripts/                 build (vendors SQL WASM, writes version.json), deploy, verify
+scripts/                 build (vendors SQL WASM and the Convert libraries, writes version.json), deploy, verify
 tests/                   unit tests (npm test); tests/e2e/ real-browser tests (npm run e2e)
 ```
 
@@ -91,7 +92,7 @@ Also true for all three: no arbitrary proxying or forwarding, no executable HTML
 
 Application limits reduce abuse but cannot stop someone burning Cloudflare free-tier request quotas with junk traffic. Add WAF rate-limiting rules for `POST /api/create` (mock), `POST /create` and `/w/*` (hooks) and `/api/paste/*` (paste). Never upgrade plans without review. No security audit is claimed.
 
-SQL: 1 MB CSV, 100 columns, 10,000 rows, 20 statements, 1,000 result rows, 10-second timeout; in-memory only. Regex: 1-second timeout. Endpoint Lab: direct browser requests only (CORS applies), no cookies, no redirects, 25-second timeout, 128 KiB responses; explicit confirmation for tool calls and mutations.
+SQL: 1 MB CSV, 100 columns, 10,000 rows, 20 statements, 1,000 result rows, 10-second timeout; in-memory only. Regex: 1-second timeout. Convert: 50 images of 50 MB each, 25 MB spreadsheets, 5 MB for Decode's file → Base64; all in memory, nothing uploaded. Endpoint Lab: direct browser requests only (CORS applies), no cookies, no redirects, 25-second timeout, 128 KiB responses; explicit confirmation for tool calls and mutations.
 
 ## Testing
 
