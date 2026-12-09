@@ -31,7 +31,7 @@ function job(data, statusId = 'sql-status') {
   started = performance.now();
   status(jobStatus, 'Running…');
   if (!worker) {
-    worker = new Worker('/js/sql-engine.js');
+    worker = new Worker('/js/sql-engine.js?v=2');
     worker.onerror = () => stop('SQL engine failed to load. Run npm install and npm run build before deploying.');
     worker.onmessage = ({ data }) => done(data);
   }
