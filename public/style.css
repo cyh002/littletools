@@ -288,3 +288,13 @@ table.ref td { max-width: none; color: #b9b2a2; }
 /* Mock API, Webhooks and Transfer run in isolated frames; only their height is shared. */
 .tool-frame { display: block; width: 100%; border: 0; background: var(--bg); min-height: 320px; }
 .frame-status { margin: .4rem 0; }
+
+/* Generate lab */
+#gen-form > label:first-child { margin-top: 0; }
+.gen-password { margin-top: .7rem; }
+.gen-password legend { padding: 0; margin-bottom: 0; }
+.gen-password .gen-range { display: flex; justify-content: space-between; margin: .45rem 0 .15rem; }
+.gen-range span { color: var(--gold-text); font-family: var(--mono); }
+#generate input[type=range] { display: block; margin: 0; padding: 0; height: 1.65rem; background: transparent; border: 0; accent-color: var(--gold); }
+#gen-status { margin-bottom: .8rem; }
+#gen-command-box .panel-head { flex-wrap: wrap; }

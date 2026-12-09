@@ -1,4 +1,4 @@
-// 02 SQL: SQLite in a browser worker. Ctrl+Enter runs (just the selection, if any).
+// SQL: SQLite in a browser worker. Ctrl+Enter runs (just the selection, if any).
 import { $, el, status, table, download, copyWithFeedback, onSubmitKey } from '../ui.js';
 import { toCSV } from '../csv.js';
 

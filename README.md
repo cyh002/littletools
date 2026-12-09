@@ -1,17 +1,18 @@
 # LittleTools
 
-A small developer workbench at **https://tools.chriscyanya.com**, reached from the Tools key on link.chriscyanya.com. Eight tools, no accounts, nothing for visitors to configure, no tracking.
+A small developer workbench at **https://tools.chriscyanya.com**, reached from the Tools key on link.chriscyanya.com. Nine tools, no accounts, nothing for visitors to configure, no tracking.
 
 | Key | Tool | What it does | Runs on |
 |---|---|---|---|
-| 1 | Regex | Live matches, groups, replace preview, cheatsheet, share links | Browser (Web Worker) |
-| 2 | SQL | SQLite with a sample shop, CSV import, CSV / Markdown export | Browser (sql.js WASM) |
-| 3 | JSON | Format, minify, sort keys, escape, errors with hints, path queries, collapsible tree | Browser |
-| 4 | Decode | JWTs, Base64/Base64URL, URLs, percent-encoding, timestamps | Browser |
-| 5 | Mock API | Temporary random base URL serving up to 10 synthetic JSON endpoints | `littletools-mock` Worker, embedded |
-| 6 | Webhooks | Temporary URL, requests shown live over a WebSocket, nothing stored | `littletools-live-webhook` Worker, embedded |
-| 7 | Endpoint Lab | OpenAI-compatible model, REST and MCP diagnostics, gateway comparison | Browser (direct requests) |
-| 8 | Transfer | Text (64 KiB) and/or one file (25 MiB), encrypted in the browser, picked up once with a six-digit code within 5 minutes | `littletools-paste` Worker, embedded |
+| 1 | Generate | Passwords with exact character counts, random integers, PINs, UUID v4 and OpenSSL-style tokens | Browser (Web Crypto) |
+| 2 | Regex | Live matches, groups, replace preview, cheatsheet, share links | Browser (Web Worker) |
+| 3 | SQL | SQLite with a sample shop, CSV import, CSV / Markdown export | Browser (sql.js WASM) |
+| 4 | JSON | Format, minify, sort keys, escape, errors with hints, path queries, collapsible tree | Browser |
+| 5 | Decode | JWTs, Base64/Base64URL, URLs, percent-encoding, timestamps | Browser |
+| 6 | Mock API | Temporary random base URL serving up to 10 synthetic JSON endpoints | `littletools-mock` Worker, embedded |
+| 7 | Webhooks | Temporary URL, requests shown live over a WebSocket, nothing stored | `littletools-live-webhook` Worker, embedded |
+| 8 | Endpoint Lab | OpenAI-compatible model, REST and MCP diagnostics, gateway comparison | Browser (direct requests) |
+| 9 | Transfer | Text (64 KiB) and/or one file (25 MiB), encrypted in the browser, picked up once with a six-digit code within 5 minutes | `littletools-paste` Worker, embedded |
 
 How to use each tool: https://tools.chriscyanya.com/docs (source: `public/docs/`).
 
@@ -29,7 +30,7 @@ scripts/                 build (vendors SQL WASM, writes version.json), deploy, 
 tests/                   unit tests (npm test); tests/e2e/ real-browser tests (npm run e2e)
 ```
 
-Tabs 5, 6 and 8 are iframes of each Worker's `/embed/` page. Those are the only routes that may be framed, and only by `https://tools.chriscyanya.com`; the LittleTools CSP frames only those three routes. Frames can send the parent nothing but their height. Each Worker has its own origin, storage and secret, so a bug in one cannot read another's data.
+Tabs 6, 7 and 9 are iframes of each Worker's `/embed/` page. Those are the only routes that may be framed, and only by `https://tools.chriscyanya.com`; the LittleTools CSP frames only those three routes. Frames can send the parent nothing but their height. Each Worker has its own origin, storage and secret, so a bug in one cannot read another's data.
 
 ## Deploying
 

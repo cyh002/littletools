@@ -59,6 +59,88 @@ try {
     await page.waitForFunction(s => document.getElementById('version').textContent === s, sha.slice(0, 7));
   });
 
+  await check('Generate: password counts, validation and clipboard', async () => {
+    await page.locator('[data-tab="generate"][aria-current="page"]').waitFor();
+    assert.equal(await page.locator('#gen-mode').inputValue(), 'password');
+    await page.keyboard.press('2');
+    await page.waitForURL('**/#regex');
+    await page.keyboard.press('3');
+    await page.waitForURL('**/#sql');
+    await page.keyboard.press('1');
+    await page.waitForURL('**/#generate');
+    const output = page.locator('#gen-output');
+    const generate = page.getByRole('button', { name: 'Generate', exact: true });
+    await page.locator('#gen-length').fill('24');
+    await page.locator('#gen-upper').fill('5');
+    await page.locator('#gen-digits').fill('3');
+    await page.locator('#gen-symbols').fill('2');
+    assert.equal(await page.locator('#gen-lower').textContent(), '14');
+    await page.locator('#gen-unambiguous').check();
+    await page.locator('#gen-quantity').fill('3');
+    await generate.click();
+    const values = await output.inputValue();
+    const passwords = values.split('\n');
+    assert.equal(passwords.length, 3);
+    for (const password of passwords) {
+      assert.equal(password.length, 24);
+      assert.equal(password.replace(/[^A-Z]/g, '').length, 5);
+      assert.equal(password.replace(/[^a-z]/g, '').length, 14);
+      assert.equal(password.replace(/\D/g, '').length, 3);
+      assert.equal(password.replace(/[A-Za-z0-9]/g, '').length, 2);
+      assert.doesNotMatch(password, /[Il1O0]/);
+    }
+    await page.locator('#gen-copy').click();
+    await page.locator('#gen-status', { hasText: 'Copied all values.' }).waitFor();
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), values);
+    await page.locator('#gen-clear').click();
+    assert.equal(await output.inputValue(), '');
+    await page.locator('#gen-length').fill('6');
+    await generate.click();
+    assert.equal(await output.inputValue(), '');
+    assert.match(await page.locator('#gen-error').textContent(), /exceed the password length/);
+  });
+
+  await check('Generate: inclusive integer bounds, PINs, UUIDs and random byte encodings', async () => {
+    await page.goto(TOOLS + '#generate');
+    const mode = page.locator('#gen-mode');
+    const output = page.locator('#gen-output');
+    const generate = page.getByRole('button', { name: 'Generate', exact: true });
+    await mode.selectOption('integer');
+    await page.locator('#gen-quantity').fill('3');
+    await page.locator('#gen-min').fill('-9007199254740991');
+    await page.locator('#gen-max').fill('-9007199254740989');
+    await page.locator('#gen-unique').check();
+    await generate.click();
+    assert.deepEqual((await output.inputValue()).split('\n').sort(), [
+      '-9007199254740989', '-9007199254740990', '-9007199254740991',
+    ]);
+    await page.locator('#gen-max').fill('-9007199254740990');
+    await generate.click();
+    assert.equal(await output.inputValue(), '');
+    assert.match(await page.locator('#gen-error').textContent(), /exceeds the number of distinct integers/);
+
+    await mode.selectOption('pin');
+    await generate.click();
+    assert.match(await output.inputValue(), /^\d{6}(?:\n\d{6}){2}$/);
+
+    await mode.selectOption('uuid');
+    await generate.click();
+    for (const uuid of (await output.inputValue()).split('\n')) {
+      assert.match(uuid, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    }
+
+    await mode.selectOption('openssl');
+    await page.locator('#gen-bytes').fill('16');
+    for (const [encoding, pattern] of [
+      ['hex', /^[0-9a-f]{32}$/], ['base64', /^[A-Za-z0-9+/]{22}==$/], ['base64url', /^[A-Za-z0-9_-]{22}$/],
+    ]) {
+      await page.locator('#gen-encoding').selectOption(encoding);
+      await generate.click();
+      for (const token of (await output.inputValue()).split('\n')) assert.match(token, pattern);
+    }
+    assert.equal(await page.locator('#gen-command').textContent(), "openssl rand -base64 16 | tr -d '\\n=' | tr '/+' '_-'");
+  });
+
   await check('Mock API: create, try, edit, CORS from another origin, delete', async () => {
     await page.goto(TOOLS + '#mock');
     const f = frameOf(page, 'mock.chriscyanya.com');

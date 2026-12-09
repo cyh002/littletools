@@ -1,4 +1,4 @@
-// 01 Regex: live matching, capture groups, replace preview, a cheatsheet and share links.
+// Regex: live matching, capture groups, replace preview, a cheatsheet and share links.
 import { $, el, status, copyWithFeedback, table } from '../ui.js';
 
 const PRESETS = {
