@@ -222,6 +222,17 @@ try {
     await page.locator('#vr-config-apply').click();
     assert.equal(await page.locator('#vr-params').inputValue(), '8.03');
     await page.locator('#vr-out', { hasText: 'pasted config.json' }).waitFor();
+    await page.locator('#vr-ai-json').fill('```json\n' + JSON.stringify({
+      hardware: { gpu_name: 'RTX 3090', memory_gib_per_gpu: 24, count: 2, server: 'llamacpp', usable_fraction: 0.95 },
+      workload: { tokens_per_request: 16384, concurrent_requests: 4, kv_cache_dtype: 'q8_0' },
+      model: { name: 'Qwen3 32B AWQ', params_billion: 32.8, weight_format: 'awq4', bits_per_weight: 4.6, config: { model_type: 'qwen3', num_hidden_layers: 64, hidden_size: 5120, num_attention_heads: 64, num_key_value_heads: 8, head_dim: 128, intermediate_size: 25600, vocab_size: 151936, max_position_embeddings: 40960 } },
+    }) + '\n```');
+    await page.locator('#vr-ai-apply').click();
+    await page.locator('#vr-ai-status', { hasText: 'Filled in hardware, workload, model config' }).waitFor();
+    assert.equal(await page.locator('#vr-gpu').inputValue(), 'rtx-3090');
+    assert.equal(await page.locator('#vr-gpus').inputValue(), '2');
+    assert.equal(await page.locator('#vr-ctx').inputValue(), '16384');
+    await page.locator('#vr-detail-title', { hasText: 'Qwen3 32B AWQ' }).waitFor();
   });
 
   await check('Mock API: paste routes, create, try, edit, CORS from another origin, delete', async () => {

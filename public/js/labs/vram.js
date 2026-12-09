@@ -262,8 +262,74 @@ const intFmt = (n) => new Intl.NumberFormat('en-US').format(n);
 
 // ---------- page ----------
 
+// ---------- AI-filled spec: a prompt out, JSON back in ----------
+
+const SERVERS = { vllm: 'vllm', sglang: 'vllm', tensorrt: 'vllm', 'tensorrt-llm': 'vllm', llamacpp: 'llamacpp', 'llama.cpp': 'llamacpp', ollama: 'llamacpp', 'lm studio': 'llamacpp', lmstudio: 'llamacpp' };
+
+/** The prompt to paste into an AI: rules plus the current settings as the JSON to fill in. */
+export function buildPrompt(spec) {
+  return `I'm working out how much GPU memory it takes to serve an LLM. Fill in the JSON below for my setup, then reply with only the completed JSON in one \`\`\`json code block.
+
+My setup: <describe it here: GPUs and how many, the model and the exact checkpoint, the server, tokens per request, and how many requests at once>
+
+Rules:
+- model.config: the model's config.json from its Hugging Face repo, copied unchanged. For a multimodal model, its text_config is enough. It must include model_type, num_hidden_layers, hidden_size, num_attention_heads, num_key_value_heads, head_dim, intermediate_size, vocab_size and max_position_embeddings, plus any sliding_window or layer_types, mixture-of-experts fields (num_experts or num_local_experts, num_experts_per_tok, moe_intermediate_size) and compressed-attention fields (kv_lora_rank, qk_rope_head_dim).
+- model.params_billion: the published total parameter count of the text model, in billions.
+- model.weight_format: one of ${QUANTS.map((q) => q[0]).join(', ')}.
+- model.bits_per_weight: the effective bits per weight of that exact checkpoint, which is its file size in bytes × 8 ÷ parameters. This matters when parts stay at higher precision (for example 4-bit experts with BF16 attention).
+- hardware.memory_gib_per_gpu: the memory one GPU can actually use, in GiB, as nvidia-smi or the vendor reports it. For unified-memory machines (Apple silicon, DGX Spark, Ryzen AI Max) give the share the GPU can address, not the total RAM.
+- hardware.server: "vllm" (also SGLang, TensorRT-LLM) or "llamacpp" (also Ollama, LM Studio).
+- hardware.usable_fraction: the share of GPU memory the server may use. vLLM's gpu_memory_utilization defaults to 0.9; use 0.95 for llama.cpp.
+- workload.kv_cache_dtype: one of ${KV_TYPES.map((k) => k[0]).join(', ')}.
+- Use null for anything you can't confirm from a source. Don't guess.
+- List the pages you used in sources.
+
+These are my current settings. Replace them with mine:
+
+\`\`\`json
+${JSON.stringify(spec, null, 2)}
+\`\`\``;
+}
+
+/** Reads the AI's reply: a bare object, a fenced block, or JSON with prose around it. */
+export function parseSpec(text) {
+  const t = String(text || '');
+  const start = t.indexOf('{');
+  const end = t.lastIndexOf('}');
+  if (start < 0 || end < start) throw Error('No JSON object found');
+  let root;
+  try { root = JSON.parse(t.slice(start, end + 1)); } catch (err) { throw Error('Not valid JSON: ' + err.message); }
+  const h = root.hardware || {}, w = root.workload || {}, m = root.model || {};
+  const pos = (v) => (typeof v === 'number' && v > 0 ? v : typeof v === 'string' && Number(v) > 0 ? Number(v) : null);
+  const out = { missing: [] };
+  const need = (key, v, label) => { if (v === null || v === undefined) out.missing.push(label); else out[key] = v; };
+
+  need('gpuName', typeof h.gpu_name === 'string' && h.gpu_name.trim() ? h.gpu_name.trim() : null, 'GPU name');
+  need('gpuGiB', pos(h.memory_gib_per_gpu), 'memory per GPU');
+  need('count', pos(h.count) && Math.round(pos(h.count)), 'GPU count');
+  need('server', SERVERS[String(h.server || '').toLowerCase().trim()] || null, 'server');
+  const util = pos(h.usable_fraction);
+  need('util', util === null ? null : util > 1 ? util / 100 : util, 'usable fraction');
+  need('ctx', pos(w.tokens_per_request) && Math.round(pos(w.tokens_per_request)), 'tokens per request');
+  need('concurrency', pos(w.concurrent_requests) && Math.round(pos(w.concurrent_requests)), 'concurrent requests');
+  const kv = String(w.kv_cache_dtype || '').toLowerCase().replace('bf16', 'fp16');
+  need('kv', KV_TYPES.some((k) => k[0] === kv) ? kv : null, 'KV cache precision');
+  need('modelName', typeof m.name === 'string' && m.name.trim() ? m.name.trim() : null, 'model name');
+  need('params', pos(m.params_billion), 'parameters');
+  need('quant', QUANTS.some((q) => q[0] === m.weight_format) ? m.weight_format : null, 'weight format');
+  need('bits', pos(m.bits_per_weight), 'bits per weight');
+  if (m.config && typeof m.config === 'object') {
+    try { out.arch = parseConfig(m.config); out.config = m.config; } catch (err) { out.missing.push('model config (' + err.message + ')'); }
+  } else out.missing.push('model config');
+  if (out.util !== undefined && !(out.util > 0 && out.util <= 1)) { delete out.util; out.missing.push('usable fraction'); }
+  out.sources = Array.isArray(root.sources) ? root.sources.filter((x) => typeof x === 'string') : [];
+  return out;
+}
+
 let arch = null;
 let archSource = '';
+let archConfig = null; // the raw config.json behind `arch`, for the AI prompt
+let customGpuName = '';
 
 function option(value, label) {
   const o = el('option', label);
@@ -274,6 +340,7 @@ function option(value, label) {
 function loadPreset(id) {
   const p = PRESETS.find((x) => x[0] === id);
   arch = parseConfig(p[4]);
+  archConfig = p[4];
   archSource = p[1];
   $('vr-params').value = String(p[2]);
   $('vr-quant').value = p[3];
@@ -284,6 +351,7 @@ function loadPreset(id) {
 function applyConfig() {
   try {
     arch = parseConfig($('vr-config').value);
+    archConfig = JSON.parse($('vr-config').value);
     archSource = 'pasted config.json';
     $('vr-params').value = (estimateParams(arch).total / 1e9).toFixed(2);
     $('vr-preset').value = '';
@@ -306,7 +374,7 @@ function readOpts() {
     ctx: Math.round(Number($('vr-ctx').value)),
     concurrency: Math.round(Number($('vr-conc').value)),
     gpuMiB,
-    gpuLabel: gpu[0] === 'custom' ? `${$('vr-custom-gb').value} GiB GPU` : gpu[1],
+    gpuLabel: gpu[0] === 'custom' ? (customGpuName ? `${customGpuName} (${$('vr-custom-gb').value} GiB)` : `${$('vr-custom-gb').value} GiB GPU`) : gpu[1],
     gpus: Number($('vr-gpus').value),
     util: Number($('vr-util').value) / 100,
     runtime: $('vr-runtime').value,
@@ -635,6 +703,73 @@ function render() {
   ].join('\n');
 }
 
+/** A listed GPU with the same name and memory, so its notes apply; otherwise the JSON's own figures are used. */
+export function matchGpu(name, gib) {
+  if (!name || !gib) return null;
+  const norm = (x) => x.toLowerCase().replace(/nvidia|geforce|amd|radeon|\(.*?\)|\d+\s*gb\b|hbm\d*e?|sxm\d*|pcie|nvl|[^a-z0-9+]/g, '');
+  const n = norm(name);
+  if (!n) return null;
+  return GPUS.find((g) => g[0] !== 'custom' && !g[0].startsWith('mac') && norm(g[1].split(',')[0]) === n && Math.abs(g[2] / 1024 - gib) < 0.5) || null;
+}
+
+/** The current form as the JSON the AI fills in. */
+function currentSpec() {
+  const o = readOpts();
+  const gpu = GPUS.find((g) => g[0] === $('vr-gpu').value);
+  return {
+    hardware: {
+      gpu_name: gpu[0] === 'custom' ? customGpuName || null : gpu[1],
+      memory_gib_per_gpu: Math.round(o.gpuMiB / 1024 * 10) / 10,
+      count: o.gpus,
+      server: o.runtime,
+      usable_fraction: o.util,
+    },
+    workload: { tokens_per_request: o.ctx, concurrent_requests: o.concurrency, kv_cache_dtype: $('vr-kv').value },
+    model: {
+      name: archSource,
+      params_billion: o.params,
+      weight_format: $('vr-quant').value,
+      bits_per_weight: o.bits,
+      config: archConfig,
+    },
+    sources: [],
+  };
+}
+
+function applySpec() {
+  let s;
+  try { s = parseSpec($('vr-ai-json').value); } catch (err) { return status('vr-ai-status', err.message, true); }
+  const done = [];
+  if (s.gpuGiB) {
+    const known = matchGpu(s.gpuName, s.gpuGiB);
+    if (known) { $('vr-gpu').value = known[0]; customGpuName = ''; }
+    else { $('vr-gpu').value = 'custom'; $('vr-custom-gb').value = String(s.gpuGiB); customGpuName = s.gpuName || ''; }
+  }
+  if (s.count) {
+    if (![...$('vr-gpus').options].some((op) => op.value === String(s.count))) $('vr-gpus').append(option(String(s.count), String(s.count)));
+    $('vr-gpus').value = String(s.count);
+  }
+  if (s.server) $('vr-runtime').value = s.server;
+  if (s.util) $('vr-util').value = String(Math.round(s.util * 100));
+  if (s.gpuGiB || s.count) done.push('hardware');
+  if (s.ctx) $('vr-ctx').value = String(s.ctx);
+  if (s.concurrency) $('vr-conc').value = String(s.concurrency);
+  if (s.kv) $('vr-kv').value = s.kv;
+  if (s.ctx || s.concurrency || s.kv) done.push('workload');
+  if (s.arch) {
+    arch = s.arch; archConfig = s.config; archSource = s.modelName || 'model from JSON';
+    $('vr-preset').value = PRESETS.find((p) => p[1] === s.modelName)?.[0] || '';
+    $('vr-params').value = s.params ? String(s.params) : (estimateParams(arch).total / 1e9).toFixed(2);
+    done.push('model config');
+  } else if (s.params) $('vr-params').value = String(s.params);
+  if (s.quant) $('vr-quant').value = s.quant;
+  $('vr-bits').value = s.bits ? String(s.bits) : '';
+  render();
+  const fmt = QUANTS.find((q) => q[0] === $('vr-quant').value);
+  const missing = s.missing.filter((x) => x !== 'GPU name' || !s.gpuGiB).map((x) => (x === 'bits per weight' ? `bits per weight (using ${fmt[1].split(/ \(|,/)[0]}'s ${fmt[2]})` : x));
+  status('vr-ai-status', (done.length ? 'Filled in ' + done.join(', ') + '.' : 'Nothing to fill in.') + (missing.length ? ' Not in the JSON: ' + missing.join(', ') + '.' : '') + (s.arch && !s.params ? ' Parameters estimated from the config.' : ''), !done.length);
+}
+
 export function init() {
   const preset = $('vr-preset');
   preset.append(option('', 'Pasted config.json'));
@@ -654,6 +789,10 @@ export function init() {
   }
   document.querySelectorAll('[data-ctx]').forEach((b) => b.addEventListener('click', () => { $('vr-ctx').value = b.dataset.ctx; render(); }));
   $('vr-config-apply').onclick = applyConfig;
+  $('vr-ai-copy').onclick = (e) => copyWithFeedback(e.currentTarget, buildPrompt(currentSpec()));
+  $('vr-ai-apply').onclick = applySpec;
+  $('vr-ai-json').addEventListener('paste', () => setTimeout(applySpec, 0));
+  $('vr-gpu').addEventListener('input', () => { if ($('vr-gpu').value !== 'custom') customGpuName = ''; });
   $('vr-copy').onclick = (e) => copyWithFeedback(e.currentTarget, lastSummary);
   let resizeTimer;
   window.addEventListener('resize', () => {

@@ -372,7 +372,6 @@ table.ref td { max-width: none; color: #b9b2a2; }
 @media (max-width: 760px) {
   .vr-stats { grid-template-columns: 1fr; }
   .vr-option { grid-template-columns: 4.8rem minmax(0, 1fr) 6.6rem; gap: .45rem; }
-  .vr-small { flex: 1 1 40% !important; }
 }
 #vr-out td:nth-child(-n+2) { white-space: nowrap; }
 /* VRAM, hardware first: numbered steps, hardware total, model grid */
@@ -404,3 +403,9 @@ table.ref td { max-width: none; color: #b9b2a2; }
 @media (max-width: 760px) {
   .vr-grid { grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, 1fr)); }
 }
+.vr-ai { margin-bottom: 1.2rem; padding: .8rem .9rem; border: 1px dashed var(--gold); border-radius: 8px; background: var(--bg); }
+.vr-ai p { margin: 0 0 .5rem; font-size: 13px; color: var(--muted); }
+.vr-ai p b { color: var(--ink); }
+.vr-ai textarea { margin-top: .5rem; font-size: 12px; }
+.vr-ai .actions { margin-top: .4rem; }
+.vr-ai .status { margin: .4rem 0 0; }
