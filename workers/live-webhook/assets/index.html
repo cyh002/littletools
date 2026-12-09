@@ -6,7 +6,7 @@
 <title>Webhook Inspector · littletools</title>
 <link rel="stylesheet" href="/style.css?v=2">
 <script defer src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></script>
-<script type="module" src="/app.js?v=3"></script>
+<script type="module" src="/app.js?v=4"></script>
 <script type="module" src="/embed.js?v=1"></script>
 </head>
 <body><main>
@@ -14,7 +14,8 @@
 <h1>Webhook Inspector</h1><p class="lede">A temporary URL. Requests show up here live and are never stored. Synthetic data only.</p>
 <section id="setup">
 <h2>New webhook URL</h2>
-<label for="mode">Capture mode</label><select id="mode"><option value="shape">Shape only (recommended)</option><option value="preview">Preview values (best-effort redaction)</option></select>
+<label for="mode">Capture mode</label><select id="mode"><option value="shape">Shape only (recommended)</option><option value="preview">Preview values (best-effort redaction)</option><option value="raw">Full values, no redaction (debugging)</option></select>
+<p id="raw-note" class="muted" hidden>Shows every header, query value and the raw body, including tokens and passwords. Only to this tab, never stored. Use test credentials.</p>
 <label for="status">Return HTTP status</label><select id="status"><option>200</option><option>202</option><option>204</option><option>400</option><option>401</option><option>403</option><option>404</option><option>429</option><option>500</option><option>503</option></select>
 <label for="response">JSON response (up to 1 KiB)</label><textarea id="response" rows="3">{"ok":true}</textarea>
 <div id="challenge"></div><button id="create" disabled>Create temporary URL</button><p id="setup-state" role="status">Checking availability…</p>

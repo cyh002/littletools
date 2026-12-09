@@ -15,7 +15,7 @@ function detail(){
   const root=$('detail');root.replaceChildren();
   const entry=history[selected];if(!entry){root.textContent='Select a request.';return;}
   root.append(node('p',entry.method+' '+(entry.path||'/')+' · '+entry.bytes+' bytes · '+new Date(entry.at).toLocaleTimeString()));
-  const blocks=[['Payload shape',entry.shape===null?'No structured JSON or form payload detected.':JSON.stringify(entry.shape,null,2)],['Headers',JSON.stringify(entry.headers,null,2)],['Query parameters',JSON.stringify(entry.query,null,2)],['Body preview',entry.body===null?'Hidden in shape-only mode.':entry.body]];
+  const blocks=[['Payload shape',entry.shape===null?'No structured JSON or form payload detected.':JSON.stringify(entry.shape,null,2)],['Headers',JSON.stringify(entry.headers,null,2)],['Query parameters',JSON.stringify(entry.query,null,2)],[entry.mode==='raw'?'Body':'Body preview',entry.body===null?'Hidden in shape-only mode.':entry.body]];
   const template=node('button','Copy request cURL template');template.onclick=()=>{
     const u=new URL($('url').value+(entry.path&&entry.path!=='/'?entry.path:''));for(const [key] of entry.query)u.searchParams.append(key,'REPLACE_ME');
     const quote=x=>"'"+String(x).replace(/'/g,"'\\''")+"'";
@@ -25,7 +25,7 @@ function detail(){
     if(entry.bytes&&!['GET','HEAD'].includes(entry.method))args.push('--data-binary @request-body.txt');
     copy(args.join(' '));
   };root.append(template);
-  for(const [label,text] of blocks){const d=node('details');d.open=label==='Payload shape'||label==='Body preview';d.append(node('summary',label),node('pre',text));if(label==='Body preview'&&entry.body!==null){const b=node('button','Copy preview');b.onclick=()=>copy(entry.body);d.append(b);}root.append(d);}
+  for(const [label,text] of blocks){const d=node('details');d.open=label==='Payload shape'||label.startsWith('Body')||(entry.mode==='raw'&&label==='Headers');d.append(node('summary',label),node('pre',text));if(label.startsWith('Body')&&entry.body!==null){const b=node('button',entry.mode==='raw'?'Copy body':'Copy preview');b.onclick=()=>copy(entry.body);d.append(b);}root.append(d);}
 }
 function render(){
   const list=$('requests');list.replaceChildren();
@@ -66,6 +66,7 @@ async function create(){
   }catch(e){clearChallenge();status('setup-state',e.message);}
 }
 $('create').onclick=create;
+$('mode').onchange=()=>{$('raw-note').hidden=$('mode').value!=='raw';};
 $('copy-url').onclick=()=>copy($('url').value);
 $('curl').onclick=()=>copy("curl -i -X POST '"+$('url').value+"' -H 'Content-Type: application/json' --data '"+JSON.stringify(sample)+"'");
 $('sample').onclick=async()=>{try{const r=await fetch($('url').value,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(sample),credentials:'omit',signal:AbortSignal.timeout(10000)});status('state','Sample returned HTTP '+r.status+' (see request list if captured).');}catch{status('state','Sample request failed.');}};
