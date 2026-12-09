@@ -206,14 +206,14 @@ try {
     await page.locator('#vr-gpus').selectOption('1');
     await page.locator('.vr-grid-model', { hasText: 'Llama 3.1 8B' }).locator('xpath=following-sibling::button[1]').click();
     assert.equal(await page.locator('#vr-preset').inputValue(), 'llama-3.1-8b');
-    await page.locator('#vr-out .verdict.ok').waitFor();
+    await page.locator('#vr-out .vr-banner.ok').waitFor();
     await page.locator('#vr-preset').selectOption('llama-3.3-70b');
     await page.locator('#vram summary', { hasText: 'Advanced settings' }).click();
     await page.locator('#vr-quant').selectOption('bf16');
     await page.locator('#vr-quant').selectOption('fp8');
     await page.locator('#vr-gpus').selectOption('2');
     await page.locator('#vr-kv').selectOption('fp8');
-    await page.locator('#vr-out .verdict.ok').waitFor();
+    await page.locator('#vr-out .vr-banner.ok').waitFor();
     assert.equal(await page.locator('.vr-stats b').first().textContent(), '14');
     assert.equal(await page.locator('.vr-option').count(), 6);
     assert.equal(await page.locator('.vr-chart .dot').count(), 8);
