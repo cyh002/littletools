@@ -1,6 +1,6 @@
 # LittleTools
 
-A small developer workbench at **https://tools.chriscyanya.com**, reached from the Tools key on link.chriscyanya.com. Twelve tools, no accounts, nothing for visitors to configure, no tracking.
+A small developer workbench at **https://tools.chriscyanya.com**, reached from the Tools key on link.chriscyanya.com. Thirteen tools, no accounts, nothing for visitors to configure, no tracking.
 
 | Key | Tool | What it does | Runs on |
 |---|---|---|---|
@@ -16,6 +16,7 @@ A small developer workbench at **https://tools.chriscyanya.com**, reached from t
 | 0 | Calc | Notepad calculator: one sum per line, named values, `k`/`M` suffixes, money and percentages, running totals; totals a pasted column | Browser |
 | V | VRAM | GPU memory to serve a model: weights, KV cache (GQA, MLA, sliding window), activations and overhead; max concurrent requests; presets or a pasted config.json | Browser |
 | C | Cost | What a batch of LLM calls costs: text generation with prompt caching and the batch API, or embeddings with chunk overlap; tokens from a pasted document; budget at a percentile, per document and for the whole batch. An AI prompt fills in current prices as JSON | Browser |
+| D | Devices | Keyboard (every key, how many held at once), webcam (resolution, fps, snapshot), mic (level, 10-second record and playback) and left/right speaker tones. Nothing is uploaded; streams stop when you switch tools | Browser |
 
 How to use each tool: https://tools.chriscyanya.com/docs (source: `public/docs/`).
 
@@ -86,7 +87,7 @@ One Turnstile widget can cover `paste`, `hooks` and `mock.chriscyanya.com`; each
 | Creations | 5 per IP per hour, 300 per day, 100 active | 3 per IP per hour, 300 per day, 100 active | 10 per IP per hour, 300 per day, 100 active; 5 wrong codes per IP per 5 minutes |
 | Owner access | per-session token, only in the creator's tab | per-session listener token, only in the creator's tab | whoever has the code |
 
-Also true for all three: no arbitrary proxying or forwarding, no executable HTML, no uploads other than Transfer's encrypted, size-capped bytes, no cross-project bindings, no admin credentials in the browser, observability logs off, IPs only as short-lived keyed hashes for quotas. Mock responses are JSON only with a sandboxed CSP and open CORS (no cookies). Webhook preview redaction is key-based and best effort; the Full values mode (for debugging) shows every header, query value and body unredacted, still only to the open tab and never stored. The sender IP (cf-connecting-ip and similar) is never shown. Transfer encrypts with AES-256-GCM under a key derived (PBKDF2, 200k rounds) from the six-digit code, so stored bytes are unreadable without it; but a six-digit code is guessable offline by anyone holding the ciphertext, and the server sees the code when it is redeemed. It is not end-to-end secret: non-sensitive data only. If a download fails after the code is redeemed, send again.
+Also true for all three: no arbitrary proxying or forwarding, no executable HTML, no uploads other than Transfer's encrypted, size-capped bytes, no cross-project bindings, no admin credentials in the browser, observability logs off, IPs only as short-lived keyed hashes for quotas. Devices is the one tool allowed camera and microphone (`Permissions-Policy: camera=(self), microphone=(self)`, never for the embedded frames); the mic clip is decoded into memory and played with Web Audio, so CSP needs no `media-src`. Mock responses are JSON only with a sandboxed CSP and open CORS (no cookies). Webhook preview redaction is key-based and best effort; the Full values mode (for debugging) shows every header, query value and body unredacted, still only to the open tab and never stored. The sender IP (cf-connecting-ip and similar) is never shown. Transfer encrypts with AES-256-GCM under a key derived (PBKDF2, 200k rounds) from the six-digit code, so stored bytes are unreadable without it; but a six-digit code is guessable offline by anyone holding the ciphertext, and the server sees the code when it is redeemed. It is not end-to-end secret: non-sensitive data only. If a download fails after the code is redeemed, send again.
 
 Application limits reduce abuse but cannot stop someone burning Cloudflare free-tier request quotas with junk traffic. Add WAF rate-limiting rules for `POST /api/create` (mock), `POST /create` and `/w/*` (hooks) and `/api/paste/*` (paste). Never upgrade plans without review. No security audit is claimed.
 

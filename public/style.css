@@ -181,6 +181,48 @@ tbody tr:hover td { background: var(--panel-hi); }
 .schema pre { margin: 0 .6rem .6rem; }
 #sql.dropping .panel { border-color: var(--gold); border-style: dashed; }
 
+/* Devices */
+.dev-strip { display: flex; gap: .5rem; flex-wrap: wrap; margin: 0 0 1rem; }
+.dev-strip .pill { font-size: 12px; padding: .3rem .7rem; }
+.dev-strip .pill b { color: var(--ink); font-weight: 600; }
+.dev-strip .pill::before { content: "●"; margin-right: .35rem; color: var(--line-hi); }
+.dev-strip .pill.ok::before { color: var(--ok); }
+.dev-strip .pill.bad::before { color: var(--bad); }
+.dev-kb-panel { margin-bottom: 1rem; }
+.kb-wrap { position: relative; overflow-x: auto; padding: .3rem 0 .5rem; }
+.kb { --u: 2.35rem; display: flex; gap: calc(var(--u) * .45); width: max-content; padding: .6rem; border: 1px dashed var(--line-hi); border-radius: var(--radius); cursor: pointer; }
+.kb:focus { outline: none; border: 1px solid var(--gold); box-shadow: 0 0 14px rgba(212, 166, 0, .15); }
+.kb-block { display: grid; gap: 4px; align-content: start; }
+.kb-row { display: flex; gap: 4px; }
+.kb-key, .kb-gap { flex: none; width: calc(var(--w) * var(--u) + (var(--w) - 1) * 4px); height: var(--u); }
+.kb-key {
+  display: grid; place-items: center; overflow: hidden; white-space: nowrap;
+  font: 11px var(--mono); color: var(--muted); background: var(--field);
+  border: 1px solid var(--line-hi); border-radius: 5px; box-shadow: 0 2px 0 rgba(0, 0, 0, .45);
+  transition: transform .06s, background .06s;
+}
+.kb-key.ok { color: #b8d6c5; border-color: var(--ok); background: rgba(143, 181, 160, .14); }
+.kb-key.down { color: #1a1500; background: var(--gold); border-color: var(--gold-hi); transform: translateY(2px); box-shadow: none; }
+.kb-hint { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; pointer-events: none; font: 600 14px var(--sans); color: var(--gold-text); text-shadow: 0 0 6px var(--bg), 0 0 12px var(--bg); }
+.dev-stats { display: flex; gap: 1.2rem; flex-wrap: wrap; align-items: baseline; font: 12px var(--mono); margin: .4rem 0; }
+.dev-stats b { font-size: 18px; color: var(--gold-text); margin-right: .25rem; }
+.dev-history { display: flex; gap: .3rem; flex-wrap: wrap; min-height: 1.5rem; margin: .3rem 0; }
+.dev-history code { font-size: 11px; border: 1px solid var(--line); border-radius: 4px; padding: .05rem .35rem; color: var(--muted); }
+.dev-history code:first-child { color: var(--gold-text); border-color: rgba(212, 166, 0, .4); }
+.dev-video { position: relative; aspect-ratio: 16 / 9; background: #0b0b0b; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; margin: .4rem 0; }
+.dev-video video { width: 100%; height: 100%; object-fit: contain; display: block; }
+.dev-video video.mirror { transform: scaleX(-1); }
+.dev-video p { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font: 12px var(--mono); }
+.dev-shot { display: flex; gap: .8rem; align-items: flex-end; }
+.dev-shot img { width: 9rem; border: 1px solid var(--line-hi); border-radius: 4px; }
+.dev-shot a { font: 13px var(--mono); }
+.dev-wave { width: 100%; height: 96px; display: block; background: var(--field); border: 1px solid var(--line); border-radius: 6px; margin: .4rem 0; }
+.dev-meter { display: flex; gap: .6rem; align-items: center; }
+.dev-meter-bar { --level: 0%; flex: 1; min-width: 0; height: 10px; border-radius: 99px; background: var(--field); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.dev-meter-bar::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--ok) 0 70%, var(--gold) 70% 90%, var(--bad) 90%); clip-path: inset(0 calc(100% - var(--level)) 0 0); }
+.dev-meter span { font-size: 12px; width: 4.5rem; text-align: right; color: var(--muted); }
+.dev-tones button { flex: 1; }
+
 /* 8. Footer */
 footer { display: flex; justify-content: space-between; gap: 1rem; margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--muted); font: 11px var(--mono); }
 
@@ -200,6 +242,7 @@ footer { display: flex; justify-content: space-between; gap: 1rem; margin-top: 2
   .row.three > div:first-child { flex-basis: 100%; }
   footer { flex-direction: column; }
   footer span:last-child { display: none; }
+  .kb { --u: 1.9rem; }
 }
 
 /* 10. Docs page (/docs) */
