@@ -456,6 +456,82 @@ function contextCurve(o, r) {
   return box;
 }
 
+// ---------- hardware first: which models run on these GPUs ----------
+
+const parsed = new Map();
+const presetArch = (p) => { if (!parsed.has(p[0])) parsed.set(p[0], parseConfig(p[4])); return parsed.get(p[0]); };
+
+/** The three weight formats the grid compares, per server. */
+function gridFormats(runtime) {
+  return runtime === 'llamacpp'
+    ? [['bf16', '16-bit'], ['q8_0', '8-bit Q8_0'], ['q4_k_m', '4-bit Q4_K_M']]
+    : [['bf16', '16-bit'], ['fp8', '8-bit FP8'], ['awq4', '4-bit AWQ']];
+}
+
+function renderHardware(o) {
+  const total = o.gpuMiB * 1024 * 1024 * o.gpus;
+  $('vr-hw').replaceChildren(
+    el('b', `${o.gpus}× ${o.gpuLabel}`),
+    el('span', ` = ${gib(total)} total · ${gib(total * o.util)} for the server`),
+  );
+}
+
+function renderMatrix(o) {
+  const root = $('vr-matrix');
+  const formats = gridFormats(o.runtime);
+  const rows = PRESETS.map((p) => {
+    const a = presetArch(p);
+    const cells = formats.map(([q]) => {
+      // gpt-oss ships 4-bit as MXFP4 experts with BF16 attention: use its real effective rate.
+      const quant = q !== 'bf16' && /^(awq4|q4_k_m)$/.test(q) && p[5] ? 'mxfp4' : q;
+      const bits = quant === 'mxfp4' ? p[5] : QUANTS.find((x) => x[0] === quant)[2];
+      const r = compute(a, { ...o, params: p[2], bits });
+      return { quant, bits, r };
+    });
+    return { p, cells };
+  }).sort((x, y) => x.p[2] - y.p[2]);
+
+  const fitting = rows.filter((x) => x.cells.some((c) => c.r.fits)).length;
+  const box = el('div', undefined, 'result vr-grid-box');
+  const head = el('div', undefined, 'vr-grid-head');
+  const count = el('b', `${fitting}/${rows.length}`);
+  const words = el('div');
+  words.append(el('strong', 'Models that run on this hardware'), el('span', `at ${tokensFmt(o.ctx)} tokens × ${o.concurrency} requests. Numbers are how many requests fit. Click one to see why.`, 'muted'));
+  head.append(count, words);
+  box.append(head);
+
+  const grid = el('div', undefined, 'vr-grid');
+  grid.append(el('span', 'Model', 'vr-grid-col'));
+  for (const [, label] of formats) grid.append(el('span', label, 'vr-grid-col'));
+  const currentPreset = $('vr-preset').value;
+  for (const { p, cells } of rows) {
+    const name = el('span', undefined, 'vr-grid-model');
+    name.title = p[1];
+    name.append(el('b', p[1].replace(/ \(.*\)$/, '')), el('span', p[2] + 'B' + (/MoE/.test(p[1]) ? ' · MoE' : '')));
+    grid.append(name);
+    for (const c of cells) {
+      const btn = el('button', c.r.fits ? '✓ ' + intFmt(c.r.maxConcurrent) : c.r.maxConcurrent > 0 ? String(c.r.maxConcurrent) : '✕', 'vr-cell ' + (c.r.fits ? 'ok' : c.r.maxConcurrent > 0 ? 'some' : 'no'));
+      btn.type = 'button';
+      btn.title = `${p[1]}, ${c.bits} bits/weight: ${gib(c.r.needed)} of ${gib(c.r.usable)} usable${o.gpus > 1 ? ' per GPU' : ''}` + (c.r.fits ? '' : c.r.maxConcurrent > 0 ? `; only ${c.r.maxConcurrent} requests fit` : '; the weights alone do not fit');
+      if (currentPreset === p[0] && $('vr-quant').value === c.quant) btn.classList.add('now');
+      btn.addEventListener('click', () => {
+        $('vr-preset').value = p[0];
+        loadPreset(p[0]);
+        $('vr-quant').value = c.quant;
+        $('vr-bits').value = c.quant === 'mxfp4' && p[5] ? String(p[5]) : '';
+        render();
+        if (window.innerWidth < 760) $('vr-detail-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      grid.append(btn);
+    }
+  }
+  box.append(grid);
+  const key = el('p', undefined, 'vr-grid-key');
+  key.append(el('i', undefined, 'vr-cell ok'), 'fits your load ', el('i', undefined, 'vr-cell some'), 'fewer requests ', el('i', undefined, 'vr-cell no'), "doesn't load");
+  box.append(key);
+  root.replaceChildren(box);
+}
+
 let lastSummary = '';
 
 function render() {
@@ -465,12 +541,19 @@ function render() {
   const wasOpen = root.querySelector('.vr-more')?.open ?? false;
   root.replaceChildren();
   const bad = [];
-  if (!(o.params > 0)) bad.push('parameters');
-  if (!(o.bits > 0)) bad.push('bits per weight');
-  if (!(o.ctx > 0)) bad.push('context');
+  if (!(o.ctx > 0)) bad.push('tokens per request');
   if (!(o.concurrency > 0)) bad.push('concurrent requests');
   if (!(o.gpuMiB > 0)) bad.push('GPU memory');
-  if (!(o.util > 0 && o.util <= 1)) bad.push('memory the server may use');
+  if (!(o.util > 0 && o.util <= 1)) bad.push('usable %');
+  if (bad.length) {
+    $('vr-matrix').replaceChildren();
+    return status('vr-status', 'Check: ' + bad.join(', ') + '.', true);
+  }
+  renderHardware(o);
+  renderMatrix(o);
+  $('vr-detail-title').textContent = 'Memory: ' + archSource;
+  if (!(o.params > 0)) bad.push('parameters');
+  if (!(o.bits > 0)) bad.push('bits per weight');
   if (bad.length) return status('vr-status', 'Check: ' + bad.join(', ') + '.', true);
 
   const r = compute(arch, o);
@@ -522,6 +605,7 @@ function render() {
   if (arch.mla) notes.push(`Compressed (MLA) attention: the cache holds ${arch.mla.rank + arch.mla.rope} values per layer per token instead of full keys and values, and it is copied to every GPU rather than split.`);
   else if (arch.kvHeads < arch.heads) notes.push(`Grouped-query attention: ${arch.kvHeads} KV heads for ${arch.heads} attention heads, so the cache is ${arch.heads / arch.kvHeads}× smaller than counting every head.`);
   if (!arch.mla && o.gpus > arch.kvHeads) notes.push(`More GPUs (${o.gpus}) than KV heads (${arch.kvHeads}): each GPU keeps a full copy of one head's cache, so the KV cache stops shrinking as you add GPUs.`);
+  if (o.runtime === 'vllm' && o.gpus > 1 && arch.heads % o.gpus !== 0) notes.push(`vLLM's tensor parallelism needs the ${arch.heads} attention heads to divide evenly across GPUs, so ${o.gpus} GPUs won't split this model that way. Use pipeline parallelism, a GPU count that divides ${arch.heads}, or llama.cpp.`);
   if (kinds.sliding) notes.push(`${kinds.sliding} of ${arch.layers} layers use a ${intFmt(arch.window)}-token sliding window, so their cache stops growing past that length.`);
   if (kinds.linear) notes.push(`${kinds.linear} linear-attention layers keep a fixed-size state per request instead of a growing cache.`);
   if (PRESETS.find((x) => x[1] === archSource)?.[5] && $('vr-bits').value) notes.push(`Bits per weight is the checkpoint's effective rate: quantized experts with BF16 attention and embeddings.`);

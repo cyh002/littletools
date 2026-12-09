@@ -323,12 +323,17 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
   <!-- VRAM -->
   <section id="vram" class="doc">
     <div class="doc-head"><h2><kbd>V</kbd> VRAM</h2><span class="tag local">in browser</span></div>
-    <p>How much GPU memory it takes to serve a model, and how many requests fit. It splits memory into weights, KV cache, activations and overhead, for one GPU or several.</p>
+    <p>Start from the GPUs you have or plan to buy and see which models run on them, how many requests fit, and why. It splits memory into weights, KV cache, activations and overhead, for one GPU or several.</p>
 
     <ol class="steps">
       <li>
-        <h3>Start from the default</h3>
-        <p><a class="try" href="/#vram">Open VRAM →</a> Llama 3.3 70B in BF16, 32k tokens × 8 requests, on one H100.</p>
+        <h3>Set your hardware</h3>
+        <p><a class="try" href="/#vram">Open VRAM →</a> Step 1 is the GPU and how many. The box under it shows the total memory and the share the server gets.</p>
+        <p class="expect">You should see: <b>Models that run on this hardware</b>, a grid of every model in 16-bit, 8-bit and 4-bit. On one H100 at 32k × 8, <b>10/15</b> run. A ✓ cell fits your load and shows how many requests fit, a gold number fits fewer, and ✕ doesn't load. Set How many to 2 and the count goes up.</p>
+      </li>
+      <li>
+        <h3>Look at one model</h3>
+        <p>Set How many back to 1, then click the <b>Llama 3.3 70B · 16-bit</b> cell. The memory breakdown below switches to it.</p>
         <p class="expect">You should see: <b>Doesn't fit</b>, with weights alone at about <b>132 GiB</b>, and a suggestion of 4× H100.</p>
       </li>
       <li>
@@ -369,7 +374,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
       <li><a href="/#mock">Mock API</a>: create, then <b>Try</b> shows <b>HTTP 200</b>.</li>
       <li><a href="/#webhook">Webhooks</a>: create, then <b>Send sample</b> shows a request.</li>
       <li><a href="/#calc">Calc</a>: the sample's last line shows <b>$1,640.49</b>.</li>
-      <li><a href="/#vram">VRAM</a>: the default says <b>Doesn't fit</b> and suggests <b>4× H100</b>.</li>
+      <li><a href="/#vram">VRAM</a>: the grid shows <b>10/15</b> models on one H100, and the default 70B says <b>Doesn't fit</b> and suggests <b>4× H100</b>.</li>
       <li><a href="/#paste">Transfer</a>: send text from one device and receive it on another.</li>
       <li>The page footer shows a short commit id; <code>npm run verify</code> checks every service matches GitHub.</li>
     </ul>

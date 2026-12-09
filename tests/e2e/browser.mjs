@@ -198,6 +198,15 @@ try {
     await page.keyboard.press('v');
     await page.waitForURL('**/#vram');
     await page.locator('#vr-out .verdict.bad', { hasText: '4× H100 80GB would fit' }).waitFor();
+    assert.equal(await page.locator('.vr-grid-head > b').textContent(), '10/15');
+    await page.locator('#vr-gpus').selectOption('2');
+    assert.notEqual(await page.locator('.vr-grid-head > b').textContent(), '10/15');
+    await page.locator('#vr-gpus').selectOption('1');
+    await page.locator('.vr-grid-model', { hasText: 'Llama 3.1 8B' }).locator('xpath=following-sibling::button[1]').click();
+    assert.equal(await page.locator('#vr-preset').inputValue(), 'llama-3.1-8b');
+    await page.locator('#vr-out .verdict.ok').waitFor();
+    await page.locator('#vr-preset').selectOption('llama-3.3-70b');
+    await page.locator('#vr-quant').selectOption('bf16');
     await page.locator('#vr-quant').selectOption('fp8');
     await page.locator('#vr-gpus').selectOption('2');
     await page.locator('#vr-kv').selectOption('fp8');
