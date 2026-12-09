@@ -18,7 +18,7 @@ function json(v, status = 200, extra = {}) {
 const err = (status, message, extra) => json({ error: message }, status, extra);
 const enabled = env => env.PUBLIC_ENABLED === 'true' && !!env.TURNSTILE_SECRET && !!env.TURNSTILE_SITE_KEY;
 const stub = (ns, id) => ns.get(ns.idFromName(id));
-const ASSETS = ['/app.js', '/style.css', '/embed.js'];
+const ASSETS = ['/app.js', '/style.css', '/embed.js', '/endpoints.js'];
 
 export default {
   async fetch(req, env) {

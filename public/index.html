@@ -9,7 +9,7 @@
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics and random generators.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css?v=7">
-  <script type="module" src="/js/app.js?v=8"></script>
+  <script type="module" src="/js/app.js?v=9"></script>
 </head>
 <body>
 <header class="top">
@@ -114,7 +114,7 @@
   <!-- 02 Regex -->
   <section id="regex" class="lab" hidden>
     <div class="section-head">
-      <div><h2>Regex</h2><p>JavaScript syntax. Matches update as you type; share links keep everything in the URL.</p></div>
+      <div><h2>Regex</h2><p>Paste CSV, logs or plain text. Matches update as you type.</p></div>
       <span class="tag local">in browser</span>
     </div>
     <div class="columns">
@@ -151,8 +151,8 @@
           <summary>Cheatsheet <span class="muted">click to insert</span></summary>
           <div id="regex-cheatsheet" class="tokens"></div>
         </details>
-        <label for="sample">Test text</label>
-        <textarea id="sample" rows="7" spellcheck="false">Write to hello@example.com or test@little.tools.</textarea>
+        <div class="panel-head"><label for="sample">Test text</label><button id="regex-clear" class="secondary small" type="button">Clear text</button></div>
+        <textarea id="sample" rows="10" spellcheck="false" autocomplete="off" placeholder="Paste the contents of a CSV or text file">Write to hello@example.com or test@little.tools.</textarea>
         <label class="check"><input id="regex-replace-on" type="checkbox"> Replace</label>
         <div id="regex-replace-box">
           <label for="replacement">Replace with <span class="muted">($1, $&lt;name&gt;, $&amp;)</span></label>
@@ -180,7 +180,7 @@
   <!-- 03 SQL -->
   <section id="sql" class="lab" hidden>
     <div class="section-head">
-      <div><h2>SQL</h2><p>SQLite in a browser worker, with a small sample shop. Drop a CSV anywhere here to query it.</p></div>
+      <div><h2>SQL</h2><p>SQLite in a browser worker, with a small sample shop. Paste CSV text or drop in a file to query it.</p></div>
       <span class="tag local">in browser</span>
     </div>
     <div class="columns">
@@ -205,13 +205,22 @@ ORDER BY total_spend DESC;</textarea>
           <button id="sql-reset" class="secondary" type="button">Reset sample DB</button>
         </div>
         <p class="status" id="sql-status" role="status">The SQL engine loads when you open this tab.</p>
-        <h3>Import a CSV <span class="muted">up to 1 MB</span></h3>
-        <input type="file" id="csv-file" accept=".csv,text/csv" aria-label="CSV file">
+        <h3>Import CSV <span class="muted">up to 1 MB</span></h3>
         <div class="row">
           <div><label for="table-name">Table name</label><input id="table-name" value="imported_data"></div>
           <label class="check"><input id="csv-typed" type="checkbox" checked> Detect number columns</label>
         </div>
-        <button id="sql-import" class="secondary" type="button">Import</button>
+        <label for="csv-text">CSV text</label>
+        <textarea id="csv-text" rows="5" spellcheck="false" autocomplete="off" placeholder="Paste a CSV with column names in the first row"></textarea>
+        <div class="actions"><button id="sql-import-text" class="secondary" type="button">Import pasted CSV</button></div>
+        <details class="more">
+          <summary>Import a file</summary>
+          <div class="actions">
+            <input type="file" id="csv-file" accept=".csv,.txt,text/csv,text/plain" aria-label="CSV or text file">
+            <button id="sql-import" class="secondary" type="button">Import selected file</button>
+          </div>
+        </details>
+        <p class="status" id="sql-import-status" role="status"></p>
         <h3 class="spaced">Tables</h3>
         <div id="sql-schema" class="schema"></div>
       </div>

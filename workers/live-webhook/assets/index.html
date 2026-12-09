@@ -4,9 +4,9 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <meta name="color-scheme" content="dark">
 <title>Webhook Inspector · littletools</title>
-<link rel="stylesheet" href="/style.css?v=2">
+<link rel="stylesheet" href="/style.css?v=3">
 <script defer src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></script>
-<script type="module" src="/app.js?v=4"></script>
+<script type="module" src="/app.js?v=5"></script>
 <script type="module" src="/embed.js?v=1"></script>
 </head>
 <body><main>
@@ -22,6 +22,17 @@
 </section>
 <section id="session" hidden>
 <h2>Listening URL</h2><input id="url" readonly aria-label="Webhook URL"><div class="actions"><button id="copy-url">Copy URL</button><button id="sample">Send sample</button><button id="curl">Copy sample cURL</button><button id="clear">Clear view</button><button id="stop">Stop listening</button></div>
+<details>
+  <summary>Edit sample JSON</summary>
+  <label for="sample-body">Sample request body (up to 8 KiB)</label>
+  <textarea id="sample-body" rows="6" spellcheck="false" autocomplete="off">{
+  "event": "workflow.completed",
+  "id": "demo-123",
+  "data": { "ok": true, "duration_ms": 1240 }
+}</textarea>
+</details>
+<p id="sample-status" role="status"></p>
+<details id="sample-result" hidden open><summary id="sample-result-title">Sample response</summary><div id="sample-result-body"></div></details>
 <p id="state" role="status"></p><p class="muted">Any path after the URL works too (e.g. <code>/v1/chat/completions</code>). Keep this open: requests sent while it is closed are discarded.</p>
 <div class="columns"><section><h2>Requests <span id="count"></span></h2><div id="requests"></div></section><section><h2>Selected request</h2><div id="detail">Send a request to get started.</div></section></div>
 </section>

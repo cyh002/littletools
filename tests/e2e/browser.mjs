@@ -141,18 +141,54 @@ try {
     assert.equal(await page.locator('#gen-command').textContent(), "openssl rand -base64 16 | tr -d '\\n=' | tr '/+' '_-'");
   });
 
-  await check('Mock API: create, try, edit, CORS from another origin, delete', async () => {
+  await check('Regex and SQL accept pasted documents', async () => {
+    await page.goto(TOOLS + '#regex');
+    await page.locator('#pattern').fill('TARGET_ONLY');
+    const csv = 'id,name\n' + '1,Sample Co\n'.repeat(3000) + '2,TARGET_ONLY';
+    await page.evaluate(text => navigator.clipboard.writeText(text), csv);
+    await page.locator('#sample').selectText();
+    await page.keyboard.press('Control+v');
+    await page.locator('#regex-status', { hasText: '1 match' }).waitFor();
+    assert.equal(await page.locator('#regex-highlight mark').textContent(), 'TARGET_ONLY');
+    assert.equal(new URL(page.url()).hash, '#regex');
+    await page.locator('#regex-clear').click();
+    assert.equal(await page.locator('#sample').inputValue(), '');
+
+    await page.goto(TOOLS + '#sql');
+    await page.locator('#sql-status', { hasText: 'Done' }).waitFor();
+    await page.locator('#csv-text').fill('id,company,note\n1,"Sample, Ltd","First line\nSecond line"');
+    await page.locator('#table-name').fill('pasted_customers');
+    await page.locator('#sql-import-text').click();
+    await page.locator('#sql-import-status', { hasText: 'Done' }).waitFor();
+    assert.match(await page.locator('#sql-results').textContent(), /Sample, LtdFirst line\nSecond line/);
+    await page.locator('#query').fill('SELECT id + 1 AS next_id FROM pasted_customers;');
+    await page.locator('#sql-run').click();
+    await page.locator('#sql-results', { hasText: 'next_id' }).waitFor();
+    assert.equal(await page.locator('#sql-results td').textContent(), '2');
+  });
+
+  await check('Mock API: paste routes, create, try, edit, CORS from another origin, delete', async () => {
     await page.goto(TOOLS + '#mock');
     const f = frameOf(page, 'mock.chriscyanya.com');
     await f.locator('#setup-state', { hasText: 'Ready.' }).waitFor();
     await page.waitForFunction(() => document.querySelector('.frame-status[data-for="mock"]').hidden);
+    await f.locator('#route-editor summary').click();
+    await f.locator('#routes-text').fill('GET,/customers/{\n  "customers":[{"name":"Sample Co","tier":"fixture"}]\n}\nPOST,/orders,201,{"id":"order_fixture"}');
+    await f.locator('#routes-apply').click();
+    await f.locator('#routes-status', { hasText: 'Loaded 2 endpoints' }).waitFor();
+    await f.locator('#routes-text').fill('GET,/invalid,{"body":}');
+    await f.locator('#routes-apply').click();
+    await f.locator('#routes-status', { hasText: 'Line 1' }).waitFor();
+    assert.equal(await f.locator('.endpoint').count(), 2);
+    await f.locator('#routes-load').click();
+    assert.match(await f.locator('#routes-text').inputValue(), /POST,\/orders,201,\{"id":"order_fixture"\}/);
     await f.locator('#create').click();
     await f.locator('#session:not([hidden])').waitFor();
     const base = await f.locator('#base').inputValue();
     assert.match(base, /^https:\/\/mock\.chriscyanya\.com\/m\/[a-f0-9]{32}$/);
     await f.locator('.item', { hasText: '/customers' }).getByRole('button', { name: 'Try' }).click();
     await f.locator('#preview', { hasText: 'HTTP 200' }).waitFor();
-    assert.match(await f.locator('#preview').textContent(), /Sample Co/);
+    assert.match(await f.locator('#preview').textContent(), /"tier": "fixture"/);
     await f.locator('#edit').click();
     await f.locator('.endpoint').first().locator('select').nth(1).selectOption('503');
     await f.locator('.endpoint').first().locator('textarea').fill('{"error":"maintenance"}');
@@ -171,24 +207,43 @@ try {
     assert.ok(siteverify.some(v => v.action === 'create_mock' && v.hostname === 'mock.chriscyanya.com'));
   });
 
-  await check('Webhooks: create URL, receive live over WebSocket, preview mode without dialogs', async () => {
+  await check('Webhooks: live redacted JSON tree, pasted sample, and formatted response', async () => {
     await page.goto(TOOLS + '#webhook');
     const f = frameOf(page, 'hooks.chriscyanya.com');
     await f.locator('#setup-state', { hasText: 'Ready.' }).waitFor();
     await f.locator('#mode').selectOption('preview');
+    await f.locator('#response').fill('{"reply":{"accepted":true}}');
     await f.locator('#create').click();
     await f.locator('#state', { hasText: 'Listening' }).waitFor();
     const url = await f.locator('#url').inputValue();
     assert.match(url, /^https:\/\/hooks\.chriscyanya\.com\/w\/[a-f0-9]{32}$/);
-    const status = await serverPost(url + '?page=2', JSON.stringify({ event: 'order.paid', password: 'hunter2' }), { 'Content-Type': 'application/json' });
+    const status = await serverPost(url + '?page=2', JSON.stringify({ event: 'order.paid', data: { items: [{ id: 1 }], password: 'hunter2' } }), { 'Content-Type': 'application/json' });
     assert.equal(status, 200);
     await f.locator('#count', { hasText: '1 / 50' }).waitFor();
     const detail = await f.locator('#detail').textContent();
     assert.match(detail, /order\.paid/);
     assert.match(detail, /\[redacted\]/);
     assert.doesNotMatch(detail, /hunter2/);
+    const bodyPanel = f.locator('#detail > details').last();
+    const tree = bodyPanel.getByRole('region', { name: 'Body preview JSON tree' });
+    await tree.locator('.json-number', { hasText: '1' }).waitFor();
+    await bodyPanel.getByRole('button', { name: 'Collapse all' }).click();
+    assert.equal(await tree.locator('details[open]').count(), 0);
+    await bodyPanel.getByRole('button', { name: 'Show raw' }).click();
+    assert.match(await bodyPanel.locator('pre').innerText(), /"password": "\[redacted\]"/);
+    await bodyPanel.getByRole('button', { name: 'Show tree' }).click();
+    await bodyPanel.getByRole('button', { name: 'Expand all' }).click();
+    await tree.locator('.json-number', { hasText: '1' }).waitFor();
+    await f.locator('summary', { hasText: 'Edit sample JSON' }).click();
+    await f.locator('#sample-body').fill('{"order":}');
+    await f.locator('#sample').click();
+    await f.locator('#sample-status', { hasText: 'valid JSON sample body' }).waitFor();
+    await f.locator('#sample-body').fill('{"event":"fixture.created","order":{"id":42}}');
     await f.locator('#sample').click();
     await f.locator('#count', { hasText: '2 / 50' }).waitFor();
+    await f.locator('#sample-result-title', { hasText: 'HTTP 200' }).waitFor();
+    await f.getByRole('region', { name: 'Sample response JSON tree' }).locator('.json-boolean', { hasText: 'true' }).waitFor();
+    await f.getByRole('region', { name: 'Body preview JSON tree' }).locator('.json-number', { hasText: '42' }).waitFor();
   });
 
   await check('Transfer: send text + a 5 MiB file, receive by code on another browser, download, single use', async () => {

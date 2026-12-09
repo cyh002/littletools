@@ -1,8 +1,9 @@
 // Mock API page. The owner token lives only in this tab's memory.
+import { METHODS, STATUSES, MAX_BYTES, MAX_ENDPOINTS, parseRoutes, formatRoutes } from './endpoints.js';
+
 const $ = id => document.getElementById(id);
-const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
-const STATUSES = [200, 201, 202, 204, 400, 401, 403, 404, 409, 422, 429, 500, 502, 503];
-const MAX_BYTES = 16384, MAX_ENDPOINTS = 10, enc = new TextEncoder();
+const enc = new TextEncoder();
+const AI_PROMPT = `Generate up to ${MAX_ENDPOINTS} LittleTools mock API routes for [describe the API]. Use synthetic JSON fixtures. Return only routes in METHOD,/path,STATUS,JSON format, one route per line. Supported methods: ${METHODS.join(', ')}. Supported statuses: ${STATUSES.join(', ')}. Each path is literal, starts with / and has at most six segments using letters, digits, hyphens, dots, underscores or tildes. Keep total JSON bodies under 16 KiB. Use an empty body for 204.\n\nExample:\nGET,/customers,200,{"customers":[{"id":1,"name":"Sample Co"}]}\nPOST,/orders,201,{"id":"ord_demo_001"}`;
 const EXAMPLE = [
   { method: 'GET', path: '/customers', status: 200, body: { customers: [{ id: 1, name: 'Sample Co', status: 'active' }] } },
   { method: 'POST', path: '/orders', status: 201, body: { id: 'ord_demo_001', status: 'created' } },
@@ -17,19 +18,28 @@ function el(tag, props = {}, ...kids) {
 }
 const opts = (list, value) => list.map(x => el('option', { value: String(x), textContent: String(x), selected: String(x) === String(value) }));
 
-function addRow(e = { method: 'GET', path: '/items', status: 200, body: { items: [] } }) {
-  if ($('rows').children.length >= MAX_ENDPOINTS) return;
+function endpointRow(e = { method: 'GET', path: '/items', status: 200, body: { items: [] } }) {
   const row = el('div', { className: 'endpoint' });
   const method = el('select', { 'aria-label': 'Method' }, ...opts(METHODS, e.method));
   const path = el('input', { value: e.path, spellcheck: false, autocomplete: 'off', 'aria-label': 'Path', placeholder: '/customers' });
   const status = el('select', { 'aria-label': 'Status' }, ...opts(STATUSES, e.status));
   const remove = el('button', { type: 'button', className: 'secondary icon', textContent: '×', title: 'Remove endpoint', 'aria-label': 'Remove endpoint' });
-  const body = el('textarea', { rows: 4, spellcheck: false, 'aria-label': 'JSON response', value: e.body === null ? '' : JSON.stringify(e.body, null, 2) });
+  const body = el('textarea', { rows: 4, spellcheck: false, 'aria-label': 'JSON response', value: e.status === 204 ? '' : JSON.stringify(e.body, null, 2) });
   const note = el('p', { className: 'field-state' });
   remove.onclick = () => { row.remove(); sync(); };
   for (const x of [method, path, status, body]) x.addEventListener('input', sync);
   row.append(el('div', { className: 'line' }, method, path, status, remove), body, note);
-  $('rows').append(row);
+  return row;
+}
+
+function addRow() {
+  if ($('rows').children.length >= MAX_ENDPOINTS) return;
+  $('rows').append(endpointRow());
+  sync();
+}
+
+function replaceRows(list) {
+  $('rows').replaceChildren(...list.map(endpointRow));
   sync();
 }
 
@@ -58,7 +68,35 @@ function sync() {
   $('add').disabled = busy || $('rows').children.length >= MAX_ENDPOINTS;
   $('create').disabled = busy || !challenge || !!r.error;
   $('save').disabled = busy || !!r.error;
+  $('routes-apply').disabled = busy;
+  $('routes-load').disabled = busy;
   return r;
+}
+
+function routesStatus(message, isError = false) {
+  say('routes-status', message);
+  $('routes-status').dataset.error = String(isError);
+}
+
+function applyRoutes() {
+  try {
+    const list = parseRoutes($('routes-text').value);
+    replaceRows(list);
+    routesStatus(`Loaded ${list.length} ${list.length === 1 ? 'endpoint' : 'endpoints'} into the editor.`);
+  } catch (error) {
+    routesStatus(error.message, true);
+  }
+}
+
+function loadRoutes() {
+  try {
+    const { list, error } = read();
+    if (error) throw Error(error);
+    $('routes-text').value = formatRoutes(list);
+    routesStatus('Current endpoints loaded as text.');
+  } catch (error) {
+    routesStatus(error.message, true);
+  }
 }
 
 function verification(siteKey) {
@@ -160,8 +198,7 @@ function end(message) {
   sync();
 }
 function edit() {
-  $('rows').replaceChildren();
-  session.endpoints.forEach(addRow);
+  replaceRows(session.endpoints);
   $('create-box').hidden = true; $('save-box').hidden = false;
   say('editor-title', 'Edit endpoints');
   $('session').hidden = true; $('editor').hidden = false;
@@ -184,6 +221,13 @@ async function remove() {
 }
 
 $('add').onclick = () => addRow();
+$('routes-apply').onclick = applyRoutes;
+$('routes-load').onclick = loadRoutes;
+$('routes-text').oninput = () => routesStatus('');
+$('routes-prompt').onclick = async () => {
+  try { await navigator.clipboard.writeText(AI_PROMPT); routesStatus('AI prompt copied.'); }
+  catch { routesStatus('Could not copy the prompt. The route format is shown above the editor.', true); }
+};
 $('create').onclick = create;
 $('save').onclick = save;
 $('cancel-edit').onclick = show;
@@ -192,7 +236,7 @@ $('delete').onclick = remove;
 $('copy-base').onclick = () => copy($('base').value, 'Base URL');
 document.addEventListener('visibilitychange', refresh);
 
-EXAMPLE.forEach(addRow);
+replaceRows(EXAMPLE);
 (async function init() {
   try {
     const cfg = await fetch('/config', { cache: 'no-store' }).then(r => r.json());

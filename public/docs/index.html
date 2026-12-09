@@ -71,7 +71,7 @@
   <!-- Regex -->
   <section id="regex" class="doc">
     <div class="doc-head"><h2><kbd>2</kbd> Regex</h2><span class="tag local">in browser</span></div>
-    <p>Find text that follows a pattern: emails in a log, IDs in a payload, dates in a CSV. Type a pattern, matches light up as you type.</p>
+    <p>Paste the contents of a CSV, log or text file into <b>Test text</b>. Type a pattern to highlight matches as you edit. Matching accepts up to 1 million characters. Replace accepts up to 30,000.</p>
 
     <ol class="steps">
       <li>
@@ -128,7 +128,7 @@
       </li>
       <li>
         <h3>Query your own CSV</h3>
-        <p><a class="try" href="/docs/sample-orders.csv" download>Download sample-orders.csv</a> then drag it onto the SQL tool (or use <b>Choose file</b>). The table is named after the file: <code>sample_orders</code>.</p>
+        <p>Paste CSV with headers into <b>CSV text</b>, set <b>Table name</b>, and click <b>Import pasted CSV</b>. For this example, copy the contents of <a href="/docs/sample-orders.csv">sample-orders.csv</a> and use <code>sample_orders</code> as the table name. You can also drop the file onto the SQL tool or use <b>Import a file</b>.</p>
         <div class="code"><pre id="sql-csv">SELECT country, SUM(qty * price) AS revenue
 FROM sample_orders
 GROUP BY country
@@ -227,7 +227,10 @@ ORDER BY revenue DESC;</pre><button class="secondary small" type="button" data-c
       <span>Anything that calls it gets your JSON</span>
     </div>
     <ol class="steps">
-      <li><h3>Create</h3><p>Keep the two example endpoints or edit them (up to 10). Complete the check, then <b>Create mock API</b>.</p>
+      <li><h3>Create from text</h3><p>Open <b>Paste routes</b>, paste the route definitions and click <b>Replace endpoint rows</b>. Review the rows, complete the check, and click <b>Create mock API</b>. Use <b>Copy AI prompt</b> to generate fixtures in the right format.</p>
+        <div class="code"><pre id="mock-route-example">GET,/customers,200,{"customers":[{"id":1,"name":"Sample Co","status":"active"}]}
+POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="secondary small" type="button" data-copy="mock-route-example">Copy</button></div>
+        <p>The response JSON can span lines. If you omit the status, POST uses 201 and other methods use 200. You can also paste a JSON array with <code>method</code>, <code>path</code>, <code>status</code>, and <code>body</code> fields.</p>
         <p class="expect">You should see: a base URL like <code>https://mock.chriscyanya.com/m/…</code> and your endpoints listed.</p></li>
       <li><h3>Call it</h3><p>Press <b>Try</b>, or copy the URL or cURL. CORS is open, so a web app in development can call it too.</p>
         <p class="expect">You should see under <b>Last response</b>: <code>HTTP 200</code> and your JSON.</p></li>
@@ -247,8 +250,8 @@ ORDER BY revenue DESC;</pre><button class="secondary small" type="button" data-c
     </div>
     <ol class="steps">
       <li><h3>Create</h3><p>Pick <b>Shape only</b> (field names and types), <b>Preview values</b> (secrets redacted) or <b>Full values</b> (everything, including tokens, for debugging), choose the status to reply with, complete the check and create.</p></li>
-      <li><h3>Send something</h3><p>Press <b>Send sample</b>, run the copied cURL, or paste the URL into the system you're testing.</p>
-        <p class="expect">You should see: the request in the list with its payload shape.</p></li>
+      <li><h3>Send a JSON fixture</h3><p>Open <b>Edit sample JSON</b> and paste a request body. Click <b>Send sample</b> or copy the matching cURL. You can also send requests from the system you're testing.</p></li>
+      <li><h3>Inspect requests and responses</h3><p>Open a request to browse the payload shape, headers, and query parameters. Preview values and Full values also show the body. Expand or collapse JSON branches and use <b>Show raw</b> to switch to formatted text. <b>Send sample</b> also shows the returned HTTP status and response.</p></li>
     </ol>
     <p class="tip">Nothing is stored: requests go straight to your open tab, and are discarded if it's closed. Keys like <code>password</code> or <code>token</code> are redacted in preview, but that's best effort. 1 hour, 50 requests, 8 KiB bodies.</p>
   </section>

@@ -9,7 +9,7 @@ export default {async fetch(req,env){
   const u=new URL(req.url);
   if(u.hostname!==env.PUBLIC_HOST)return err(404,'Not found');
   const embedded=u.pathname==='/embed/';
-  if(req.method==='GET'&&(embedded||['/','/app.js','/style.css','/embed.js'].includes(u.pathname))){
+  if(req.method==='GET'&&(embedded||['/','/app.js','/style.css','/embed.js','/json-view.js'].includes(u.pathname))){
     const res=await env.ASSETS.fetch(embedded?new Request(new URL('/',u)):req);const h=new Headers(res.headers);
     for(const [k,v] of Object.entries(SECURITY))h.set(k,v);
     // Only /embed/ may be framed, and only by LittleTools.

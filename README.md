@@ -5,12 +5,12 @@ A small developer workbench at **https://tools.chriscyanya.com**, reached from t
 | Key | Tool | What it does | Runs on |
 |---|---|---|---|
 | 1 | Generate | Passwords with exact character counts, random integers, PINs, UUID v4 and OpenSSL-style tokens | Browser (Web Crypto) |
-| 2 | Regex | Live matches, groups, replace preview, cheatsheet, share links | Browser (Web Worker) |
-| 3 | SQL | SQLite with a sample shop, CSV import, CSV / Markdown export | Browser (sql.js WASM) |
+| 2 | Regex | Paste CSV or text for live matches, groups, replace preview and share links | Browser (Web Worker) |
+| 3 | SQL | SQLite with a sample shop, import CSV from pasted text or a file, CSV / Markdown export | Browser (sql.js WASM) |
 | 4 | JSON | Format, minify, sort keys, escape, errors with hints, path queries, collapsible tree | Browser |
 | 5 | Decode | JWTs, Base64/Base64URL, URLs, percent-encoding, timestamps | Browser |
-| 6 | Mock API | Temporary random base URL serving up to 10 synthetic JSON endpoints | `littletools-mock` Worker, embedded |
-| 7 | Webhooks | Temporary URL, requests shown live over a WebSocket, nothing stored | `littletools-live-webhook` Worker, embedded |
+| 6 | Mock API | Paste or edit up to 10 synthetic JSON routes and serve them at a temporary URL | `littletools-mock` Worker, embedded |
+| 7 | Webhooks | Temporary URL, editable JSON samples and live captures with collapsible JSON | `littletools-live-webhook` Worker, embedded |
 | 8 | Endpoint Lab | OpenAI-compatible model, REST and MCP diagnostics, gateway comparison | Browser (direct requests) |
 | 9 | Transfer | Text (64 KiB) and/or one file (25 MiB), encrypted in the browser, picked up once with a six-digit code within 5 minutes | `littletools-paste` Worker, embedded |
 
