@@ -5,8 +5,9 @@ import * as json from './labs/json.js?v=5';
 import * as decode from './labs/decode.js';
 import * as endpoint from './labs/endpoint.js';
 import * as generate from './labs/generate.js';
+import * as calc from './labs/calc.js';
 
-const LABS = ['generate', 'regex', 'sql', 'json', 'decode', 'mock', 'webhook', 'endpoint', 'paste'];
+const LABS = ['generate', 'regex', 'sql', 'json', 'decode', 'mock', 'webhook', 'endpoint', 'paste', 'calc'];
 
 // Mock API, Webhooks and Transfer run on their own isolated origins and are embedded here.
 // A frame may only tell us its height; anything else is ignored.
@@ -44,14 +45,15 @@ function show() {
   if (id === 'sql') sql.load(); // the SQLite WASM only downloads when someone opens SQL
 }
 
-// Number keys 1-9 jump between labs, unless you're typing in a field.
+// Number keys 1-9 and 0 (the tenth) jump between labs, unless you're typing in a field.
 document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return;
-  const n = Number(e.key);
+  if (!/^\d$/.test(e.key)) return;
+  const n = e.key === '0' ? 10 : Number(e.key);
   if (n >= 1 && n <= LABS.length) location.hash = LABS[n - 1];
 });
 
-for (const lab of [regex, sql, json, decode, endpoint, generate]) lab.init();
+for (const lab of [regex, sql, json, decode, endpoint, generate, calc]) lab.init();
 window.addEventListener('hashchange', show);
 show();
 

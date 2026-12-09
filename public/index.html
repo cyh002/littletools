@@ -6,10 +6,10 @@
   <meta name="robots" content="noindex">
   <meta name="color-scheme" content="dark">
   <title>little tools</title>
-  <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics and random generators.">
+  <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators and a notepad calculator.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=7">
-  <script type="module" src="/js/app.js?v=9"></script>
+  <link rel="stylesheet" href="/style.css?v=8">
+  <script type="module" src="/js/app.js?v=10"></script>
 </head>
 <body>
 <header class="top">
@@ -36,6 +36,7 @@
     <a href="#webhook" data-tab="webhook" ><kbd>7</kbd>Webhooks</a>
     <a href="#endpoint" data-tab="endpoint"><kbd>8</kbd>Endpoint</a>
     <a href="#paste" data-tab="paste" ><kbd>9</kbd>Transfer</a>
+    <a href="#calc" data-tab="calc"><kbd>0</kbd>Calc</a>
   </nav>
 
   <!-- 01 Generate -->
@@ -394,9 +395,55 @@ ORDER BY total_spend DESC;</textarea>
     <iframe class="tool-frame" data-lab="paste" title="Send or receive text and small files" data-src="https://paste.chriscyanya.com/embed/" width="100%" height="560" sandbox="allow-scripts allow-same-origin allow-forms allow-downloads" allow="clipboard-write https://paste.chriscyanya.com" referrerpolicy="no-referrer"></iframe>
   </section>
 
+  <!-- 10 Calc -->
+  <section id="calc" class="lab" hidden>
+    <div class="section-head">
+      <div><h2>Calc</h2><p>A notepad calculator: one sum per line, answers beside it, and names you can reuse. Close the tab and it's gone.</p></div>
+      <span class="tag local">in browser</span>
+    </div>
+    <div class="columns calc-columns">
+      <div class="panel">
+        <div class="panel-head"><label for="calc-in">Calculator</label><button id="calc-clear" class="secondary small" type="button">Clear</button></div>
+        <div class="calc-grid">
+          <textarea id="calc-in" rows="22" wrap="off" spellcheck="false" autocomplete="off" aria-describedby="calc-status"></textarea>
+          <div id="calc-results" class="calc-results" aria-label="Answers, one per line"></div>
+        </div>
+        <p class="status" id="calc-status" role="status"></p>
+        <div class="actions">
+          <button id="calc-copy" class="secondary" type="button">Copy with answers</button>
+          <button id="calc-share" class="secondary" type="button">Copy share link</button>
+        </div>
+        <details class="cheatsheet">
+          <summary>What you can type</summary>
+          <div class="table-wrap"><table class="calc-help"><tbody>
+            <tr><td>seats = 250</td><td>name a value, then use it below (names can have spaces)</td></tr>
+            <tr><td>Monthly: 250 * 45</td><td>a label before a colon is just a note</td></tr>
+            <tr><td>40k · 1.5M · 2bn · 3 million</td><td>thousands, millions, billions</td></tr>
+            <tr><td>$1,200.50 · €80 · £5</td><td>money keeps its symbol; mixing symbols is an error</td></tr>
+            <tr><td>200 + 15% · $80 - 10%</td><td>add or take off a percentage</td></tr>
+            <tr><td>15% of 200 · 15% off 200 · 15% on 200</td><td>30 · 170 · 230</td></tr>
+            <tr><td>45 / 60 as %</td><td>show the answer as a percentage</td></tr>
+            <tr><td>sum · total · avg</td><td>add up or average the lines above, back to the last blank line or heading</td></tr>
+            <tr><td>prev · ans</td><td>the answer on the line above</td></tr>
+            <tr><td>2 ^ 10 · round(x, 2) · min · max · sqrt · abs</td><td>powers and functions; separate arguments with a comma and a space</td></tr>
+            <tr><td># Heading · // comment</td><td>ignored; a heading also starts a new sum</td></tr>
+          </tbody></table></div>
+        </details>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><label for="calc-col">Total a pasted column</label></div>
+        <textarea id="calc-col" rows="8" spellcheck="false" autocomplete="off" placeholder="Paste a column or row from a spreadsheet, a report or an email.&#10;$1,200&#10;350.50&#10;(89.99)"></textarea>
+        <p class="status" id="calc-col-status" role="status"></p>
+        <div id="calc-col-out"></div>
+        <div class="actions"><button id="calc-add" class="secondary" type="button" disabled>Add sum to calculator</button></div>
+        <p class="notice">Reads $1,234.50, (80) as negative, 12%, and cells split by tabs, new lines or semicolons. Words and blank cells are skipped. Nothing is saved: share links carry the text in the URL itself.</p>
+      </div>
+    </div>
+  </section>
+
   <footer>
     <span>littletools · no accounts, no tracking · <span id="version" class="mono"></span></span>
-    <span>press 1–9 to switch</span>
+    <span>press 1–9 or 0 to switch</span>
   </footer>
 </main>
 </body>
