@@ -1,6 +1,6 @@
 # LittleTools
 
-A small developer workbench at **https://tools.chriscyanya.com**, reached from the Tools key on link.chriscyanya.com. Sixteen tools, no accounts, nothing for visitors to configure, no tracking.
+A small developer workbench at **https://tools.chriscyanya.com**, reached from the Tools key on link.chriscyanya.com. Seventeen tools, no accounts, nothing for visitors to configure, no tracking.
 
 | Key | Tool | What it does | Runs on |
 |---|---|---|---|
@@ -19,6 +19,7 @@ A small developer workbench at **https://tools.chriscyanya.com**, reached from t
 | D | Devices | Keyboard (every key, how many held at once), webcam (resolution, fps, snapshot), mic (level, 10-second record and playback) and left/right speaker tones. Nothing is uploaded; streams stop when you switch tools | Browser |
 | X | Convert | Images between PNG, JPG and WebP (reads HEIC, SVG, AVIF), images to one PDF, spreadsheets between XLSX, CSV, TSV and JSON, Markdown to HTML | Browser (SheetJS, marked, libheif WASM; vendored) |
 | P | Prompts | Save each version of a prompt and diff any two: timeline of versions sized by tokens, word or line diff, ignore whitespace, the unsaved draft compared live, secret warning on save, JSON export and import. Kept in localStorage | Browser |
+| M | Mock MCP | Temporary configurable synthetic MCP server, editable schemas and method responses, live traffic inspector and guided experiments | `littletools-mcp` Worker, embedded |
 | H | HAR | Drop a browser network export: requests by status (click to filter), a timeline you drag to zoom, calls grouped by route with p50/p95, a plain-language likely cause per error (empty 401, expired token, CORS, blocked by an extension), decoded bearer claims and request IDs. Copy any request as curl, Python or a ticket block, and download a redacted HAR. Nothing is uploaded or saved | Browser |
 
 How to use each tool: https://tools.chriscyanya.com/docs (source: `public/docs/`).
@@ -33,12 +34,13 @@ public/                  Cloudflare Pages site (tools.chriscyanya.com)
 workers/mock/            Mock API          → mock.chriscyanya.com   (Durable Objects: Registry, Mock)
 workers/live-webhook/    Webhook Inspector → hooks.chriscyanya.com  (Durable Objects: Registry, Hook)
 workers/paste/           Transfer          → paste.chriscyanya.com  (Durable Object: PasteStore)
+workers/mcp/             Mock MCP          → mcp.chriscyanya.com (Durable Objects: Registry, Session)
 workers/shared/          quota, bounded-read, token and Turnstile helpers
 scripts/                 build (vendors SQL WASM and the Convert libraries, writes version.json), deploy, verify
 tests/                   unit tests (npm test); tests/e2e/ real-browser tests (npm run e2e)
 ```
 
-Tabs 6, 7 and 9 are iframes of each Worker's `/embed/` page. Those are the only routes that may be framed, and only by `https://tools.chriscyanya.com`; the LittleTools CSP frames only those three routes. Frames can send the parent nothing but their height. Each Worker has its own origin, storage and secret, so a bug in one cannot read another's data.
+Tabs 6, 7, 9 and M are iframes of each Worker's `/embed/` page. Those are the only routes that may be framed, and only by `https://tools.chriscyanya.com`; the LittleTools CSP frames only those four routes. Frames can send the parent nothing but their height. Each Worker has its own origin, storage and secret, so a bug in one cannot read another's data.
 
 ## Deploying
 
@@ -78,6 +80,10 @@ Every public Worker fails closed. It serves nothing but its page and `/config` u
 One Turnstile widget can cover `paste`, `hooks` and `mock.chriscyanya.com`; each Worker checks that the token was issued for its own hostname and action. `keep_vars = true` in every `wrangler.toml`, so deploys never overwrite these.
 
 **Kill switch:** set `PUBLIC_ENABLED` to `false` (or delete it). New creations and mock calls stop at once. Open webhook WebSockets can last until their session expires; to cut those immediately, remove the Worker's custom domain.
+
+### Mock MCP (new)
+
+See [the Mock MCP learning guide](workers/mcp/README.md) for setup, safety limits and compatibility caveats. It remains disabled until its own Turnstile and PUBLIC_ENABLED settings are configured. Connect the MCP Worker to Git as a separate deployment; use the same root build command and `npx wrangler deploy --config workers/mcp/wrangler.toml --var BUILD_SHA:$WORKERS_CI_COMMIT_SHA`. Verify actual client compatibility before enabling.
 
 ## Limits and guarantees
 
