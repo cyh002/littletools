@@ -399,6 +399,22 @@ try {
     await page.waitForFunction(() => !document.getElementById('dev-cam-video').srcObject);
   });
 
+  await check('Prompts: key P, save two versions, word diff, history survives reload', async () => {
+    await page.evaluate(() => { location.hash = 'generate'; });
+    await page.keyboard.press('p');
+    await page.waitForURL('**/#prompts');
+    await page.fill('#ph-text', 'Answer in English. Be friendly.');
+    await page.click('#ph-save');
+    await page.fill('#ph-text', 'Answer in French. Be friendly.');
+    await page.locator('#ph-stats', { hasText: 'draft' }).waitFor();
+    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+Enter' : 'Control+Enter');
+    await page.locator('#ph-stats', { hasText: 'v1 → v2' }).waitFor();
+    assert.equal(await page.textContent('#ph-diff del'), 'English');
+    assert.equal(await page.textContent('#ph-diff ins'), 'French');
+    await page.reload();
+    await page.locator('#ph-prompt option', { hasText: '(2)' }).waitFor({ state: 'attached' });
+  });
+
   await check('No console or CSP errors across all tools', async () => {
     const real = errors.filter(e => !/favicon|status of (503|410) /.test(e)); // 503/410 are the tests' own expected responses // 503/410 are the test's own mock responses
     if (real.length) console.log(real.join('\n'));
@@ -409,9 +425,9 @@ try {
     const phone = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
     await phone.route('https://challenges.cloudflare.com/turnstile/v0/api.js*', r => r.fulfill({ contentType: 'text/javascript', body: TURNSTILE }));
     const p = await phone.newPage();
-    for (const tab of ['mock', 'webhook', 'paste', 'devices']) {
+    for (const tab of ['mock', 'webhook', 'paste', 'devices', 'prompts']) {
       await p.goto(TOOLS + '#' + tab);
-      if (tab !== 'devices') await p.waitForFunction(t => document.querySelector('.frame-status[data-for="' + t + '"]').hidden, tab);
+      if (!['devices', 'prompts'].includes(tab)) await p.waitForFunction(t => document.querySelector('.frame-status[data-for="' + t + '"]').hidden, tab);
       const wide = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
       assert.equal(wide, false, tab + ' overflows');
       await p.screenshot({ path: '.wrangler/e2e/phone-' + tab + '.png', fullPage: true });

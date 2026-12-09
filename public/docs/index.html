@@ -40,6 +40,7 @@
     <a href="#cost">C Cost</a>
     <a href="#devices">D Devices</a>
     <a href="#convert">X Convert</a>
+    <a href="#prompts">P Prompts</a>
     <a href="#check">5-minute check</a>
   </nav>
 
@@ -414,6 +415,17 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
     <p class="tip">Nothing is uploaded. Not here: Word, PDF → anything, audio and video. JPG has no transparency, so transparent areas get the fill color. A very large photo may need a max width on phones.</p>
   </section>
 
+  <!-- Prompts -->
+  <section id="prompts" class="doc">
+    <div class="doc-head"><h2><kbd>P</kbd> Prompts</h2><span class="tag local">in browser</span></div>
+    <ol>
+      <li>Paste a prompt, add an optional note, <strong>Save version</strong> (Ctrl/⌘ + Enter).</li>
+      <li>Edit it. The dashed <strong>draft</strong> bar shows what you're about to save.</li>
+      <li>Click a bar to compare to it, Shift-click to compare from it, or drag the slider.</li>
+    </ol>
+    <p class="tip">Saved only in this browser: clearing site data deletes it, so <strong>Export</strong> anything you want to keep. Moved paragraphs show as removed and re-added.</p>
+  </section>
+
   <!-- Check -->
   <section id="check" class="doc">
     <h2>5-minute check</h2>
@@ -429,6 +441,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
       <li><a href="/#calc">Calc</a>: the sample's last line shows <b>$1,640.49</b>.</li>
       <li><a href="/#vram">VRAM</a>: the grid shows <b>10/15</b> models on one H100, the default 70B says <b>Doesn't fit</b> and suggests <b>4× H100</b>, and pasting <code>{}</code> into the JSON box gives a numbered error list.</li>
       <li><a href="/#devices">Devices</a>: pressing keys turns them green; the camera shows a picture; the mic bar moves.</li>
+      <li><a href="/#prompts">Prompts</a>: save two versions; the diff shows <b>v1 → v2</b> with the changed words highlighted.</li>
       <li><a href="/#paste">Transfer</a>: send text from one device and receive it on another.</li>
       <li>The page footer shows a short commit id; <code>npm run verify</code> checks every service matches GitHub.</li>
     </ul>

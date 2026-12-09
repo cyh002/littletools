@@ -546,3 +546,28 @@ table.ref td { max-width: none; color: #b9b2a2; }
 .cv-md img { max-width: 100%; }
 .cv-md ul:has(> li > input) { list-style: none; padding-left: 1rem; }
 .b64-img { display: block; max-width: 100%; height: auto; margin: .4rem 0; border-radius: 4px; background: repeating-conic-gradient(#2a2d33 0 25%, #1f2227 0 50%) 0 0 / 12px 12px; }
+
+/* Prompts */
+.ph-bar-row { display: flex; gap: .5rem; align-items: center; margin-bottom: .5rem; }
+.ph-bar-row select, .ph-bar-row input { flex: 1; min-width: 0; }
+#ph-name { margin-bottom: .5rem; font-weight: 600; }
+#ph-text { min-height: 18rem; resize: vertical; }
+.co-count.dirty { color: var(--gold-text); }
+.ph-chart { width: 100%; height: 90px; display: block; }
+.ph-bar { fill: var(--line-hi); cursor: pointer; transition: fill var(--press); }
+.ph-bar:hover { fill: var(--muted); }
+.ph-bar.a { fill: var(--steel); }
+.ph-bar.b { fill: var(--gold); }
+.ph-bar.draft { stroke: var(--gold-text); stroke-dasharray: 3 2; fill-opacity: .5; }
+.ph-tick { font: 10px var(--mono); fill: var(--muted); text-anchor: middle; }
+.ph-tick.on { fill: var(--ink); }
+#ph-scrub { width: 100%; accent-color: var(--gold); margin: .2rem 0 0; }
+.ph-flags { gap: .2rem 1rem; }
+.ph-stats { display: flex; flex-wrap: wrap; gap: .4rem .9rem; align-items: baseline; font: 13px var(--mono); color: var(--ink); margin: .3rem 0 .5rem; }
+.ph-plus { color: var(--ok); } .ph-minus { color: var(--bad); }
+.ph-label { color: var(--gold-text); }
+.ph-diff { background: var(--field); border: 1px solid var(--line); border-radius: 6px; padding: .7rem .8rem; font: 13px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 32rem; overflow: auto; color: var(--muted); }
+.ph-diff ins { text-decoration: none; background: rgba(143, 181, 160, .22); color: var(--ink); border-radius: 2px; }
+.ph-diff del { background: rgba(232, 148, 107, .2); color: var(--bad); border-radius: 2px; }
+.ph-skip { display: block; margin: .3rem 0; color: var(--line-hi); font-size: 12px; text-align: center; }
+@media (max-width: 760px) { .ph-columns { grid-template-columns: minmax(0, 1fr); } }
