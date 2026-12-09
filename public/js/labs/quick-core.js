@@ -105,9 +105,13 @@ export function dataRows(source,format='auto'){
   if(format==='json'||(format==='auto'&&t.startsWith('['))){
     const a=JSON.parse(t);
     if(!Array.isArray(a)||!a.length||a.some(v=>v===null||typeof v!=='object'||Array.isArray(v)))throw Error('Use a non-empty JSON array of objects.');
+    if(a.length>10000)throw Error('Limit: 10,000 rows.');
     const keys=new Set();
     for(const r of a){for(const k of Object.keys(r)){keys.add(k);if(keys.size>100)throw Error('Limit: 100 columns.');}}
     columns=[...keys];if(!columns.length)throw Error('No columns.');
+    if(a.length*columns.length>200000)throw Error('Limit: 200,000 cells.');
+    // Check serializability now, including nested values, rather than failing during rendering/export.
+    try{for(const r of a)JSON.stringify(r);}catch{throw Error('JSON nesting is too deep.');}
     rows=a.map(r=>columns.map(k=>Object.hasOwn(r,k)?r[k]:null));
   }else{
     const parsed=parseTable(source,format==='auto'?'auto':format);
