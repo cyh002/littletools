@@ -285,6 +285,6 @@ table.ref td { max-width: none; color: #b9b2a2; }
 .json-tree { color: var(--ink); }
 #json-out { min-height: min(29rem, 65vh); }
 
-/* Transfer runs in an isolated frame; only its height is shared. */
-#paste-frame { display: block; width: 100%; border: 0; background: var(--bg); min-height: 340px; }
-#paste-loading { margin: .4rem 0; }
+/* Mock API, Webhooks and Transfer run in isolated frames; only their height is shared. */
+.tool-frame { display: block; width: 100%; border: 0; background: var(--bg); min-height: 320px; }
+.frame-status { margin: .4rem 0; }

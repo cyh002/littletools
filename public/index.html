@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks and endpoint diagnostics.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=5">
-  <script type="module" src="/js/app.js?v=6"></script>
+  <link rel="stylesheet" href="/style.css?v=6">
+  <script type="module" src="/js/app.js?v=7"></script>
 </head>
 <body>
 <header class="top">
@@ -23,7 +23,7 @@
   <div class="hero">
     <p class="eyebrow">// workbench</p>
     <h1>small tools, less friction.</h1>
-    <p>Things I reach for when debugging. The first four run entirely in your browser. New here? <a href="/docs/">Read the docs</a>.</p>
+    <p>Things I reach for when debugging. No accounts, nothing to configure. New here? <a href="/docs/">Read the docs</a>.</p>
   </div>
 
   <nav class="keys" aria-label="Tools">
@@ -31,10 +31,10 @@
     <a href="#sql" data-tab="sql"><kbd>2</kbd>SQL</a>
     <a href="#json" data-tab="json"><kbd>3</kbd>JSON</a>
     <a href="#decode" data-tab="decode"><kbd>4</kbd>Decode</a>
-    <a href="#mock" data-tab="mock" class="remote"><kbd>5</kbd>Mock API</a>
-    <a href="#webhook" data-tab="webhook" class="remote"><kbd>6</kbd>Webhooks</a>
+    <a href="#mock" data-tab="mock" ><kbd>5</kbd>Mock API</a>
+    <a href="#webhook" data-tab="webhook" ><kbd>6</kbd>Webhooks</a>
     <a href="#endpoint" data-tab="endpoint"><kbd>7</kbd>Endpoint</a>
-    <a href="#paste" data-tab="paste" class="remote"><kbd>8</kbd>Transfer</a>
+    <a href="#paste" data-tab="paste" ><kbd>8</kbd>Transfer</a>
   </nav>
 
   <!-- 01 Regex -->
@@ -232,69 +232,16 @@ ORDER BY total_spend DESC;</textarea>
 
   <!-- 05 Mock API -->
   <section id="mock" class="lab" hidden>
-    <div class="section-head">
-      <div><h2>Mock API</h2><p>Publish throwaway JSON endpoints to test integrations against. Needs your own Worker.</p></div>
-      <span class="tag remote">Worker + D1</span>
-    </div>
-    <div class="columns">
-      <div class="panel">
-        <div class="connection" data-connection="mock"></div>
-        <div class="row three">
-          <div><label for="mock-slug">Endpoint name</label><input id="mock-slug" value="customers" maxlength="48" spellcheck="false" autocomplete="off"></div>
-          <div><label for="mock-method">Method</label>
-            <select id="mock-method"><option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option></select></div>
-          <div><label for="mock-code">Status</label>
-            <select id="mock-code"><option>200</option><option>201</option><option>400</option><option>401</option><option>403</option><option>404</option><option>409</option><option>429</option><option>500</option><option>503</option></select></div>
-        </div>
-        <div class="panel-head"><label for="mock-json">JSON response <span class="muted">synthetic only</span></label><button id="mock-format" class="secondary small" type="button">Format</button></div>
-        <textarea id="mock-json" rows="8" spellcheck="false">{"customers":[{"id":1,"name":"Sample","status":"active"}]}</textarea>
-        <p class="status" id="mock-json-status" role="status"></p>
-        <div class="actions">
-          <button id="mock-save" type="button">Publish</button>
-          <button id="mock-list" class="secondary" type="button">Connect / refresh</button>
-        </div>
-        <p id="mock-status" class="status" role="status"></p>
-      </div>
-      <div class="panel">
-        <div class="panel-head"><h3>Endpoints</h3><span id="mock-count" class="muted mono"></span></div>
-        <div id="mock-results" class="results"><p class="muted">Enter your Worker URL and token, then Connect. Setup is in the README.</p></div>
-        <h3 class="spaced">Last test</h3>
-        <pre id="mock-preview" class="preview"></pre>
-      </div>
-    </div>
+    <div class="section-head"><div><h2>Mock API</h2></div></div>
+    <p class="muted frame-status" data-for="mock" role="status">Loading…</p>
+    <iframe class="tool-frame" data-lab="mock" title="Create temporary mock API endpoints" data-src="https://mock.chriscyanya.com/embed/" width="100%" height="720" sandbox="allow-scripts allow-same-origin allow-forms" allow="clipboard-write https://mock.chriscyanya.com" referrerpolicy="no-referrer"></iframe>
   </section>
 
   <!-- 06 Webhooks -->
   <section id="webhook" class="lab" hidden>
-    <div class="section-head">
-      <div><h2>Webhooks</h2><p>Inspect HTTP requests live, or connect your own private Worker below.</p></div>
-      <span class="tag remote">Worker + D1</span>
-    </div>
-    <div class="columns">
-      <div class="panel">
-        <p class="notice"><strong>Public live inspector</strong> · temporary URLs, no account, no stored incoming payloads. <a href="https://hooks.chriscyanya.com/" target="_blank" rel="noopener noreferrer">Open when deployed →</a></p>
-        <h3>Private Worker (existing)</h3>
-        <div class="connection" data-connection="webhook"></div>
-        <p class="notice">Metadata only by default. JSON capture redacts keys like token or password, but it's best effort: never send production traffic or secrets.</p>
-        <label class="check"><input id="hook-capture" type="checkbox"> Capture synthetic JSON bodies</label>
-        <div class="actions">
-          <button id="hook-create" type="button">New endpoint</button>
-          <button id="hook-list" class="secondary" type="button">Connect / refresh</button>
-        </div>
-        <p id="hook-status" class="status" role="status"></p>
-        <div id="hook-endpoints" class="results"></div>
-      </div>
-      <div class="panel">
-        <h3>Received</h3>
-        <p class="muted" id="hook-selected">Choose an endpoint. Requests expire after 24 hours.</p>
-        <div class="actions">
-          <button id="hook-refresh" class="secondary" type="button" disabled>Refresh</button>
-          <label class="check"><input id="hook-live" type="checkbox" disabled> Live (every 5 s)</label>
-          <button id="hook-clear" class="secondary" type="button" disabled>Clear</button>
-        </div>
-        <div id="hook-requests" class="results"></div>
-      </div>
-    </div>
+    <div class="section-head"><div><h2>Webhooks</h2></div></div>
+    <p class="muted frame-status" data-for="webhook" role="status">Loading…</p>
+    <iframe class="tool-frame" data-lab="webhook" title="Inspect webhook requests live" data-src="https://hooks.chriscyanya.com/embed/" width="100%" height="620" sandbox="allow-scripts allow-same-origin allow-forms" allow="clipboard-write https://hooks.chriscyanya.com" referrerpolicy="no-referrer"></iframe>
   </section>
 
   <!-- 07 Endpoint Lab -->
@@ -360,12 +307,12 @@ ORDER BY total_spend DESC;</textarea>
 
   <section id="paste" class="lab" hidden>
     <div class="section-head"><div><h2>Transfer</h2></div></div>
-    <p id="paste-loading" class="muted" role="status">Loading transfer…</p>
-    <iframe id="paste-frame" title="Send or receive text and files" data-src="https://paste.chriscyanya.com/embed/direct" width="100%" height="780" sandbox="allow-scripts allow-same-origin allow-forms allow-downloads" allow="clipboard-write https://paste.chriscyanya.com" referrerpolicy="no-referrer"></iframe>
+    <p class="muted frame-status" data-for="paste" role="status">Loading…</p>
+    <iframe class="tool-frame" data-lab="paste" title="Send or receive text and files" data-src="https://paste.chriscyanya.com/embed/direct" width="100%" height="780" sandbox="allow-scripts allow-same-origin allow-forms allow-downloads" allow="clipboard-write https://paste.chriscyanya.com" referrerpolicy="no-referrer"></iframe>
   </section>
 
   <footer>
-    <span>littletools · no accounts, no tracking</span>
+    <span>littletools · no accounts, no tracking · <span id="version" class="mono"></span></span>
     <span>press 1–8 to switch</span>
   </footer>
 </main>

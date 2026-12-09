@@ -1,14 +1,37 @@
+# Public Mock API. Fails closed until the owner sets PUBLIC_ENABLED=true, TURNSTILE_SITE_KEY
+# (dashboard variables, kept across deploys) and the TURNSTILE_SECRET secret.
 name = "littletools-mock"
 main = "index.js"
-compatibility_date = "2025-11-01"
+compatibility_date = "2026-02-24"
+workers_dev = false
+preview_urls = false
+keep_vars = true
 
 [vars]
-FRONTEND_ORIGIN = "https://tools.chriscyanya.com"
+PUBLIC_HOST = "mock.chriscyanya.com"
 
 [observability]
 enabled = false
 
-[[d1_databases]]
-binding = "DB"
-database_name = "littletools-mock"
-database_id = "REPLACE_WITH_MOCK_DATABASE_ID"
+[assets]
+directory = "./assets"
+binding = "ASSETS"
+run_worker_first = true
+html_handling = "none"
+not_found_handling = "none"
+
+[[routes]]
+pattern = "mock.chriscyanya.com"
+custom_domain = true
+
+[[durable_objects.bindings]]
+name = "REGISTRY"
+class_name = "Registry"
+
+[[durable_objects.bindings]]
+name = "MOCKS"
+class_name = "Mock"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Registry", "Mock"]

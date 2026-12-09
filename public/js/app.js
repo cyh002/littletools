@@ -3,29 +3,28 @@ import * as regex from './labs/regex.js';
 import * as sql from './labs/sql.js';
 import * as json from './labs/json.js?v=5';
 import * as decode from './labs/decode.js';
-import * as remote from './labs/remote.js';
 import * as endpoint from './labs/endpoint.js';
 
 const LABS = ['regex', 'sql', 'json', 'decode', 'mock', 'webhook', 'endpoint', 'paste'];
 
-const pasteOrigin = 'https://paste.chriscyanya.com';
-let pasteStarted = false, pasteTimer;
+// Mock API, Webhooks and Transfer run on their own isolated origins and are embedded here.
+// A frame may only tell us its height; anything else is ignored.
+const frameTimers = {};
 window.addEventListener('message', e => {
-  const frame = document.getElementById('paste-frame');
-  if (!frame || e.origin !== pasteOrigin || e.source !== frame.contentWindow || e.data?.type !== 'littletools:transfer-height' || !Number.isFinite(e.data.height)) return;
-  frame.height = String(Math.max(340, Math.min(1800, Math.ceil(e.data.height))));
-  clearTimeout(pasteTimer);
-  document.getElementById('paste-loading').hidden = true;
+  const frame = [...document.querySelectorAll('iframe.tool-frame')].find(f => f.contentWindow === e.source);
+  if (!frame || e.origin !== new URL(frame.dataset.src).origin) return;
+  if (!['littletools:height', 'littletools:transfer-height'].includes(e.data?.type) || !Number.isFinite(e.data.height)) return;
+  frame.height = String(Math.max(320, Math.min(2400, Math.ceil(e.data.height))));
+  clearTimeout(frameTimers[frame.dataset.lab]);
+  document.querySelector('.frame-status[data-for="' + frame.dataset.lab + '"]').hidden = true;
 });
-function loadPaste() {
-  if (pasteStarted) return;
-  const frame = document.getElementById('paste-frame');
-  if (!frame) return;
-  pasteStarted = true;
+function loadFrame(id) {
+  const frame = document.querySelector('iframe.tool-frame[data-lab="' + id + '"]');
+  if (!frame || frame.src) return;
   frame.src = frame.dataset.src;
-  pasteTimer = setTimeout(() => {
-    const status = document.getElementById('paste-loading');
-    if (!status.hidden) status.textContent = 'Transfer unavailable. Check the Paste Worker deployment or reload.';
+  frameTimers[id] = setTimeout(() => {
+    const status = document.querySelector('.frame-status[data-for="' + id + '"]');
+    if (!status.hidden) status.textContent = 'This tool did not load. Reload the page to try again.';
   }, 12000);
 }
 function show() {
@@ -40,7 +39,7 @@ function show() {
     }
     else t.removeAttribute('aria-current');
   }
-  if (id === 'paste') loadPaste();
+  loadFrame(id);
   if (id === 'sql') sql.load(); // the SQLite WASM only downloads when someone opens SQL
 }
 
@@ -51,6 +50,11 @@ document.addEventListener('keydown', (e) => {
   if (n >= 1 && n <= LABS.length) location.hash = LABS[n - 1];
 });
 
-for (const lab of [regex, sql, json, decode, remote, endpoint]) lab.init();
+for (const lab of [regex, sql, json, decode, endpoint]) lab.init();
 window.addEventListener('hashchange', show);
 show();
+
+// Deployed build, so production can be checked against GitHub.
+fetch('/version.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(v => {
+  if (v?.sha) document.getElementById('version').textContent = v.sha.slice(0, 7);
+}).catch(() => {});

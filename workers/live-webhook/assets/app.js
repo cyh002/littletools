@@ -49,14 +49,13 @@ function connect(session){
     update();
   };
   ws.onerror=()=>{if(socket===ws)status('state','Connection failed. No requests are being captured.');};
-  ws.onclose=()=>{if(socket===ws&&active){active.ready=false;sync();status('state','Disconnected. Captures remain in this tab; start a new session to listen again.');}};
+  ws.onclose=()=>{if(socket===ws&&active){active.ready=false;sync();status('state','Disconnected. Captures stay here; start a new URL to listen again.');}};
   function update(){if(!active)return;const left=Math.max(0,Math.ceil((active.expires-Date.now())/1000));if(!left){stop('Session expired. Captures discarded.');return;}if(active.ready)status('state',(active.count>=50?'Request limit reached':'Listening')+' · '+Math.floor(left/60)+'m '+left%60+'s remaining');}
   timer=setInterval(update,1000);
 }
 async function create(){
   if(!challenge)return;
   const mode=$('mode').value;
-  if(mode==='preview'&&!confirm('Preview values can contain confidential information despite redaction. Use synthetic data only. Continue?'))return;
   let response;
   try{response=JSON.parse($('response').value);}catch{status('setup-state','Invalid JSON response.');return;}
   $('create').disabled=true;status('setup-state','Creating…');
@@ -76,9 +75,10 @@ window.addEventListener('pagehide',()=>{socket?.close();});
 async function init(){
   try{
     const cfg=await fetch('/config',{cache:'no-store'}).then(r=>r.json());
-    if(!cfg.enabled){status('setup-state','Public inspector is not configured or is switched off.');return;}
+    if(!cfg.enabled){status('setup-state','Webhook Inspector is switched off right now.');return;}
     if(!window.turnstile){status('setup-state','Verification script could not load. Reload to retry.');return;}
-    widget=window.turnstile.render('#challenge',{sitekey:cfg.siteKey,action:'create_hook',callback:t=>{challenge=t;$('create').disabled=false;status('setup-state','Verified. Create a URL when ready.');},'expired-callback':()=>{challenge='';$('create').disabled=true;status('setup-state','Verification expired. Complete it again.');},'error-callback':()=>{challenge='';$('create').disabled=true;status('setup-state','Verification failed. Reload to retry.');}});
+    status('setup-state','Complete the check to create a URL.');
+    widget=window.turnstile.render('#challenge',{sitekey:cfg.siteKey,action:'create_hook',callback:t=>{challenge=t;$('create').disabled=false;status('setup-state','Ready.');},'expired-callback':()=>{challenge='';$('create').disabled=true;status('setup-state','Verification expired. Complete it again.');},'error-callback':()=>{challenge='';$('create').disabled=true;status('setup-state','Verification failed. Reload to retry.');}});
   }catch{status('setup-state','Service unavailable.');}
 }
 init();
