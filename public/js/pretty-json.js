@@ -53,3 +53,36 @@ export function jsonPre(text, className = 'preview') {
   else pre.textContent = b.text;
   return pre;
 }
+
+
+// A native textarea remains the actual editable/copyable control. The aria-hidden
+// paint layer is visual only; large documents fall back to ordinary text.
+const editors = new WeakMap();
+export function jsonEditor(field) {
+  if (editors.has(field)) return editors.get(field);
+  const wrap = document.createElement('div');
+  wrap.className = 'json-editor';
+  const layer = document.createElement('pre');
+  layer.className = 'json-editor-layer';
+  layer.setAttribute('aria-hidden', 'true');
+  field.setAttribute('wrap', 'off');
+  field.parentNode.insertBefore(wrap, field);
+  wrap.append(layer, field);
+  const scroll = () => { layer.scrollTop = field.scrollTop; layer.scrollLeft = field.scrollLeft; };
+  const refresh = () => {
+    const text = field.value;
+    const colored = text.length > 0 && text.length <= 32768;
+    wrap.classList.toggle('highlighted', colored);
+    if (colored) highlight(layer, text + '\n');
+    else layer.replaceChildren();
+    wrap.hidden = field.hidden;
+    scroll();
+  };
+  field.addEventListener('input', refresh);
+  field.addEventListener('scroll', scroll);
+  field.addEventListener('focus', refresh);
+  editors.set(field, refresh);
+  refresh();
+  return refresh;
+}
+export function refreshJsonEditor(field) { editors.get(field)?.(); }
