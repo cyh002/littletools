@@ -1,5 +1,5 @@
 import {$,el,status,copyWithFeedback,download,table} from '../ui.js?v=2';
-import {jsonPre} from '../pretty-json.js?v=1';
+import {jsonPre,jsonEditor,refreshJsonEditor} from '../pretty-json.js?v=2';
 import {endpoint,modelPlan,mcpRequest,request,evaluate,classify,LEGACY,MODERN} from './endpoint-core.js';
 import {LIMITS,ladder,chatPlan,sendOnce,runRamp,runProbes,makeReport,readReport,analyze} from '../loadcheck.mjs?v=1';
 import {renderLoad} from './load-view.js?v=1';
@@ -31,7 +31,10 @@ function config(){
 function render(){
   const root=$('ep-results');root.replaceChildren();
   for(const r of results){
-    const d=el('details');d.append(el('summary',r.label+' · '+r.outcome+' · '+(r.status??'—')+' · '+(r.ms??'—')+' ms'));
+    const d=el('details'), head=el('summary',undefined,'ep-result-head');
+    const badge=el('span',r.outcome,'pill '+(r.outcome==='PASS'?'ok':r.outcome==='FAIL'?'bad':''));
+    head.append(el('strong',r.label),badge,el('span',String(r.status??'—'),'mono'),el('span',r.ms==null?'—':r.ms+' ms','muted ep-time'));
+    d.append(head);
     d.append(el('p',r.note,'muted'));
     if(r.raw!==undefined)d.append(r.raw?jsonPre(r.raw):el('pre','(empty response)','preview'));
     root.append(d);
@@ -64,9 +67,9 @@ async function run(fn,clear=false){
     active=new AbortController();
     $('ep-cancel').disabled=false;
     document.querySelectorAll('[data-ep-run]').forEach(b=>b.disabled=true);
-    status('ep-status','Running… Requests go directly to the selected endpoint.');
+    status('ep-status','Running…');
     const msg=await fn(cfg);
-    status('ep-status',active.signal.aborted?'Cancelled.':msg||'Finished. Expand a result to inspect its response.');
+    status('ep-status',active.signal.aborted?'Cancelled.':msg||'Finished.');
   }catch(e){status('ep-status',e.message,true);}
   finally{
     active=null;$('ep-cancel').disabled=true;
@@ -192,6 +195,15 @@ function loadCommand(){
   return ['curl -fsSO '+location.origin+'/js/loadcheck.mjs',...env,parts.join(' \\\n  ')].join('\n');
 }
 export function init(){
+  for(const id of ['ep-headers','ep-args','ep-body'])jsonEditor($(id));
+  const fields=()=>{
+    $('ep-key-field').hidden=val('ep-auth')!=='key';
+    $('ep-secret-field').hidden=val('ep-auth')==='none';
+    $('ep-body-field').hidden=['GET','HEAD'].includes(val('ep-method'));
+  };
+  $('ep-auth').addEventListener('change',fields);
+  $('ep-method').addEventListener('change',fields);
+  fields();
   $('ep-models-run').onclick=()=>run(c=>modelTest(c,'models'),true);
   $('ep-suite').onclick=()=>{
     if(!confirm('Run selected synthetic inference tests? Provider charges may apply. Tool calls are simulated and never executed.'))return;
@@ -235,10 +247,11 @@ export function init(){
     if(active){status('ep-status','Cancel the current run first.',true);return;}
     for(const id of ['ep-secret','ep-headers','ep-url','ep-model','ep-tool','ep-prompt'])$(id).value='';
     $('ep-args').value='{}';$('ep-body').value='{}';
+    for(const id of ['ep-headers','ep-args','ep-body'])refreshJsonEditor($(id));
     $('ep-models').replaceChildren();$('ep-tools').replaceChildren();
     results=[];baseline=[];last=null;session=null;loadReport=null;render();
     $('ep-load-out').replaceChildren();$('ep-load-section').hidden=true;$('ep-load-save').disabled=true;
     status('ep-status','Cleared.');
   };
-  $('ep-url').addEventListener('input',()=>{$('ep-secret').value='';$('ep-headers').value='';$('ep-models').replaceChildren();$('ep-tools').replaceChildren();session=null;});
+  $('ep-url').addEventListener('input',()=>{$('ep-secret').value='';$('ep-headers').value='';refreshJsonEditor($('ep-headers'));$('ep-models').replaceChildren();$('ep-tools').replaceChildren();session=null;});
 }
