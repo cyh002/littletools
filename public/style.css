@@ -795,3 +795,17 @@ table.hr-kv { width: 100%; border-collapse: collapse; font: 12px var(--mono); }
 #dx-table { min-width:0; }
 #dx-table .dx-wrap { max-height:28rem; }
 @media(max-width:460px){.cron-fields{gap:.2rem}.cron-field strong{font-size:11px}.quick-toolbar select,.quick-toolbar input:not([type=checkbox]){flex-basis:100%}}
+
+/* Instagram follow diff */
+#ig-drop.dropping { outline:2px dashed var(--gold); }
+.ig-totals { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.6rem; }
+.ig-totals > div { border:1px solid var(--line); border-radius:6px; padding:.65rem; display:flex; flex-direction:column; }
+.ig-totals strong,.ig-categories strong { font:700 1.5rem var(--mono); font-variant-numeric:tabular-nums; }
+.ig-categories { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.6rem; margin-top:.6rem; }
+.ig-categories button { background:var(--panel); color:var(--ink); border:1px solid var(--line-hi); display:flex; align-items:flex-start; flex-direction:column; gap:.2rem; text-align:left; overflow-wrap:anywhere; }
+.ig-categories button[aria-pressed=true] { border-color:var(--gold); color:var(--gold-text); }
+.ig-categories button span { font-size:12px; }
+.ig-list { max-height:28rem; overflow:auto; margin:.7rem 0; }
+.ig-account { display:flex; align-items:center; justify-content:space-between; gap:.6rem; padding:.45rem 0; border-bottom:1px solid var(--line); }
+.ig-account a { font:13px var(--mono); overflow-wrap:anywhere; min-width:0; }
+@media(max-width:480px){.ig-categories{gap:.3rem}.ig-categories button{padding:.45rem .35rem}.ig-categories strong{font-size:1.2rem}}
