@@ -109,42 +109,40 @@ try {
     await f.locator('#count', { hasText: '2 / 50' }).waitFor();
   });
 
-  await check('Transfer: two browsers pair by code, verify, send a file and text, download', async () => {
+  await check('Transfer: send text + a 5 MiB file, receive by code on another browser, download, single use', async () => {
     const other = await context();
-    const send = page, recv = await other.newPage();
+    const recv = await other.newPage();
     watch(recv, 'receiver');
-    await send.goto(TOOLS + '#paste');
-    const a = frameOf(send, 'paste.chriscyanya.com');
+    await page.goto(TOOLS + '#paste');
+    const a = frameOf(page, 'paste.chriscyanya.com');
     await a.locator('#state', { hasText: 'Ready.' }).waitFor();
-    assert.equal(await a.locator('.transfer-tabs').count(), 0, 'old Text / File tabs are gone');
-    await a.locator('#file').setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('file body '.repeat(5000)) });
     await a.locator('#text').fill('hello from device A');
-    await a.locator('#start').click();
-    await a.locator('#pair-code:not(:empty)').waitFor({ timeout: 20000 });
-    const code = (await a.locator('#pair-code').textContent()).replace(/\s/g, '');
+    const bytes = Buffer.alloc(5 * 1024 * 1024, 7);
+    await a.locator('#file').setInputFiles({ name: 'notes.bin', mimeType: 'application/octet-stream', buffer: bytes });
+    await a.locator('#go').click();
+    await a.locator('#sent:not([hidden])').waitFor({ timeout: 30000 });
+    const code = (await a.locator('#code').textContent()).replace(/\s/g, '');
+    assert.match(code, /^\d{6}$/);
     await recv.goto(TOOLS + '#paste');
     const b = frameOf(recv, 'paste.chriscyanya.com');
     await b.locator('#receive-tab').click();
     await b.locator('#state', { hasText: 'Ready.' }).waitFor();
-    await b.locator('#pair').fill(code);
-    await b.locator('#start').click();
-    await b.locator('#verify-code:not(:empty)').waitFor({ timeout: 30000 });
-    await a.locator('#verify-code:not(:empty)').waitFor({ timeout: 30000 });
-    assert.equal(await a.locator('#verify-code').textContent(), await b.locator('#verify-code').textContent());
-    await b.locator('#confirm').click();
-    await a.locator('#confirm').click();
-    await a.locator('#approve').click();
-    await b.locator('#accept').click();
+    await b.locator('#code-in').fill(code);
+    await b.locator('#go').click();
     await b.locator('#received', { hasText: 'hello from device A' }).waitFor({ timeout: 30000 });
-    await a.locator('#state', { hasText: 'Transfer complete' }).waitFor();
     const [download] = await Promise.all([recv.waitForEvent('download'), b.locator('#download').click()]);
-    assert.equal(download.suggestedFilename(), 'notes.txt');
-    assert.equal((await readFile(await download.path(), 'utf8')).length, 50000);
+    assert.equal(download.suggestedFilename(), 'notes.bin');
+    assert.deepEqual(await readFile(await download.path()), bytes);
+    await b.locator('#again-receive').click();
+    await b.locator('#state', { hasText: 'Ready.' }).waitFor();
+    await b.locator('#code-in').fill(code);
+    await b.locator('#go').click();
+    await b.locator('#state', { hasText: 'already used' }).waitFor();
     await other.close();
   });
 
   await check('No console or CSP errors across all tools', async () => {
-    const real = errors.filter(e => !/favicon|status of (503|410) /.test(e)); // 503/410 are the test's own mock responses
+    const real = errors.filter(e => !/favicon|status of (503|410) /.test(e)); // 503/410 are the tests' own expected responses // 503/410 are the test's own mock responses
     if (real.length) console.log(real.join('\n'));
     assert.deepEqual(real, []);
   });

@@ -35,6 +35,6 @@ test('LittleTools CSP frames exactly the three embed routes', () => {
   assert.match(h, /frame-src https:\/\/paste\.chriscyanya\.com\/embed\/ https:\/\/hooks\.chriscyanya\.com\/embed\/ https:\/\/mock\.chriscyanya\.com\/embed\/;/);
   assert.match(h, /frame-ancestors 'none'/);
   const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
-  for (const src of ['https://mock.chriscyanya.com/embed/', 'https://hooks.chriscyanya.com/embed/', 'https://paste.chriscyanya.com/embed/direct']) assert.ok(html.includes('data-src="' + src + '"'), src);
+  for (const src of ['https://mock.chriscyanya.com/embed/', 'https://hooks.chriscyanya.com/embed/', 'https://paste.chriscyanya.com/embed/']) assert.ok(html.includes('data-src="' + src + '"'), src);
   assert.doesNotMatch(html, /Worker URL|admin token|data-connection/i);
 });

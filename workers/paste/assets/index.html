@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<meta name="color-scheme" content="dark">
+<title>Transfer · littletools</title>
+<link rel="stylesheet" href="/style.css?v=6">
+<script defer src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></script>
+<script type="module" src="/app.js?v=1"></script>
+<script type="module" src="/embed.js?v=2"></script>
+</head>
+<body><main>
+<header><a href="https://tools.chriscyanya.com/#paste">← littletools</a><span>5 MINUTES · ONE USE</span></header>
+<h1>Transfer</h1>
+
+<div class="mode-tabs" role="group" aria-label="Direction">
+  <button id="send-tab" type="button" aria-pressed="true">Send</button>
+  <button id="receive-tab" type="button" aria-pressed="false">Receive</button>
+</div>
+
+<section id="send">
+  <label for="text">Text</label>
+  <textarea id="text" rows="8" spellcheck="false" autocomplete="off" placeholder="Paste text…"></textarea>
+  <label id="drop" class="drop" for="file">
+    <input id="file" type="file">
+    <span id="file-label">Add a file (optional, up to 25 MiB) · click or drop here</span>
+  </label>
+  <button id="clear-file" class="link" type="button" hidden>Remove file</button>
+  <p id="size" class="muted"></p>
+</section>
+
+<section id="receive" hidden>
+  <label for="code-in">Six-digit code</label>
+  <input id="code-in" class="code-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000 000">
+</section>
+
+<div id="challenge"></div>
+<button id="go" class="primary" type="button" disabled>Get code</button>
+<progress id="progress" max="1" value="0" hidden></progress>
+<p id="state" role="status">Checking availability…</p>
+
+<section id="sent" hidden>
+  <p class="muted">Code</p>
+  <div id="code" class="big-code"></div>
+  <p>On the other device open <strong>LittleTools → Transfer → Receive</strong> and type this code.</p>
+  <p class="muted" id="left"></p>
+  <div class="actions"><button id="copy-code" type="button">Copy code</button><button id="again-send" type="button">Send something else</button></div>
+</section>
+
+<section id="got" hidden>
+  <div id="got-text" hidden><pre id="received"></pre><button id="copy-text" type="button">Copy text</button></div>
+  <div id="got-file" hidden><p id="file-info"></p><button id="download" class="primary" type="button">Download file</button><p class="muted">Only open files you trust.</p></div>
+  <div class="actions"><button id="again-receive" type="button">Receive another</button></div>
+</section>
+
+<footer>Text up to 64 KiB · one file up to 25 MiB · encrypted in your browser · deleted after one use or 5 minutes</footer>
+</main></body></html>

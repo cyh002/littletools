@@ -11,7 +11,7 @@ A small developer workbench at **https://tools.chriscyanya.com**, reached from t
 | 5 | Mock API | Temporary random base URL serving up to 10 synthetic JSON endpoints | `littletools-mock` Worker, embedded |
 | 6 | Webhooks | Temporary URL, requests shown live over a WebSocket, nothing stored | `littletools-live-webhook` Worker, embedded |
 | 7 | Endpoint Lab | OpenAI-compatible model, REST and MCP diagnostics, gateway comparison | Browser (direct requests) |
-| 8 | Transfer | Six-digit pairing, then a file (100 MiB) and/or text (8 KiB) sent device to device | `littletools-paste` Worker (signaling only), embedded |
+| 8 | Transfer | Text (64 KiB) and/or one file (25 MiB), encrypted in the browser, picked up once with a six-digit code within 5 minutes | `littletools-paste` Worker, embedded |
 
 How to use each tool: https://tools.chriscyanya.com/docs (source: `public/docs/`).
 
@@ -74,15 +74,15 @@ One Turnstile widget can cover `paste`, `hooks` and `mock.chriscyanya.com`; each
 
 | | Mock API | Webhooks | Transfer |
 |---|---|---|---|
-| Verification | Turnstile on create | Turnstile on create | Turnstile on create and join |
-| Lifetime | 1 hour | 1 hour | 5-minute pairing, 15 minutes once accepted |
-| Use per session | 100 calls, 50 edits | 50 requests | one transfer |
-| Size | 10 endpoints, 16 KiB of JSON in total | 8 KiB body, 16 KiB headers | 100 MiB file + 8 KiB text |
-| What the server keeps | your mock responses, until expiry | session config only; incoming requests are never stored | SDP signaling until picked up or expired; no payload |
-| Creations | 5 per IP per hour, 300 per day, 100 active | 3 per IP per hour, 300 per day, 100 active | 12 pairings per IP per hour, shared global caps |
-| Owner access | per-session token, only in the creator's tab | per-session listener token, only in the creator's tab | per-session tokens, SHA-256 digests stored |
+| Verification | Turnstile on create | Turnstile on create | Turnstile on send and receive |
+| Lifetime | 1 hour | 1 hour | 5 minutes |
+| Use per session | 100 calls, 50 edits | 50 requests | received once, then deleted |
+| Size | 10 endpoints, 16 KiB of JSON in total | 8 KiB body, 16 KiB headers | 25 MiB file + 64 KiB text; 1 GiB active in total |
+| What the server keeps | your mock responses, until expiry | session config only; incoming requests are never stored | ciphertext only, in 1 MiB chunks, until received or expired |
+| Creations | 5 per IP per hour, 300 per day, 100 active | 3 per IP per hour, 300 per day, 100 active | 10 per IP per hour, 300 per day, 100 active; 5 wrong codes per IP per 5 minutes |
+| Owner access | per-session token, only in the creator's tab | per-session listener token, only in the creator's tab | whoever has the code |
 
-Also true for all three: no arbitrary proxying or forwarding, no executable HTML, no uploads to the server, no cross-project bindings, no admin credentials in the browser, observability logs off, IPs only as short-lived keyed hashes for quotas. Mock responses are JSON only with a sandboxed CSP and open CORS (no cookies). Webhook preview redaction is key-based and best effort.
+Also true for all three: no arbitrary proxying or forwarding, no executable HTML, no uploads other than Transfer's encrypted, size-capped bytes, no cross-project bindings, no admin credentials in the browser, observability logs off, IPs only as short-lived keyed hashes for quotas. Mock responses are JSON only with a sandboxed CSP and open CORS (no cookies). Webhook preview redaction is key-based and best effort. Transfer encrypts with AES-256-GCM under a key derived (PBKDF2, 200k rounds) from the six-digit code, so stored bytes are unreadable without it; but a six-digit code is guessable offline by anyone holding the ciphertext, and the server sees the code when it is redeemed. It is not end-to-end secret: non-sensitive data only. If a download fails after the code is redeemed, send again.
 
 Application limits reduce abuse but cannot stop someone burning Cloudflare free-tier request quotas with junk traffic. Add WAF rate-limiting rules for `POST /api/create` (mock), `POST /create` and `/w/*` (hooks) and `/api/paste/*` (paste). Never upgrade plans without review. No security audit is claimed.
 
@@ -93,7 +93,7 @@ SQL: 1 MB CSV, 100 columns, 10,000 rows, 20 statements, 1,000 result rows, 10-se
     npm test         # unit tests: helpers, every Worker with faked Durable Objects
     npm run e2e      # real Chrome against a local replica of all four services
 
-`npm run e2e` serves Pages and the three Workers on their real hostnames over HTTPS on `127.0.0.1:443` (Miniflare), with Turnstile's widget stubbed and its server check answered locally. It drives the Mock API, a live webhook over WebSocket, and a two-browser WebRTC file transfer with download, then checks for console/CSP errors and phone-width overflow. It needs Chrome and Playwright, and port 443. Still worth a manual check after a real deploy: actual Turnstile, transfer across two different networks, and mobile clipboard.
+`npm run e2e` serves Pages and the three Workers on their real hostnames over HTTPS on `127.0.0.1:443` (Miniflare), with Turnstile's widget stubbed and its server check answered locally. It drives the Mock API, a live webhook over WebSocket, and a two-browser Transfer (text + 5 MiB file) with download and single-use check, then checks for console/CSP errors and phone-width overflow. It needs Chrome and Playwright, and port 443. Still worth a manual check after a real deploy: actual Turnstile, a Transfer between your phone and computer, and mobile clipboard.
 
 ## Maintenance contract
 
