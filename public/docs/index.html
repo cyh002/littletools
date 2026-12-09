@@ -345,6 +345,12 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
         <p><b>Requests that fit as each request gets longer</b> plots concurrent requests against tokens per request. Green dots meet the number you asked for, red ones don't, so you can see the longest requests you can serve at that load.</p>
       </li>
       <li>
+        <h3>Let an AI fill it in</h3>
+        <p>Press <b>Copy AI prompt</b> and paste it into any AI. Replace the line that starts <code>My setup:</code> with your GPUs, the model and checkpoint, the server, and the load. The AI looks up the model's config.json, the checkpoint's real bits per weight and your GPUs' usable memory. It writes <code>null</code> for anything it can't confirm and lists its sources.</p>
+        <p>Check the JSON, fix anything you know better, and paste it into the box. Every field fills in, including a GPU that isn't in the list.</p>
+        <p class="expect">You should see: <b>Filled in hardware, workload, model config.</b> Anything the JSON left as <code>null</code> is named, and those fields keep their current values.</p>
+      </li>
+      <li>
         <h3>Any other model</h3>
         <p>Open <b>Use any model</b>, paste the model's <code>config.json</code> from Hugging Face and press <b>Read config</b>. Layers, KV heads, sliding-window layers and experts are read from it, and the parameter count is worked out from the architecture.</p>
       </li>
