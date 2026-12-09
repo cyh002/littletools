@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=11">
-  <script type="module" src="/js/app.js?v=15"></script>
+  <link rel="stylesheet" href="/style.css?v=14">
+  <script type="module" src="/js/app.js?v=18"></script>
 </head>
 <body>
 <header class="top">
@@ -450,6 +450,14 @@ ORDER BY total_spend DESC;</textarea>
     </div>
     <div class="columns">
       <div class="panel">
+        <div class="vr-ai">
+          <p><b>Let an AI fill this in.</b> Copy the prompt into any AI and describe your setup. It asks for anything you left out, looks up the model's config.json, the checkpoint's real size and your GPUs' memory, then returns JSON. Check it, then paste it here.</p>
+          <div class="actions"><button id="vr-ai-copy" class="secondary small" type="button">Copy AI prompt</button></div>
+          <textarea id="vr-ai-json" rows="3" spellcheck="false" autocomplete="off" aria-label="JSON from the AI" placeholder='Paste the JSON here: {"hardware": …, "workload": …, "model": …}'></textarea>
+          <div class="actions"><button id="vr-ai-apply" class="secondary small" type="button">Fill in from JSON</button></div>
+          <p class="status" id="vr-ai-status" role="status"></p>
+        </div>
+
         <h3 class="vr-step"><span>1</span> Your hardware</h3>
         <div class="row">
           <div><label for="vr-gpu">GPU</label><select id="vr-gpu"></select></div>

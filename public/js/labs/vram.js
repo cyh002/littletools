@@ -7,31 +7,65 @@ const GiB = 1024 ** 3;
 // ---------- reference data ----------
 
 /** Effective bits per weight, including scales and zero points. */
+// [id, label, bits per weight, group]. GGUF figures are whole-file rates measured on Llama-class
+// models (embeddings and output layer included), so they run a little above the block size.
+// Unsloth Dynamic (UD) keeps important layers at higher precision and varies per model: the
+// figures here are typical, and the checkpoint's own file size × 8 ÷ parameters beats them.
 export const QUANTS = [
-  ['bf16', 'BF16 / FP16', 16],
-  ['fp32', 'FP32', 32],
-  ['fp8', 'FP8 (W8A8, native FP8)', 8],
-  ['int8', 'INT8 (W8A8, bitsandbytes 8-bit)', 8],
-  ['awq4', 'AWQ / GPTQ 4-bit, group size 128', 4.25],
-  ['nf4', 'bitsandbytes NF4 (double quant)', 4.13],
-  ['mxfp4', 'MXFP4 (gpt-oss experts)', 4.25],
-  ['nvfp4', 'NVFP4', 4.5],
-  ['q8_0', 'GGUF Q8_0', 8.5],
-  ['q6_k', 'GGUF Q6_K', 6.56],
-  ['q5_k_m', 'GGUF Q5_K_M', 5.69],
-  ['q4_k_m', 'GGUF Q4_K_M', 4.85],
-  ['q4_0', 'GGUF Q4_0', 4.5],
-  ['q3_k_m', 'GGUF Q3_K_M', 3.91],
-  ['q2_k', 'GGUF Q2_K', 3.0],
+  ['bf16', 'BF16 / FP16', 16, 'Full precision'],
+  ['fp32', 'FP32', 32, 'Full precision'],
+  ['fp8', 'FP8 (W8A8, native FP8)', 8, 'vLLM / SGLang'],
+  ['int8', 'INT8 (W8A8, bitsandbytes 8-bit)', 8, 'vLLM / SGLang'],
+  ['awq4', 'AWQ / GPTQ 4-bit, group size 128', 4.25, 'vLLM / SGLang'],
+  ['nf4', 'bitsandbytes NF4 (double quant)', 4.13, 'vLLM / SGLang'],
+  ['mxfp4', 'MXFP4 (gpt-oss experts)', 4.25, 'vLLM / SGLang'],
+  ['nvfp4', 'NVFP4', 4.5, 'vLLM / SGLang'],
+  ['q8_0', 'GGUF Q8_0', 8.5, 'GGUF K-quants'],
+  ['q6_k', 'GGUF Q6_K', 6.56, 'GGUF K-quants'],
+  ['q5_k_m', 'GGUF Q5_K_M', 5.69, 'GGUF K-quants'],
+  ['q5_k_s', 'GGUF Q5_K_S', 5.54, 'GGUF K-quants'],
+  ['q4_k_m', 'GGUF Q4_K_M', 4.85, 'GGUF K-quants'],
+  ['q4_k_s', 'GGUF Q4_K_S', 4.58, 'GGUF K-quants'],
+  ['q3_k_l', 'GGUF Q3_K_L', 4.27, 'GGUF K-quants'],
+  ['q3_k_m', 'GGUF Q3_K_M', 3.91, 'GGUF K-quants'],
+  ['q3_k_s', 'GGUF Q3_K_S', 3.5, 'GGUF K-quants'],
+  ['q2_k', 'GGUF Q2_K', 3.0, 'GGUF K-quants'],
+  ['q5_1', 'GGUF Q5_1', 6.0, 'GGUF legacy'],
+  ['q5_0', 'GGUF Q5_0', 5.5, 'GGUF legacy'],
+  ['q4_1', 'GGUF Q4_1', 5.0, 'GGUF legacy'],
+  ['q4_0', 'GGUF Q4_0', 4.5, 'GGUF legacy'],
+  ['iq4_nl', 'GGUF IQ4_NL', 4.5, 'GGUF I-quants'],
+  ['iq4_xs', 'GGUF IQ4_XS', 4.25, 'GGUF I-quants'],
+  ['iq3_m', 'GGUF IQ3_M', 3.66, 'GGUF I-quants'],
+  ['iq3_s', 'GGUF IQ3_S', 3.44, 'GGUF I-quants'],
+  ['iq3_xs', 'GGUF IQ3_XS', 3.3, 'GGUF I-quants'],
+  ['iq3_xxs', 'GGUF IQ3_XXS', 3.06, 'GGUF I-quants'],
+  ['iq2_m', 'GGUF IQ2_M', 2.7, 'GGUF I-quants'],
+  ['iq2_s', 'GGUF IQ2_S', 2.5, 'GGUF I-quants'],
+  ['iq2_xs', 'GGUF IQ2_XS', 2.31, 'GGUF I-quants'],
+  ['iq2_xxs', 'GGUF IQ2_XXS', 2.06, 'GGUF I-quants'],
+  ['iq1_m', 'GGUF IQ1_M', 1.75, 'GGUF I-quants'],
+  ['iq1_s', 'GGUF IQ1_S', 1.56, 'GGUF I-quants'],
+  ['ud-q5_k_xl', 'Unsloth UD-Q5_K_XL (typical)', 5.7, 'Unsloth Dynamic (UD)'],
+  ['ud-q4_k_xl', 'Unsloth UD-Q4_K_XL (typical)', 4.9, 'Unsloth Dynamic (UD)'],
+  ['ud-q3_k_xl', 'Unsloth UD-Q3_K_XL (typical)', 4.0, 'Unsloth Dynamic (UD)'],
+  ['ud-q2_k_xl', 'Unsloth UD-Q2_K_XL (typical)', 3.1, 'Unsloth Dynamic (UD)'],
+  ['ud-iq2_xxs', 'Unsloth UD-IQ2_XXS (typical)', 2.2, 'Unsloth Dynamic (UD)'],
+  ['ud-iq1_s', 'Unsloth UD-IQ1_S (typical)', 1.6, 'Unsloth Dynamic (UD)'],
 ];
 
 /** Bytes per cached key or value element. */
+// [id, label, bytes per element, group]. llama.cpp block types store a scale per 32 values.
 export const KV_TYPES = [
-  ['fp16', 'FP16 / BF16 (default)', 2],
-  ['fp8', 'FP8', 1],
-  ['q8_0', 'q8_0 (llama.cpp)', 34 / 32],
-  ['q4_0', 'q4_0 (llama.cpp)', 18 / 32],
-  ['fp32', 'FP32', 4],
+  ['fp16', 'FP16 / BF16 (default)', 2, 'Any server'],
+  ['fp32', 'FP32', 4, 'Any server'],
+  ['fp8', 'FP8 (vLLM / SGLang: --kv-cache-dtype fp8)', 1, 'vLLM / SGLang'],
+  ['q8_0', 'q8_0', 34 / 32, 'llama.cpp (--cache-type-k / -v)'],
+  ['q5_1', 'q5_1', 24 / 32, 'llama.cpp (--cache-type-k / -v)'],
+  ['q5_0', 'q5_0', 22 / 32, 'llama.cpp (--cache-type-k / -v)'],
+  ['q4_1', 'q4_1', 20 / 32, 'llama.cpp (--cache-type-k / -v)'],
+  ['iq4_nl', 'iq4_nl', 18 / 32, 'llama.cpp (--cache-type-k / -v)'],
+  ['q4_0', 'q4_0', 18 / 32, 'llama.cpp (--cache-type-k / -v)'],
 ];
 
 /** Total memory as nvidia-smi / rocm-smi report it, in MiB (approximate). */
@@ -262,8 +296,105 @@ const intFmt = (n) => new Intl.NumberFormat('en-US').format(n);
 
 // ---------- page ----------
 
+// ---------- AI-filled spec: a prompt out, JSON back in ----------
+
+const SERVERS = { vllm: 'vllm', sglang: 'vllm', tensorrt: 'vllm', 'tensorrt-llm': 'vllm', llamacpp: 'llamacpp', 'llama.cpp': 'llamacpp', ollama: 'llamacpp', 'lm studio': 'llamacpp', lmstudio: 'llamacpp' };
+
+/** What only the user knows, so the AI asks rather than assumes. */
+const ASK = [
+  'GPU model and memory per GPU, or the machine (for example a Mac or DGX Spark and how much memory it has)',
+  'How many GPUs or machines',
+  'The model, and the exact checkpoint or quantization (for example the Hugging Face repo or GGUF file)',
+  'The server: vLLM, SGLang, llama.cpp, Ollama, LM Studio or another',
+  'Tokens per request (prompt plus answer)',
+  'How many requests at once',
+];
+
+/** The prompt to paste into an AI: ask for what's missing, then fill in the JSON. */
+export function buildPrompt(spec) {
+  return `I'm working out how much GPU memory it takes to serve an LLM. You'll fill in the JSON at the end for my setup.
+
+My setup: <describe it here: GPUs and how many, the model and the exact checkpoint, the server, tokens per request, and how many requests at once>
+
+Step 1: check what I've told you. Don't write any JSON yet.
+Only I can tell you these:
+${ASK.map((x, i) => `${i + 1}. ${x}`).join('\n')}
+If any of them is missing or could mean more than one thing (for example a model with several quantized checkpoints, or a GPU sold with different memory sizes), ask me about all of them at once in one short numbered list, give a typical choice for each so I can just say "yes", and wait for my answer. Don't use the values in the JSON below to fill these gaps: they're only the calculator's current settings, not facts about my setup.
+If I don't mention KV cache precision, use the server's default (fp16) and say that you did.
+Look up everything else yourself (the config.json, parameter count, bits per weight, GPU memory). Ask me about those only if you can't find a source.
+
+Step 2: once you have everything, reply with only the completed JSON in one \`\`\`json code block.
+
+Rules for the JSON:
+- model.config: the model's config.json from its Hugging Face repo, copied unchanged. For a multimodal model, its text_config is enough. It must include model_type, num_hidden_layers, hidden_size, num_attention_heads, num_key_value_heads, head_dim, intermediate_size, vocab_size and max_position_embeddings, plus any sliding_window or layer_types, mixture-of-experts fields (num_experts or num_local_experts, num_experts_per_tok, moe_intermediate_size) and compressed-attention fields (kv_lora_rank, qk_rope_head_dim).
+- model.params_billion: the published total parameter count of the text model, in billions.
+- model.weight_format: one of ${QUANTS.map((q) => q[0]).join(', ')}.
+- model.bits_per_weight: the effective bits per weight of that exact checkpoint, which is its file size in bytes × 8 ÷ parameters. This matters when parts stay at higher precision (for example 4-bit experts with BF16 attention).
+- hardware.memory_gib_per_gpu: the memory one GPU can actually use, in GiB, as nvidia-smi or the vendor reports it. For unified-memory machines (Apple silicon, DGX Spark, Ryzen AI Max) give the share the GPU can address, not the total RAM.
+- hardware.server: "vllm" (also SGLang, TensorRT-LLM) or "llamacpp" (also Ollama, LM Studio).
+- hardware.usable_fraction: the share of GPU memory the server may use. vLLM's gpu_memory_utilization defaults to 0.9; use 0.95 for llama.cpp.
+- workload.kv_cache_dtype: one of ${KV_TYPES.map((k) => k[0]).join(', ')}.
+- Use null only for a figure neither you nor I could confirm. Don't guess.
+- List the pages you used in sources.
+
+The calculator's current settings, to replace with mine:
+
+\`\`\`json
+${JSON.stringify(spec, null, 2)}
+\`\`\``;
+}
+
+/** Reads the AI's reply: a bare object, a fenced block, or JSON with prose around it. */
+export function parseSpec(text) {
+  const t = String(text || '');
+  const start = t.indexOf('{');
+  const end = t.lastIndexOf('}');
+  if (start < 0 || end < start) throw Error('No JSON object found');
+  let root;
+  try { root = JSON.parse(t.slice(start, end + 1)); } catch (err) { throw Error('Not valid JSON: ' + err.message); }
+  const h = root.hardware || {}, w = root.workload || {}, m = root.model || {};
+  const pos = (v) => (typeof v === 'number' && v > 0 ? v : typeof v === 'string' && Number(v) > 0 ? Number(v) : null);
+  const out = { missing: [] };
+  const need = (key, v, label) => { if (v === null || v === undefined) out.missing.push(label); else out[key] = v; };
+
+  need('gpuName', typeof h.gpu_name === 'string' && h.gpu_name.trim() ? h.gpu_name.trim() : null, 'GPU name');
+  need('gpuGiB', pos(h.memory_gib_per_gpu), 'memory per GPU');
+  need('count', pos(h.count) && Math.round(pos(h.count)), 'GPU count');
+  need('server', SERVERS[String(h.server || '').toLowerCase().trim()] || null, 'server');
+  const util = pos(h.usable_fraction);
+  need('util', util === null ? null : util > 1 ? util / 100 : util, 'usable fraction');
+  need('ctx', pos(w.tokens_per_request) && Math.round(pos(w.tokens_per_request)), 'tokens per request');
+  need('concurrency', pos(w.concurrent_requests) && Math.round(pos(w.concurrent_requests)), 'concurrent requests');
+  const kv = String(w.kv_cache_dtype || '').toLowerCase().replace('bf16', 'fp16');
+  need('kv', KV_TYPES.some((k) => k[0] === kv) ? kv : null, 'KV cache precision');
+  need('modelName', typeof m.name === 'string' && m.name.trim() ? m.name.trim() : null, 'model name');
+  need('params', pos(m.params_billion), 'parameters');
+  need('quant', QUANTS.some((q) => q[0] === m.weight_format) ? m.weight_format : null, 'weight format');
+  need('bits', pos(m.bits_per_weight), 'bits per weight');
+  if (m.config && typeof m.config === 'object') {
+    try { out.arch = parseConfig(m.config); out.config = m.config; } catch (err) { out.missing.push('model config (' + err.message + ')'); }
+  } else out.missing.push('model config');
+  if (out.util !== undefined && !(out.util > 0 && out.util <= 1)) { delete out.util; out.missing.push('usable fraction'); }
+  out.sources = Array.isArray(root.sources) ? root.sources.filter((x) => typeof x === 'string') : [];
+  return out;
+}
+
 let arch = null;
 let archSource = '';
+let archConfig = null; // the raw config.json behind `arch`, for the AI prompt
+let customGpuName = '';
+
+function grouped(select, list, label) {
+  let group = null;
+  for (const item of list) {
+    if (!group || group.label !== item[3]) {
+      group = document.createElement('optgroup');
+      group.label = item[3];
+      select.append(group);
+    }
+    group.append(option(item[0], label(item)));
+  }
+}
 
 function option(value, label) {
   const o = el('option', label);
@@ -274,6 +405,7 @@ function option(value, label) {
 function loadPreset(id) {
   const p = PRESETS.find((x) => x[0] === id);
   arch = parseConfig(p[4]);
+  archConfig = p[4];
   archSource = p[1];
   $('vr-params').value = String(p[2]);
   $('vr-quant').value = p[3];
@@ -284,6 +416,7 @@ function loadPreset(id) {
 function applyConfig() {
   try {
     arch = parseConfig($('vr-config').value);
+    archConfig = JSON.parse($('vr-config').value);
     archSource = 'pasted config.json';
     $('vr-params').value = (estimateParams(arch).total / 1e9).toFixed(2);
     $('vr-preset').value = '';
@@ -306,7 +439,7 @@ function readOpts() {
     ctx: Math.round(Number($('vr-ctx').value)),
     concurrency: Math.round(Number($('vr-conc').value)),
     gpuMiB,
-    gpuLabel: gpu[0] === 'custom' ? `${$('vr-custom-gb').value} GiB GPU` : gpu[1],
+    gpuLabel: gpu[0] === 'custom' ? (customGpuName ? `${customGpuName} (${$('vr-custom-gb').value} GiB)` : `${$('vr-custom-gb').value} GiB GPU`) : gpu[1],
     gpus: Number($('vr-gpus').value),
     util: Number($('vr-util').value) / 100,
     runtime: $('vr-runtime').value,
@@ -366,16 +499,21 @@ function mainBar(r) {
 
 /** Weight format × KV precision: which combinations fit, as mini bars. Click a row to use it. */
 function optionsChart(o, current) {
-  const quantName = (id) => ({ bf16: 'BF16', fp8: 'FP8', awq4: '4-bit AWQ' }[id]);
+  const gguf = o.runtime === 'llamacpp';
+  const quantName = (id) => ({ bf16: 'BF16', fp8: 'FP8', awq4: '4-bit AWQ' }[id] || QUANTS.find((q) => q[0] === id)[1].replace(/^GGUF |^Unsloth /, '').split(/ \(|,/)[0]);
+  const kvName = (id) => (id === 'fp16' ? 'BF16' : KV_TYPES.find((k) => k[0] === id)[1].split(' (')[0]);
   const curQuant = $('vr-bits').value ? null : $('vr-quant').value;
-  const weights = [[curQuant, o.bits, curQuant ? (quantName(curQuant) || QUANTS.find((q) => q[0] === curQuant)[1].split(' (')[0]) : `${o.bits} bits`]];
-  for (const id of ['bf16', 'fp8', 'awq4']) {
+  const weights = [[curQuant, o.bits, curQuant ? quantName(curQuant) : `${o.bits} bits`]];
+  for (const id of gguf ? ['bf16', 'q8_0', 'q4_k_m', 'iq3_xxs'] : ['bf16', 'fp8', 'awq4']) {
     const bits = QUANTS.find((q) => q[0] === id)[2];
     if (!weights.some((w) => w[1] === bits)) weights.push([id, bits, quantName(id)]);
   }
   const curKv = $('vr-kv').value;
-  const kvs = [[curKv, o.kvBytes, curKv === 'fp16' ? 'BF16' : KV_TYPES.find((k) => k[0] === curKv)[1].split(' (')[0]]];
-  for (const [id, bytes, name] of [['fp16', 2, 'BF16'], ['fp8', 1, 'FP8']]) if (!kvs.some((k) => k[1] === bytes)) kvs.push([id, bytes, name]);
+  const kvs = [[curKv, o.kvBytes, kvName(curKv)]];
+  for (const id of gguf ? ['fp16', 'q8_0'] : ['fp16', 'fp8']) {
+    const bytes = KV_TYPES.find((k) => k[0] === id)[2];
+    if (!kvs.some((k) => k[1] === bytes)) kvs.push([id, bytes, kvName(id)]);
+  }
 
   const rows = [];
   for (const [wid, bits, wname] of weights) {
@@ -466,11 +604,13 @@ const parsed = new Map();
 const presetArch = (p) => { if (!parsed.has(p[0])) parsed.set(p[0], parseConfig(p[4])); return parsed.get(p[0]); };
 
 /** The three weight formats the grid compares, per server. */
-function gridFormats(runtime) {
-  return runtime === 'llamacpp'
-    ? [['bf16', '16-bit'], ['q8_0', '8-bit Q8_0'], ['q4_k_m', '4-bit Q4_K_M']]
-    : [['bf16', '16-bit'], ['fp8', '8-bit FP8'], ['awq4', '4-bit AWQ']];
-}
+export const GRID_SETS = {
+  server: { label: '16 · 8 · 4-bit', cols: [['bf16', '16-bit'], ['fp8', 'FP8'], ['awq4', 'AWQ 4-bit']] },
+  gguf: { label: 'GGUF', cols: [['q8_0', 'Q8_0'], ['q6_k', 'Q6_K'], ['q5_k_m', 'Q5_K_M'], ['q4_k_m', 'Q4_K_M'], ['q3_k_m', 'Q3_K_M']] },
+  small: { label: 'Small GGUF', cols: [['ud-q4_k_xl', 'UD-Q4_K_XL'], ['iq4_xs', 'IQ4_XS'], ['ud-q2_k_xl', 'UD-Q2_K_XL'], ['iq2_xxs', 'IQ2_XXS'], ['ud-iq1_s', 'UD-IQ1_S']] },
+};
+let gridSet = null; // null: follow the server (GGUF for llama.cpp)
+const gridFormats = (runtime) => GRID_SETS[gridSet || (runtime === 'llamacpp' ? 'gguf' : 'server')].cols;
 
 function renderHardware(o) {
   const total = o.gpuMiB * 1024 * 1024 * o.gpus;
@@ -486,8 +626,9 @@ function renderMatrix(o) {
   const rows = PRESETS.map((p) => {
     const a = presetArch(p);
     const cells = formats.map(([q]) => {
-      // gpt-oss ships 4-bit as MXFP4 experts with BF16 attention: use its real effective rate.
-      const quant = q !== 'bf16' && /^(awq4|q4_k_m)$/.test(q) && p[5] ? 'mxfp4' : q;
+      // gpt-oss keeps its experts in MXFP4 in every published checkpoint below 16-bit,
+      // so FP8 and GGUF files come out near its effective rate.
+      const quant = q !== 'bf16' && p[5] ? 'mxfp4' : q;
       const bits = quant === 'mxfp4' ? p[5] : QUANTS.find((x) => x[0] === quant)[2];
       const r = compute(a, { ...o, params: p[2], bits });
       return { quant, bits, r };
@@ -504,7 +645,19 @@ function renderMatrix(o) {
   head.append(count, words);
   box.append(head);
 
+  const picker = el('div', undefined, 'vr-grid-sets');
+  const active = gridSet || (o.runtime === 'llamacpp' ? 'gguf' : 'server');
+  for (const [id, set] of Object.entries(GRID_SETS)) {
+    const b = el('button', set.label, 'secondary small' + (id === active ? ' on' : ''));
+    b.type = 'button';
+    b.setAttribute('aria-pressed', String(id === active));
+    b.addEventListener('click', () => { gridSet = id; render(); });
+    picker.append(b);
+  }
+  box.append(picker);
   const grid = el('div', undefined, 'vr-grid');
+  grid.style.gridTemplateColumns = `minmax(0, 1.5fr) repeat(${formats.length}, minmax(0, 1fr))`;
+  if (formats.length > 3) grid.classList.add('wide');
   grid.append(el('span', 'Model', 'vr-grid-col'));
   for (const [, label] of formats) grid.append(el('span', label, 'vr-grid-col'));
   const currentPreset = $('vr-preset').value;
@@ -610,6 +763,10 @@ function render() {
   else if (arch.kvHeads < arch.heads) notes.push(`Grouped-query attention: ${arch.kvHeads} KV heads for ${arch.heads} attention heads, so the cache is ${arch.heads / arch.kvHeads}× smaller than counting every head.`);
   if (!arch.mla && o.gpus > arch.kvHeads) notes.push(`More GPUs (${o.gpus}) than KV heads (${arch.kvHeads}): each GPU keeps a full copy of one head's cache, so the KV cache stops shrinking as you add GPUs.`);
   if (o.runtime === 'vllm' && o.gpus > 1 && arch.heads % o.gpus !== 0) notes.push(`vLLM's tensor parallelism needs the ${arch.heads} attention heads to divide evenly across GPUs, so ${o.gpus} GPUs won't split this model that way. Use pipeline parallelism, a GPU count that divides ${arch.heads}, or llama.cpp.`);
+  const kvId = $('vr-kv').value;
+  if (o.runtime === 'llamacpp' && kvId === 'fp8') notes.push('llama.cpp has no FP8 cache. Use q8_0 (about the same size) with --cache-type-k q8_0 --cache-type-v q8_0.');
+  if (o.runtime === 'vllm' && /^(q|iq)/.test(kvId)) notes.push(`${kvId} is a llama.cpp cache type. vLLM and SGLang quantize the cache to FP8 only (--kv-cache-dtype fp8).`);
+  if (o.runtime === 'llamacpp' && /^(q|iq)/.test(kvId)) notes.push(`A quantized V cache in llama.cpp needs flash attention (-fa). Ollama: OLLAMA_FLASH_ATTENTION=1 and OLLAMA_KV_CACHE_TYPE=${kvId}.`);
   if (kinds.sliding) notes.push(`${kinds.sliding} of ${arch.layers} layers use a ${intFmt(arch.window)}-token sliding window, so their cache stops growing past that length.`);
   if (kinds.linear) notes.push(`${kinds.linear} linear-attention layers keep a fixed-size state per request instead of a growing cache.`);
   if (PRESETS.find((x) => x[1] === archSource)?.[5] && $('vr-bits').value) notes.push(`Bits per weight is the checkpoint's effective rate: quantized experts with BF16 attention and embeddings.`);
@@ -635,25 +792,96 @@ function render() {
   ].join('\n');
 }
 
+/** A listed GPU with the same name and memory, so its notes apply; otherwise the JSON's own figures are used. */
+export function matchGpu(name, gib) {
+  if (!name || !gib) return null;
+  const norm = (x) => x.toLowerCase().replace(/nvidia|geforce|amd|radeon|\(.*?\)|\d+\s*gb\b|hbm\d*e?|sxm\d*|pcie|nvl|[^a-z0-9+]/g, '');
+  const n = norm(name);
+  if (!n) return null;
+  return GPUS.find((g) => g[0] !== 'custom' && !g[0].startsWith('mac') && norm(g[1].split(',')[0]) === n && Math.abs(g[2] / 1024 - gib) < 0.5) || null;
+}
+
+/** The current form as the JSON the AI fills in. */
+function currentSpec() {
+  const o = readOpts();
+  const gpu = GPUS.find((g) => g[0] === $('vr-gpu').value);
+  return {
+    hardware: {
+      gpu_name: gpu[0] === 'custom' ? customGpuName || null : gpu[1],
+      memory_gib_per_gpu: Math.round(o.gpuMiB / 1024 * 10) / 10,
+      count: o.gpus,
+      server: o.runtime,
+      usable_fraction: o.util,
+    },
+    workload: { tokens_per_request: o.ctx, concurrent_requests: o.concurrency, kv_cache_dtype: $('vr-kv').value },
+    model: {
+      name: archSource,
+      params_billion: o.params,
+      weight_format: $('vr-quant').value,
+      bits_per_weight: o.bits,
+      config: archConfig,
+    },
+    sources: [],
+  };
+}
+
+function applySpec() {
+  let s;
+  try { s = parseSpec($('vr-ai-json').value); } catch (err) { return status('vr-ai-status', err.message, true); }
+  const done = [];
+  if (s.gpuGiB) {
+    const known = matchGpu(s.gpuName, s.gpuGiB);
+    if (known) { $('vr-gpu').value = known[0]; customGpuName = ''; }
+    else { $('vr-gpu').value = 'custom'; $('vr-custom-gb').value = String(s.gpuGiB); customGpuName = s.gpuName || ''; }
+  }
+  if (s.count) {
+    if (![...$('vr-gpus').options].some((op) => op.value === String(s.count))) $('vr-gpus').append(option(String(s.count), String(s.count)));
+    $('vr-gpus').value = String(s.count);
+  }
+  if (s.server) $('vr-runtime').value = s.server;
+  if (s.util) $('vr-util').value = String(Math.round(s.util * 100));
+  if (s.gpuGiB || s.count) done.push('hardware');
+  if (s.ctx) $('vr-ctx').value = String(s.ctx);
+  if (s.concurrency) $('vr-conc').value = String(s.concurrency);
+  if (s.kv) $('vr-kv').value = s.kv;
+  if (s.ctx || s.concurrency || s.kv) done.push('workload');
+  if (s.arch) {
+    arch = s.arch; archConfig = s.config; archSource = s.modelName || 'model from JSON';
+    $('vr-preset').value = PRESETS.find((p) => p[1] === s.modelName)?.[0] || '';
+    $('vr-params').value = s.params ? String(s.params) : (estimateParams(arch).total / 1e9).toFixed(2);
+    done.push('model config');
+  } else if (s.params) $('vr-params').value = String(s.params);
+  if (s.quant) $('vr-quant').value = s.quant;
+  $('vr-bits').value = s.bits ? String(s.bits) : '';
+  render();
+  const fmt = QUANTS.find((q) => q[0] === $('vr-quant').value);
+  const missing = s.missing.filter((x) => x !== 'GPU name' || !s.gpuGiB).map((x) => (x === 'bits per weight' ? `bits per weight (using ${fmt[1].split(/ \(|,/)[0]}'s ${fmt[2]})` : x));
+  status('vr-ai-status', (done.length ? 'Filled in ' + done.join(', ') + '.' : 'Nothing to fill in.') + (missing.length ? ' Not in the JSON: ' + missing.join(', ') + '.' : '') + (s.arch && !s.params ? ' Parameters estimated from the config.' : ''), !done.length);
+}
+
 export function init() {
   const preset = $('vr-preset');
   preset.append(option('', 'Pasted config.json'));
   for (const [id, label] of PRESETS) preset.append(option(id, label));
-  for (const [id, label, bits] of QUANTS) $('vr-quant').append(option(id, `${label} · ${bits} bits`));
-  for (const [id, label] of KV_TYPES) $('vr-kv').append(option(id, label));
+  grouped($('vr-quant'), QUANTS, (q) => `${q[1]} · ${q[2]} bits`);
+  grouped($('vr-kv'), KV_TYPES, (k) => k[1]);
   for (const [id, label] of GPUS) $('vr-gpu').append(option(id, label));
   for (const [id, rt] of Object.entries(RUNTIMES)) $('vr-runtime').append(option(id, rt.label));
 
   preset.value = 'llama-3.3-70b';
   loadPreset(preset.value);
   preset.addEventListener('change', () => { if (preset.value) loadPreset(preset.value); render(); });
-  $('vr-runtime').addEventListener('change', () => { $('vr-util').value = RUNTIMES[$('vr-runtime').value].util; render(); });
+  $('vr-runtime').addEventListener('change', () => { $('vr-util').value = RUNTIMES[$('vr-runtime').value].util; gridSet = null; render(); });
   $('vr-quant').addEventListener('change', () => { $('vr-bits').value = ''; render(); });
   for (const id of ['vr-params', 'vr-bits', 'vr-kv', 'vr-ctx', 'vr-conc', 'vr-gpu', 'vr-custom-gb', 'vr-gpus', 'vr-util']) {
     $(id).addEventListener('input', render);
   }
   document.querySelectorAll('[data-ctx]').forEach((b) => b.addEventListener('click', () => { $('vr-ctx').value = b.dataset.ctx; render(); }));
   $('vr-config-apply').onclick = applyConfig;
+  $('vr-ai-copy').onclick = (e) => copyWithFeedback(e.currentTarget, buildPrompt(currentSpec()));
+  $('vr-ai-apply').onclick = applySpec;
+  $('vr-ai-json').addEventListener('paste', () => setTimeout(applySpec, 0));
+  $('vr-gpu').addEventListener('input', () => { if ($('vr-gpu').value !== 'custom') customGpuName = ''; });
   $('vr-copy').onclick = (e) => copyWithFeedback(e.currentTarget, lastSummary);
   let resizeTimer;
   window.addEventListener('resize', () => {

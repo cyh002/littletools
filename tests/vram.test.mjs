@@ -1,7 +1,7 @@
 // Unit tests for the VRAM lab's engine. Expected figures are worked out by hand from each config.json.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PRESETS, parseConfig, estimateParams, kvBytesPerLayerToken, kvPerRequest, compute, gpusNeeded, GPUS } from '../public/js/labs/vram.js';
+import { PRESETS, parseConfig, estimateParams, kvBytesPerLayerToken, kvPerRequest, compute, gpusNeeded, GPUS, buildPrompt, parseSpec, matchGpu, QUANTS, KV_TYPES, GRID_SETS } from '../public/js/labs/vram.js';
 
 const preset = (id) => parseConfig(PRESETS.find((p) => p[0] === id)[4]);
 const GiB = 1024 ** 3;
@@ -94,4 +94,89 @@ test('unified-memory boxes count the GPU share', () => {
   assert.equal(g['ai-max-64'], 48);
   assert.ok(g['dgx-spark'] > 115 && g['dgx-spark'] < 128);
   for (const id of ['rtx-3090', 'rtx-4090', 'rtx-5090']) assert.ok(g[id] > 23, id);
+});
+
+const SPEC = {
+  hardware: { gpu_name: 'RTX 3090', memory_gib_per_gpu: 24, count: 2, server: 'Ollama', usable_fraction: 0.95 },
+  workload: { tokens_per_request: 16384, concurrent_requests: 4, kv_cache_dtype: 'q8_0' },
+  model: {
+    name: 'Qwen3 32B AWQ', params_billion: 32.8, weight_format: 'awq4', bits_per_weight: 4.6,
+    config: { model_type: 'qwen3', num_hidden_layers: 64, hidden_size: 5120, num_attention_heads: 64, num_key_value_heads: 8, head_dim: 128, intermediate_size: 25600, vocab_size: 151936, max_position_embeddings: 40960 },
+  },
+  sources: ['https://huggingface.co/Qwen/Qwen3-32B-AWQ'],
+};
+
+test('the AI prompt carries the rules and the current settings', () => {
+  const p = buildPrompt(SPEC);
+  assert.match(p, /```json\n\{/);
+  assert.match(p, /awq4/);
+  assert.match(p, /Don't write any JSON yet/);
+  assert.match(p, /ask me about all of them at once in one short numbered list/);
+  assert.match(p, /1\. GPU model and memory per GPU/);
+  assert.match(p, /6\. How many requests at once/);
+  assert.match(p, /If I don't mention KV cache precision/);
+  assert.match(p, /not facts about my setup/);
+  assert.deepEqual(parseSpec(p).config, SPEC.model.config); // its own JSON reads back
+});
+
+test('parseSpec reads an AI reply with prose and a fence around it', () => {
+  const s = parseSpec('Here you go:\n```json\n' + JSON.stringify(SPEC) + '\n```\nSources checked.');
+  assert.equal(s.gpuName, 'RTX 3090');
+  assert.equal(s.gpuGiB, 24);
+  assert.equal(s.count, 2);
+  assert.equal(s.server, 'llamacpp');
+  assert.equal(s.util, 0.95);
+  assert.equal(s.ctx, 16384);
+  assert.equal(s.kv, 'q8_0');
+  assert.equal(s.quant, 'awq4');
+  assert.equal(s.bits, 4.6);
+  assert.equal(s.arch.layers, 64);
+  assert.deepEqual(s.missing, []);
+});
+
+test('parseSpec keeps nulls as missing and accepts a percentage', () => {
+  const spec = structuredClone(SPEC);
+  spec.model.bits_per_weight = null;
+  spec.model.config = null;
+  spec.hardware.usable_fraction = 90;
+  spec.workload.kv_cache_dtype = 'BF16';
+  const s = parseSpec(JSON.stringify(spec));
+  assert.equal(s.util, 0.9);
+  assert.equal(s.kv, 'fp16');
+  assert.ok(s.missing.includes('bits per weight'));
+  assert.ok(s.missing.includes('model config'));
+  assert.equal(s.arch, undefined);
+});
+
+test('parseSpec rejects text without JSON', () => {
+  assert.throws(() => parseSpec('no json here'), /No JSON/);
+  assert.throws(() => parseSpec('{ nope }'), /Not valid JSON/);
+});
+
+test('matchGpu finds a listed GPU by name and memory', () => {
+  assert.equal(matchGpu('RTX 3090', 24)[0], 'rtx-3090');
+  assert.equal(matchGpu('NVIDIA GeForce RTX 4090', 24)[0], 'rtx-4090');
+  assert.equal(matchGpu('NVIDIA H100 80GB HBM3', 79.6)[0], 'h100');
+  assert.equal(matchGpu('DGX Spark', 119.7)[0], 'dgx-spark');
+  assert.equal(matchGpu('RTX 3090', 48), null); // a modded 48 GB card keeps its own figure
+  assert.equal(matchGpu('RTX 3080', 10), null);
+});
+
+test('format and KV cache lists are consistent', () => {
+  for (const list of [QUANTS, KV_TYPES]) {
+    const ids = list.map((x) => x[0]);
+    assert.equal(new Set(ids).size, ids.length, 'unique ids');
+    const groups = list.map((x) => x[3]);
+    const seen = groups.filter((g, i) => g !== groups[i - 1]);
+    assert.equal(new Set(seen).size, seen.length, 'each group is contiguous');
+  }
+  for (const set of Object.values(GRID_SETS)) for (const [id] of set.cols) assert.ok(QUANTS.some((q) => q[0] === id), id);
+  const bits = Object.fromEntries(QUANTS.map((q) => [q[0], q[2]]));
+  assert.ok(bits.q8_0 > bits.q6_k && bits.q6_k > bits.q5_k_m && bits.q5_k_m > bits.q4_k_m && bits.q4_k_m > bits.q3_k_m && bits.q3_k_m > bits.q2_k);
+  assert.ok(bits.iq4_xs > bits.iq3_xxs && bits.iq3_xxs > bits.iq2_xxs && bits.iq2_xxs > bits.iq1_s);
+  assert.ok(bits['ud-q4_k_xl'] >= bits.q4_k_m);
+  const kv = Object.fromEntries(KV_TYPES.map((k) => [k[0], k[2]]));
+  assert.equal(kv.q8_0, 34 / 32);
+  assert.equal(kv.q4_0, 18 / 32);
+  assert.ok(kv.q5_1 > kv.q5_0 && kv.q5_0 > kv.q4_1 && kv.q4_1 > kv.q4_0);
 });
