@@ -9,11 +9,12 @@ const parts={
   pages:()=>{run('npm run build',{BUILD_SHA:sha});run('npx wrangler pages deploy public --project-name littletools --branch main --commit-hash '+sha);},
   paste:()=>run('npx wrangler deploy --config workers/paste/wrangler.toml --var BUILD_SHA:'+sha),
   hooks:()=>run('npx wrangler deploy --config workers/live-webhook/wrangler.toml --var BUILD_SHA:'+sha),
+  mcp:()=>run('npx wrangler deploy --config workers/mcp/wrangler.toml --var BUILD_SHA:'+sha),
   mock:()=>run('npx wrangler deploy --config workers/mock/wrangler.toml --var BUILD_SHA:'+sha),
 };
 const wanted=process.argv.slice(2).length?process.argv.slice(2):Object.keys(parts);
 for(const w of wanted)if(!parts[w])throw Error('Unknown part '+w+'; use '+Object.keys(parts).join(', '));
 run('npm test');
 // Workers first, so Pages never embeds a frame that is not live yet.
-for(const w of ['paste','hooks','mock','pages'])if(wanted.includes(w))parts[w]();
+for(const w of ['paste','hooks','mock','mcp','pages'])if(wanted.includes(w))parts[w]();
 console.log('\nDeployed '+sha.slice(0,7)+'. Check with: npm run verify');
