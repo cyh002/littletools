@@ -89,3 +89,16 @@ test('webhook URLs accept sub-paths like webhook.site and record the path',async
   const listen=await worker.fetch(new Request('https://hooks.chriscyanya.com/listen/'+id+'/extra',{headers:{Upgrade:'websocket',Origin:'https://hooks.chriscyanya.com'}}),env);
   assert.equal(listen.status,404,'listener URL must stay exact');
 });
+test('raw mode shows every value unredacted, but still hides the sender IP and stores nothing',async()=>{
+  const e=capture({method:'POST',path:'/v1/chat/completions',headers:[['content-type','application/json'],['authorization','Bearer test-key-123'],['x-custom','abc'],['cf-connecting-ip','1.2.3.4']],query:[['token','t1'],['page','2']],body:'{"password":"hunter2","data":{"email":"a@example.com"}}',bytes:52,mode:'raw',at:1});
+  assert.equal(e.headers.authorization,'Bearer test-key-123');assert.equal(e.headers['x-custom'],'abc');assert.equal(e.headers['cf-connecting-ip'],undefined);
+  assert.deepEqual(e.query,[['token','t1'],['page','2']]);
+  assert.deepEqual(JSON.parse(e.body),{password:'hunter2',data:{email:'a@example.com'}});
+  assert.equal(e.mode,'raw');assert.equal(e.path,'/v1/chat/completions');
+  assert.deepEqual(options({mode:'raw',status:200}).mode,'raw');
+  const ctx=fakeContext(),hook=new Hook(ctx);
+  await hook.fetch(new Request('https://internal/init',{method:'POST',body:JSON.stringify({mode:'raw',status:200,response:{ok:true},hash:'hash',expires:Date.now()+TTL,count:0})}));
+  await hook.fetch(new Request('https://hooks.chriscyanya.com/w/abc',{method:'POST',headers:{Authorization:'Bearer very-secret'},body:'{"password":"hunter2"}'}));
+  assert.equal(ctx.sent.at(-1).event.headers.authorization,'Bearer very-secret');
+  assert.equal(JSON.stringify([...ctx.map]).includes('hunter2')||JSON.stringify([...ctx.map]).includes('very-secret'),false);
+});

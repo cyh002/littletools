@@ -18,10 +18,12 @@ export function redact(v,depth=0){
   return v;
 }
 export function capture({method,path='/',headers,query,body,bytes,mode,at}){
-  const inspect=mode==='preview';
+  // shape: names and types only. preview: selected values, key-based redaction. raw: everything as received
+  // (debugging only). In every mode the values go only to the owner's open tab and are never stored.
+  const raw=mode==='raw',inspect=mode==='preview'||raw;
   const visible=new Set(['content-type','content-length','accept','user-agent','x-request-id','x-event-type','x-webhook-event']);
-  const h=Object.fromEntries(headers.filter(([k])=>!k.startsWith('cf-')&&!/^(true-client-ip|x-real-ip)$/i.test(k)).slice(0,100).map(([k,v])=>[k,inspect&&visible.has(k)&&!secret.test(k)?v.slice(0,256):'[hidden]']));
-  const q=query.slice(0,100).map(([k,v])=>[k,inspect&&!secret.test(k)?v.slice(0,256):'[hidden]']);
+  const h=Object.fromEntries(headers.filter(([k])=>!k.startsWith('cf-')&&!/^(true-client-ip|x-real-ip)$/i.test(k)).slice(0,100).map(([k,v])=>[k,raw?v.slice(0,4096):inspect&&visible.has(k)&&!secret.test(k)?v.slice(0,256):'[hidden]']));
+  const q=query.slice(0,100).map(([k,v])=>[k,raw?v.slice(0,4096):inspect&&!secret.test(k)?v.slice(0,256):'[hidden]']);
   let parsed,format='text';
   const mime=headers.find(([k])=>k==='content-type')?.[1]?.split(';')[0].trim().toLowerCase();
   try{parsed=JSON.parse(body);format='json';}catch{}
@@ -34,10 +36,10 @@ export function capture({method,path='/',headers,query,body,bytes,mode,at}){
     parsed=Object.fromEntries(fields);format='form';
   }
   const structured=format!=='text';
-  return {method,path:String(path).slice(0,256),at,bytes,headers:h,query:q,shape:structured?shape(parsed):null,body:inspect?(structured?JSON.stringify(redact(parsed),null,2):body):null,format};
+  return {method,path:String(path).slice(0,256),at,bytes,headers:h,query:q,shape:structured?shape(parsed):null,body:raw?(format==='json'?JSON.stringify(parsed,null,2):body):inspect?(structured?JSON.stringify(redact(parsed),null,2):body):null,format,mode:raw?'raw':inspect?'preview':'shape'};
 }
 export function options(input){
-  if(!input||!['shape','preview'].includes(input.mode)||!STATUSES.includes(input.status))throw Error('Invalid session options');
+  if(!input||!['shape','preview','raw'].includes(input.mode)||!STATUSES.includes(input.status))throw Error('Invalid session options');
   const response=input.response??{ok:true};
   if(!response||typeof response!=='object'||Array.isArray(response)||size(JSON.stringify(response))>1024)throw Error('Response must be a JSON object up to 1 KiB');
   return {mode:input.mode,status:input.status,response};
