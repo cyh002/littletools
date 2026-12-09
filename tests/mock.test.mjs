@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { endpoints, match, normalPath, MAX_REQUESTS, TTL } from '../workers/mock/core.js';
+import { parseRoutes, formatRoutes } from '../workers/mock/assets/endpoints.js';
 import worker, { Mock, Registry } from '../workers/mock/index.js';
 import { reserve } from '../workers/shared/limits.js';
 
@@ -46,6 +47,21 @@ test('endpoint validation enforces limits', () => {
   assert.throws(() => endpoints([{ method: 'GET', path: '/x', status: 200, body: 'a'.repeat(16400) }]), /16 KiB/);
   assert.equal(endpoints([{ method: 'DELETE', path: '/x', status: 204, body: { ignored: true } }])[0].body, null);
   assert.equal(match(endpoints(sample), 'HEAD', '/customers').path, '/customers');
+});
+test('pasted routes preserve multiline JSON, explicit statuses and JSON literals', () => {
+  const source = '```text\r\nGET,/customers/{\r\n  "customers": [{"id":1}]\r\n}\r\n\r\nPOST,/orders,{"id":"o1"}\r\nGET,/state,202,null\r\nDELETE,/orders,204,\r\n```';
+  const list = parseRoutes(source);
+  assert.deepEqual(list, [
+    ...endpoints(sample),
+    { method: 'GET', path: '/state', status: 202, body: null },
+    { method: 'DELETE', path: '/orders', status: 204, body: null },
+  ]);
+  assert.deepEqual(parseRoutes(formatRoutes(list)), list);
+  assert.deepEqual(parseRoutes(JSON.stringify([{ method: 'GET', path: '/array', body: [1, 2] }])), [
+    { method: 'GET', path: '/array', status: 200, body: [1, 2] },
+  ]);
+  assert.throws(() => parseRoutes('GET,/a,{}\nPOST,/bad,{"id":}'), /Line 2: POST \/bad/);
+  assert.throws(() => parseRoutes('GET,/a,{}\nGET,/a/,[]'), /Duplicate endpoint GET \/a/);
 });
 test('switched off by default and before secrets exist', async () => {
   for (const over of [{ PUBLIC_ENABLED: 'false' }, { PUBLIC_ENABLED: undefined }, { TURNSTILE_SECRET: '' }, { TURNSTILE_SITE_KEY: '' }]) {

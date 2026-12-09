@@ -1,31 +1,48 @@
+import { jsonView } from './json-view.js';
+
 const $=id=>document.getElementById(id);
-let challenge='',widget=null,socket=null,active=null,history=[],selected=-1,timer=null;
-const sample={event:'workflow.completed',id:'demo-123',data:{ok:true,duration_ms:1240}};
+let challenge='',widget=null,socket=null,active=null,history=[],selected=-1,timer=null,sendingSample=false;
 const status=(id,text)=>{$(id).textContent=text;};
+const quote=x=>"'"+String(x).replace(/'/g,"'\\''")+"'";
 function node(tag,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;}
 function clearChallenge(){challenge='';$('create').disabled=true;if(widget!==null)window.turnstile.reset(widget);}
 function sync(){
   const connected=socket?.readyState===WebSocket.OPEN&&active?.ready;
-  $('sample').disabled=!connected;
+  $('sample').disabled=!connected||sendingSample;
   $('copy-url').disabled=!connected;
   $('curl').disabled=!connected;
 }
-async function copy(text){try{await navigator.clipboard.writeText(text);status('state','Copied.');}catch{status('state','Clipboard unavailable; copy the URL manually.');}}
+async function copy(text,id='state'){try{await navigator.clipboard.writeText(text);status(id,'Copied.');}catch{status(id,'Clipboard unavailable. Select the text to copy it manually.');}}
 function detail(){
   const root=$('detail');root.replaceChildren();
   const entry=history[selected];if(!entry){root.textContent='Select a request.';return;}
   root.append(node('p',entry.method+' '+(entry.path||'/')+' · '+entry.bytes+' bytes · '+new Date(entry.at).toLocaleTimeString()));
-  const blocks=[['Payload shape',entry.shape===null?'No structured JSON or form payload detected.':JSON.stringify(entry.shape,null,2)],['Headers',JSON.stringify(entry.headers,null,2)],['Query parameters',JSON.stringify(entry.query,null,2)],[entry.mode==='raw'?'Body':'Body preview',entry.body===null?'Hidden in shape-only mode.':entry.body]];
+  const bodyLabel=entry.mode==='raw'?'Body':'Body preview';
+  const blocks=[
+    ['Payload shape',entry.shape===null?'No structured JSON or form payload detected.':JSON.stringify(entry.shape,null,2),true],
+    ['Headers',JSON.stringify(entry.headers,null,2),entry.mode==='raw'],
+    ['Query parameters',JSON.stringify(entry.query,null,2),false],
+    [bodyLabel,entry.body===null?'Hidden in shape-only mode.':entry.body,true],
+  ];
   const template=node('button','Copy request cURL template');template.onclick=()=>{
     const u=new URL($('url').value+(entry.path&&entry.path!=='/'?entry.path:''));for(const [key] of entry.query)u.searchParams.append(key,'REPLACE_ME');
-    const quote=x=>"'"+String(x).replace(/'/g,"'\\''")+"'";
     const args=['curl -i -X '+entry.method+' '+quote(u.href)];
     if(entry.format==='json')args.push("-H 'Content-Type: application/json'");
     if(entry.format==='form')args.push("-H 'Content-Type: application/x-www-form-urlencoded'");
     if(entry.bytes&&!['GET','HEAD'].includes(entry.method))args.push('--data-binary @request-body.txt');
     copy(args.join(' '));
   };root.append(template);
-  for(const [label,text] of blocks){const d=node('details');d.open=label==='Payload shape'||label.startsWith('Body')||(entry.mode==='raw'&&label==='Headers');d.append(node('summary',label),node('pre',text));if(label.startsWith('Body')&&entry.body!==null){const b=node('button',entry.mode==='raw'?'Copy body':'Copy preview');b.onclick=()=>copy(entry.body);d.append(b);}root.append(d);}
+  for(const [label,text,open] of blocks){
+    const section=node('details');
+    section.open=open;
+    section.append(node('summary',label),jsonView(text,label));
+    if(label===bodyLabel&&entry.body!==null){
+      const button=node('button',entry.mode==='raw'?'Copy body':'Copy preview');
+      button.onclick=()=>copy(entry.body);
+      section.append(button);
+    }
+    root.append(section);
+  }
 }
 function render(){
   const list=$('requests');list.replaceChildren();
@@ -37,6 +54,8 @@ function stop(message){
 }
 function connect(session){
   active={...session,count:0,ready:false};history=[];selected=-1;
+  sendingSample=false;
+  clearSampleResult();
   $('setup').hidden=true;$('session').hidden=false;
   $('url').value=location.origin+'/w/'+session.id;
   status('state','Connecting…');render();sync();
@@ -65,12 +84,63 @@ async function create(){
     challenge='';connect(data);
   }catch(e){clearChallenge();status('setup-state',e.message);}
 }
+
+function clearSampleResult(){
+  $('sample-result').hidden=true;
+  $('sample-result-body').replaceChildren();
+  status('sample-status','');
+  $('sample-status').dataset.error='false';
+}
+
+function sampleBody(){
+  const text=$('sample-body').value;
+  if(new TextEncoder().encode(text).length>8192)throw Error('Sample JSON can be up to 8 KiB.');
+  try{JSON.parse(text);}catch{throw Error('Enter a valid JSON sample body.');}
+  return text;
+}
+
+function sampleError(error){
+  $('sample-status').dataset.error='true';
+  status('sample-status',error.message);
+}
+
+async function sendSample(){
+  if(!active?.ready||sendingSample)return;
+  clearSampleResult();
+  let body;
+  try{body=sampleBody();}catch(error){sampleError(error);return;}
+  const current=active;
+  sendingSample=true;
+  sync();
+  status('sample-status','Sending sample…');
+  try{
+    const response=await fetch($('url').value,{method:'POST',headers:{'Content-Type':'application/json'},body,credentials:'omit',signal:AbortSignal.timeout(10000)});
+    const text=await response.text();
+    if(active!==current)return;
+    status('sample-status','');
+    status('sample-result-title','Sample response · HTTP '+response.status);
+    $('sample-result-body').replaceChildren(jsonView(text||'(empty response)','Sample response'));
+    $('sample-result').hidden=false;
+    $('sample-result').open=true;
+  }catch{
+    if(active===current)sampleError(Error('Sample request failed.'));
+  }finally{
+    if(active===current){sendingSample=false;sync();}
+  }
+}
+
 $('create').onclick=create;
 $('mode').onchange=()=>{$('raw-note').hidden=$('mode').value!=='raw';};
 $('copy-url').onclick=()=>copy($('url').value);
-$('curl').onclick=()=>copy("curl -i -X POST '"+$('url').value+"' -H 'Content-Type: application/json' --data '"+JSON.stringify(sample)+"'");
-$('sample').onclick=async()=>{try{const r=await fetch($('url').value,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(sample),credentials:'omit',signal:AbortSignal.timeout(10000)});status('state','Sample returned HTTP '+r.status+' (see request list if captured).');}catch{status('state','Sample request failed.');}};
-$('clear').onclick=()=>{history=[];selected=-1;render();};
+$('curl').onclick=()=>{
+  try{
+    const body=sampleBody();
+    $('sample-status').dataset.error='false';
+    copy('curl -i -X POST '+quote($('url').value)+" -H 'Content-Type: application/json' --data-binary "+quote(body),'sample-status');
+  }catch(error){sampleError(error);}
+};
+$('sample').onclick=sendSample;
+$('clear').onclick=()=>{history=[];selected=-1;clearSampleResult();render();};
 $('stop').onclick=()=>stop('Listener closed. This URL will expire automatically.');
 window.addEventListener('pagehide',()=>{socket?.close();});
 async function init(){

@@ -59,18 +59,136 @@ try {
     await page.waitForFunction(s => document.getElementById('version').textContent === s, sha.slice(0, 7));
   });
 
-  await check('Mock API: create, try, edit, CORS from another origin, delete', async () => {
+  await check('Generate: password counts, validation and clipboard', async () => {
+    await page.locator('[data-tab="generate"][aria-current="page"]').waitFor();
+    assert.equal(await page.locator('#gen-mode').inputValue(), 'password');
+    await page.keyboard.press('2');
+    await page.waitForURL('**/#regex');
+    await page.keyboard.press('3');
+    await page.waitForURL('**/#sql');
+    await page.keyboard.press('1');
+    await page.waitForURL('**/#generate');
+    const output = page.locator('#gen-output');
+    const generate = page.getByRole('button', { name: 'Generate', exact: true });
+    await page.locator('#gen-length').fill('24');
+    await page.locator('#gen-upper').fill('5');
+    await page.locator('#gen-digits').fill('3');
+    await page.locator('#gen-symbols').fill('2');
+    assert.equal(await page.locator('#gen-lower').textContent(), '14');
+    await page.locator('#gen-unambiguous').check();
+    await page.locator('#gen-quantity').fill('3');
+    await generate.click();
+    const values = await output.inputValue();
+    const passwords = values.split('\n');
+    assert.equal(passwords.length, 3);
+    for (const password of passwords) {
+      assert.equal(password.length, 24);
+      assert.equal(password.replace(/[^A-Z]/g, '').length, 5);
+      assert.equal(password.replace(/[^a-z]/g, '').length, 14);
+      assert.equal(password.replace(/\D/g, '').length, 3);
+      assert.equal(password.replace(/[A-Za-z0-9]/g, '').length, 2);
+      assert.doesNotMatch(password, /[Il1O0]/);
+    }
+    await page.locator('#gen-copy').click();
+    await page.locator('#gen-status', { hasText: 'Copied all values.' }).waitFor();
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), values);
+    await page.locator('#gen-clear').click();
+    assert.equal(await output.inputValue(), '');
+    await page.locator('#gen-length').fill('6');
+    await generate.click();
+    assert.equal(await output.inputValue(), '');
+    assert.match(await page.locator('#gen-error').textContent(), /exceed the password length/);
+  });
+
+  await check('Generate: inclusive integer bounds, PINs, UUIDs and random byte encodings', async () => {
+    await page.goto(TOOLS + '#generate');
+    const mode = page.locator('#gen-mode');
+    const output = page.locator('#gen-output');
+    const generate = page.getByRole('button', { name: 'Generate', exact: true });
+    await mode.selectOption('integer');
+    await page.locator('#gen-quantity').fill('3');
+    await page.locator('#gen-min').fill('-9007199254740991');
+    await page.locator('#gen-max').fill('-9007199254740989');
+    await page.locator('#gen-unique').check();
+    await generate.click();
+    assert.deepEqual((await output.inputValue()).split('\n').sort(), [
+      '-9007199254740989', '-9007199254740990', '-9007199254740991',
+    ]);
+    await page.locator('#gen-max').fill('-9007199254740990');
+    await generate.click();
+    assert.equal(await output.inputValue(), '');
+    assert.match(await page.locator('#gen-error').textContent(), /exceeds the number of distinct integers/);
+
+    await mode.selectOption('pin');
+    await generate.click();
+    assert.match(await output.inputValue(), /^\d{6}(?:\n\d{6}){2}$/);
+
+    await mode.selectOption('uuid');
+    await generate.click();
+    for (const uuid of (await output.inputValue()).split('\n')) {
+      assert.match(uuid, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    }
+
+    await mode.selectOption('openssl');
+    await page.locator('#gen-bytes').fill('16');
+    for (const [encoding, pattern] of [
+      ['hex', /^[0-9a-f]{32}$/], ['base64', /^[A-Za-z0-9+/]{22}==$/], ['base64url', /^[A-Za-z0-9_-]{22}$/],
+    ]) {
+      await page.locator('#gen-encoding').selectOption(encoding);
+      await generate.click();
+      for (const token of (await output.inputValue()).split('\n')) assert.match(token, pattern);
+    }
+    assert.equal(await page.locator('#gen-command').textContent(), "openssl rand -base64 16 | tr -d '\\n=' | tr '/+' '_-'");
+  });
+
+  await check('Regex and SQL accept pasted documents', async () => {
+    await page.goto(TOOLS + '#regex');
+    await page.locator('#pattern').fill('TARGET_ONLY');
+    const csv = 'id,name\n' + '1,Sample Co\n'.repeat(3000) + '2,TARGET_ONLY';
+    await page.evaluate(text => navigator.clipboard.writeText(text), csv);
+    await page.locator('#sample').selectText();
+    await page.keyboard.press('Control+v');
+    await page.locator('#regex-status', { hasText: '1 match' }).waitFor();
+    assert.equal(await page.locator('#regex-highlight mark').textContent(), 'TARGET_ONLY');
+    assert.equal(new URL(page.url()).hash, '#regex');
+    await page.locator('#regex-clear').click();
+    assert.equal(await page.locator('#sample').inputValue(), '');
+
+    await page.goto(TOOLS + '#sql');
+    await page.locator('#sql-status', { hasText: 'Done' }).waitFor();
+    await page.locator('#csv-text').fill('id,company,note\n1,"Sample, Ltd","First line\nSecond line"');
+    await page.locator('#table-name').fill('pasted_customers');
+    await page.locator('#sql-import-text').click();
+    await page.locator('#sql-import-status', { hasText: 'Done' }).waitFor();
+    assert.match(await page.locator('#sql-results').textContent(), /Sample, LtdFirst line\nSecond line/);
+    await page.locator('#query').fill('SELECT id + 1 AS next_id FROM pasted_customers;');
+    await page.locator('#sql-run').click();
+    await page.locator('#sql-results', { hasText: 'next_id' }).waitFor();
+    assert.equal(await page.locator('#sql-results td').textContent(), '2');
+  });
+
+  await check('Mock API: paste routes, create, try, edit, CORS from another origin, delete', async () => {
     await page.goto(TOOLS + '#mock');
     const f = frameOf(page, 'mock.chriscyanya.com');
     await f.locator('#setup-state', { hasText: 'Ready.' }).waitFor();
     await page.waitForFunction(() => document.querySelector('.frame-status[data-for="mock"]').hidden);
+    await f.locator('#route-editor summary').click();
+    await f.locator('#routes-text').fill('GET,/customers/{\n  "customers":[{"name":"Sample Co","tier":"fixture"}]\n}\nPOST,/orders,201,{"id":"order_fixture"}');
+    await f.locator('#routes-apply').click();
+    await f.locator('#routes-status', { hasText: 'Loaded 2 endpoints' }).waitFor();
+    await f.locator('#routes-text').fill('GET,/invalid,{"body":}');
+    await f.locator('#routes-apply').click();
+    await f.locator('#routes-status', { hasText: 'Line 1' }).waitFor();
+    assert.equal(await f.locator('.endpoint').count(), 2);
+    await f.locator('#routes-load').click();
+    assert.match(await f.locator('#routes-text').inputValue(), /POST,\/orders,201,\{"id":"order_fixture"\}/);
     await f.locator('#create').click();
     await f.locator('#session:not([hidden])').waitFor();
     const base = await f.locator('#base').inputValue();
     assert.match(base, /^https:\/\/mock\.chriscyanya\.com\/m\/[a-f0-9]{32}$/);
     await f.locator('.item', { hasText: '/customers' }).getByRole('button', { name: 'Try' }).click();
     await f.locator('#preview', { hasText: 'HTTP 200' }).waitFor();
-    assert.match(await f.locator('#preview').textContent(), /Sample Co/);
+    assert.match(await f.locator('#preview').textContent(), /"tier": "fixture"/);
     await f.locator('#edit').click();
     await f.locator('.endpoint').first().locator('select').nth(1).selectOption('503');
     await f.locator('.endpoint').first().locator('textarea').fill('{"error":"maintenance"}');
@@ -89,24 +207,43 @@ try {
     assert.ok(siteverify.some(v => v.action === 'create_mock' && v.hostname === 'mock.chriscyanya.com'));
   });
 
-  await check('Webhooks: create URL, receive live over WebSocket, preview mode without dialogs', async () => {
+  await check('Webhooks: live redacted JSON tree, pasted sample, and formatted response', async () => {
     await page.goto(TOOLS + '#webhook');
     const f = frameOf(page, 'hooks.chriscyanya.com');
     await f.locator('#setup-state', { hasText: 'Ready.' }).waitFor();
     await f.locator('#mode').selectOption('preview');
+    await f.locator('#response').fill('{"reply":{"accepted":true}}');
     await f.locator('#create').click();
     await f.locator('#state', { hasText: 'Listening' }).waitFor();
     const url = await f.locator('#url').inputValue();
     assert.match(url, /^https:\/\/hooks\.chriscyanya\.com\/w\/[a-f0-9]{32}$/);
-    const status = await serverPost(url + '?page=2', JSON.stringify({ event: 'order.paid', password: 'hunter2' }), { 'Content-Type': 'application/json' });
+    const status = await serverPost(url + '?page=2', JSON.stringify({ event: 'order.paid', data: { items: [{ id: 1 }], password: 'hunter2' } }), { 'Content-Type': 'application/json' });
     assert.equal(status, 200);
     await f.locator('#count', { hasText: '1 / 50' }).waitFor();
     const detail = await f.locator('#detail').textContent();
     assert.match(detail, /order\.paid/);
     assert.match(detail, /\[redacted\]/);
     assert.doesNotMatch(detail, /hunter2/);
+    const bodyPanel = f.locator('#detail > details').last();
+    const tree = bodyPanel.getByRole('region', { name: 'Body preview JSON tree' });
+    await tree.locator('.json-number', { hasText: '1' }).waitFor();
+    await bodyPanel.getByRole('button', { name: 'Collapse all' }).click();
+    assert.equal(await tree.locator('details[open]').count(), 0);
+    await bodyPanel.getByRole('button', { name: 'Show raw' }).click();
+    assert.match(await bodyPanel.locator('pre').innerText(), /"password": "\[redacted\]"/);
+    await bodyPanel.getByRole('button', { name: 'Show tree' }).click();
+    await bodyPanel.getByRole('button', { name: 'Expand all' }).click();
+    await tree.locator('.json-number', { hasText: '1' }).waitFor();
+    await f.locator('summary', { hasText: 'Edit sample JSON' }).click();
+    await f.locator('#sample-body').fill('{"order":}');
+    await f.locator('#sample').click();
+    await f.locator('#sample-status', { hasText: 'valid JSON sample body' }).waitFor();
+    await f.locator('#sample-body').fill('{"event":"fixture.created","order":{"id":42}}');
     await f.locator('#sample').click();
     await f.locator('#count', { hasText: '2 / 50' }).waitFor();
+    await f.locator('#sample-result-title', { hasText: 'HTTP 200' }).waitFor();
+    await f.getByRole('region', { name: 'Sample response JSON tree' }).locator('.json-boolean', { hasText: 'true' }).waitFor();
+    await f.getByRole('region', { name: 'Body preview JSON tree' }).locator('.json-number', { hasText: '42' }).waitFor();
   });
 
   await check('Transfer: send text + a 5 MiB file, receive by code on another browser, download, single use', async () => {

@@ -1,4 +1,4 @@
-// 04 Decode: paste a JWT, Base64, URL, percent-encoded text or a Unix timestamp; it works out which.
+// Decode: paste a JWT, Base64, URL, percent-encoded text or a Unix timestamp; it works out which.
 // Also encodes the other way. Everything runs in this tab.
 import { $, el, status, copyWithFeedback, relative, table } from '../ui.js';
 

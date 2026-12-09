@@ -6,10 +6,10 @@
   <meta name="robots" content="noindex">
   <meta name="color-scheme" content="dark">
   <title>little tools</title>
-  <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks and endpoint diagnostics.">
+  <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics and random generators.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=6">
-  <script type="module" src="/js/app.js?v=7"></script>
+  <link rel="stylesheet" href="/style.css?v=7">
+  <script type="module" src="/js/app.js?v=9"></script>
 </head>
 <body>
 <header class="top">
@@ -27,20 +27,94 @@
   </div>
 
   <nav class="keys" aria-label="Tools">
-    <a href="#regex" data-tab="regex"><kbd>1</kbd>Regex</a>
-    <a href="#sql" data-tab="sql"><kbd>2</kbd>SQL</a>
-    <a href="#json" data-tab="json"><kbd>3</kbd>JSON</a>
-    <a href="#decode" data-tab="decode"><kbd>4</kbd>Decode</a>
-    <a href="#mock" data-tab="mock" ><kbd>5</kbd>Mock API</a>
-    <a href="#webhook" data-tab="webhook" ><kbd>6</kbd>Webhooks</a>
-    <a href="#endpoint" data-tab="endpoint"><kbd>7</kbd>Endpoint</a>
-    <a href="#paste" data-tab="paste" ><kbd>8</kbd>Transfer</a>
+    <a href="#generate" data-tab="generate"><kbd>1</kbd>Generate</a>
+    <a href="#regex" data-tab="regex"><kbd>2</kbd>Regex</a>
+    <a href="#sql" data-tab="sql"><kbd>3</kbd>SQL</a>
+    <a href="#json" data-tab="json"><kbd>4</kbd>JSON</a>
+    <a href="#decode" data-tab="decode"><kbd>5</kbd>Decode</a>
+    <a href="#mock" data-tab="mock" ><kbd>6</kbd>Mock API</a>
+    <a href="#webhook" data-tab="webhook" ><kbd>7</kbd>Webhooks</a>
+    <a href="#endpoint" data-tab="endpoint"><kbd>8</kbd>Endpoint</a>
+    <a href="#paste" data-tab="paste" ><kbd>9</kbd>Transfer</a>
   </nav>
 
-  <!-- 01 Regex -->
-  <section id="regex" class="lab">
+  <!-- 01 Generate -->
+  <section id="generate" class="lab">
     <div class="section-head">
-      <div><h2>Regex</h2><p>JavaScript syntax. Matches update as you type; share links keep everything in the URL.</p></div>
+      <div><h2>Generate</h2><p>Passwords, random integers, PINs, UUIDs and tokens. Generated values stay in this tab.</p></div>
+      <span class="tag local">in browser</span>
+    </div>
+    <div class="columns">
+      <form id="gen-form" class="panel" autocomplete="off">
+        <label for="gen-mode">Generator</label>
+        <select id="gen-mode">
+          <option value="password">Passwords</option>
+          <option value="integer">Random integers</option>
+          <option value="pin">PINs</option>
+          <option value="uuid">UUID v4</option>
+          <option value="openssl">OpenSSL random bytes</option>
+        </select>
+        <fieldset data-gen-mode="password" class="gen-password">
+          <legend>Exact character counts</legend>
+          <label class="gen-range" for="gen-length">Password length <span aria-hidden="true" data-gen-value="gen-length">20</span></label>
+          <input type="range" id="gen-length" min="4" max="128" value="20">
+          <label class="gen-range" for="gen-upper">Uppercase <span aria-hidden="true" data-gen-value="gen-upper">4</span></label>
+          <input type="range" id="gen-upper" min="0" max="20" value="4">
+          <label class="gen-range" for="gen-digits">Digits <span aria-hidden="true" data-gen-value="gen-digits">4</span></label>
+          <input type="range" id="gen-digits" min="0" max="20" value="4">
+          <label class="gen-range" for="gen-symbols">Symbols <span aria-hidden="true" data-gen-value="gen-symbols">4</span></label>
+          <input type="range" id="gen-symbols" min="0" max="20" value="4">
+          <p class="muted"><span id="gen-lower">8</span> lowercase characters</p>
+          <label class="check"><input type="checkbox" id="gen-unambiguous"> Exclude similar characters (I, l, 1, O, 0)</label>
+        </fieldset>
+        <fieldset data-gen-mode="integer" hidden disabled>
+          <div class="row">
+            <div><label for="gen-min">Minimum (inclusive)</label><input type="number" id="gen-min" min="-9007199254740991" max="9007199254740991" value="1" required></div>
+            <div><label for="gen-max">Maximum (inclusive)</label><input type="number" id="gen-max" min="-9007199254740991" max="9007199254740991" value="100" required></div>
+          </div>
+          <label class="check"><input type="checkbox" id="gen-unique"> No repeats</label>
+        </fieldset>
+        <fieldset data-gen-mode="pin" hidden disabled>
+          <label for="gen-pin-length">Digits per PIN</label>
+          <input type="number" id="gen-pin-length" min="4" max="32" value="6" required>
+          <p class="muted">PINs can start with zero.</p>
+        </fieldset>
+        <fieldset data-gen-mode="openssl" hidden disabled>
+          <div class="row">
+            <div><label for="gen-bytes">Bytes per token</label><input type="number" id="gen-bytes" min="1" max="256" value="32" required></div>
+            <div><label for="gen-encoding">Encoding</label><select id="gen-encoding"><option value="hex">Hex</option><option value="base64">Base64</option><option value="base64url">Base64URL (unpadded)</option></select></div>
+          </div>
+        </fieldset>
+        <label for="gen-quantity">Quantity</label>
+        <input type="number" id="gen-quantity" min="1" max="100" value="1" required>
+        <div class="actions"><button type="submit">Generate</button></div>
+        <p id="gen-error" class="status" role="status"></p>
+      </form>
+      <div class="panel">
+        <div class="panel-head">
+          <label for="gen-output">Output</label>
+          <div class="actions tight">
+            <button type="button" id="gen-copy" class="secondary small" disabled>Copy all</button>
+            <button type="button" id="gen-clear" class="secondary small" disabled>Clear</button>
+          </div>
+        </div>
+        <textarea id="gen-output" rows="12" readonly spellcheck="false" autocomplete="off" placeholder="One value per line"></textarea>
+        <p id="gen-status" class="status" role="status"></p>
+        <div id="gen-command-box" hidden>
+          <div class="panel-head">
+            <h3>OpenSSL command for one token</h3>
+            <button type="button" id="gen-copy-command" class="secondary small">Copy command</button>
+          </div>
+          <pre id="gen-command" class="preview"></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 Regex -->
+  <section id="regex" class="lab" hidden>
+    <div class="section-head">
+      <div><h2>Regex</h2><p>Paste CSV, logs or plain text. Matches update as you type.</p></div>
       <span class="tag local">in browser</span>
     </div>
     <div class="columns">
@@ -77,8 +151,8 @@
           <summary>Cheatsheet <span class="muted">click to insert</span></summary>
           <div id="regex-cheatsheet" class="tokens"></div>
         </details>
-        <label for="sample">Test text</label>
-        <textarea id="sample" rows="7" spellcheck="false">Write to hello@example.com or test@little.tools.</textarea>
+        <div class="panel-head"><label for="sample">Test text</label><button id="regex-clear" class="secondary small" type="button">Clear text</button></div>
+        <textarea id="sample" rows="10" spellcheck="false" autocomplete="off" placeholder="Paste the contents of a CSV or text file">Write to hello@example.com or test@little.tools.</textarea>
         <label class="check"><input id="regex-replace-on" type="checkbox"> Replace</label>
         <div id="regex-replace-box">
           <label for="replacement">Replace with <span class="muted">($1, $&lt;name&gt;, $&amp;)</span></label>
@@ -103,10 +177,10 @@
     </div>
   </section>
 
-  <!-- 02 SQL -->
+  <!-- 03 SQL -->
   <section id="sql" class="lab" hidden>
     <div class="section-head">
-      <div><h2>SQL</h2><p>SQLite in a browser worker, with a small sample shop. Drop a CSV anywhere here to query it.</p></div>
+      <div><h2>SQL</h2><p>SQLite in a browser worker, with a small sample shop. Paste CSV text or drop in a file to query it.</p></div>
       <span class="tag local">in browser</span>
     </div>
     <div class="columns">
@@ -131,13 +205,22 @@ ORDER BY total_spend DESC;</textarea>
           <button id="sql-reset" class="secondary" type="button">Reset sample DB</button>
         </div>
         <p class="status" id="sql-status" role="status">The SQL engine loads when you open this tab.</p>
-        <h3>Import a CSV <span class="muted">up to 1 MB</span></h3>
-        <input type="file" id="csv-file" accept=".csv,text/csv" aria-label="CSV file">
+        <h3>Import CSV <span class="muted">up to 1 MB</span></h3>
         <div class="row">
           <div><label for="table-name">Table name</label><input id="table-name" value="imported_data"></div>
           <label class="check"><input id="csv-typed" type="checkbox" checked> Detect number columns</label>
         </div>
-        <button id="sql-import" class="secondary" type="button">Import</button>
+        <label for="csv-text">CSV text</label>
+        <textarea id="csv-text" rows="5" spellcheck="false" autocomplete="off" placeholder="Paste a CSV with column names in the first row"></textarea>
+        <div class="actions"><button id="sql-import-text" class="secondary" type="button">Import pasted CSV</button></div>
+        <details class="more">
+          <summary>Import a file</summary>
+          <div class="actions">
+            <input type="file" id="csv-file" accept=".csv,.txt,text/csv,text/plain" aria-label="CSV or text file">
+            <button id="sql-import" class="secondary" type="button">Import selected file</button>
+          </div>
+        </details>
+        <p class="status" id="sql-import-status" role="status"></p>
         <h3 class="spaced">Tables</h3>
         <div id="sql-schema" class="schema"></div>
       </div>
@@ -154,7 +237,7 @@ ORDER BY total_spend DESC;</textarea>
     </div>
   </section>
 
-  <!-- 03 JSON -->
+  <!-- 04 JSON -->
   <section id="json" class="lab" hidden>
     <div class="section-head">
       <div><h2>JSON</h2><p>Format, minify, sort keys, and find exactly where it's broken. Pull values out by path.</p></div>
@@ -202,7 +285,7 @@ ORDER BY total_spend DESC;</textarea>
     </div>
   </section>
 
-  <!-- 04 Decode -->
+  <!-- 05 Decode -->
   <section id="decode" class="lab" hidden>
     <div class="section-head">
       <div><h2>Decode</h2><p>Paste a JWT, Base64, a URL, percent-encoding or a Unix timestamp. It works out which.</p></div>
@@ -230,21 +313,21 @@ ORDER BY total_spend DESC;</textarea>
     </div>
   </section>
 
-  <!-- 05 Mock API -->
+  <!-- 06 Mock API -->
   <section id="mock" class="lab" hidden>
     <div class="section-head"><div><h2>Mock API</h2></div></div>
     <p class="muted frame-status" data-for="mock" role="status">Loading…</p>
     <iframe class="tool-frame" data-lab="mock" title="Create temporary mock API endpoints" data-src="https://mock.chriscyanya.com/embed/" width="100%" height="720" sandbox="allow-scripts allow-same-origin allow-forms" allow="clipboard-write https://mock.chriscyanya.com" referrerpolicy="no-referrer"></iframe>
   </section>
 
-  <!-- 06 Webhooks -->
+  <!-- 07 Webhooks -->
   <section id="webhook" class="lab" hidden>
     <div class="section-head"><div><h2>Webhooks</h2></div></div>
     <p class="muted frame-status" data-for="webhook" role="status">Loading…</p>
     <iframe class="tool-frame" data-lab="webhook" title="Inspect webhook requests live" data-src="https://hooks.chriscyanya.com/embed/" width="100%" height="620" sandbox="allow-scripts allow-same-origin allow-forms" allow="clipboard-write https://hooks.chriscyanya.com" referrerpolicy="no-referrer"></iframe>
   </section>
 
-  <!-- 07 Endpoint Lab -->
+  <!-- 08 Endpoint Lab -->
   <section id="endpoint" class="lab" hidden>
     <div class="section-head"><div><h2>Endpoint Lab</h2><p>Diagnose model APIs, gateways, MCP and REST directly from your browser.</p></div><span class="tag local">direct requests</span></div>
     <div class="columns">
@@ -313,7 +396,7 @@ ORDER BY total_spend DESC;</textarea>
 
   <footer>
     <span>littletools · no accounts, no tracking · <span id="version" class="mono"></span></span>
-    <span>press 1–8 to switch</span>
+    <span>press 1–9 to switch</span>
   </footer>
 </main>
 </body>

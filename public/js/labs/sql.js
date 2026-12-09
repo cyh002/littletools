@@ -1,8 +1,9 @@
-// 02 SQL: SQLite in a browser worker. Ctrl+Enter runs (just the selection, if any).
+// SQL: SQLite in a browser worker. Ctrl+Enter runs (just the selection, if any).
 import { $, el, status, table, download, copyWithFeedback, onSubmitKey } from '../ui.js';
 import { toCSV } from '../csv.js';
 
 const TIMEOUT_MS = 10000;
+const MAX_CSV_BYTES = 1000000;
 const EXAMPLES = {
   group: 'SELECT country, COUNT(*) AS customers, SUM(spend) AS total_spend\nFROM customers\nGROUP BY country\nORDER BY total_spend DESC;',
   join: 'SELECT c.name, o.item, o.amount, o.ordered_at\nFROM orders o\nJOIN customers c ON c.id = o.customer_id\nORDER BY o.ordered_at;',
@@ -11,21 +12,22 @@ const EXAMPLES = {
   cte: 'WITH monthly AS (\n  SELECT substr(ordered_at, 1, 7) AS month, SUM(amount) AS revenue\n  FROM orders GROUP BY month\n)\nSELECT month, revenue,\n  SUM(revenue) OVER (ORDER BY month) AS running_total\nFROM monthly;',
 };
 
-let worker, timer, busy = false, started = 0, last = null;
+let worker, timer, busy = false, started = 0, last = null, jobStatus = 'sql-status';
 
 function stop(message) {
   clearTimeout(timer);
   worker?.terminate();
   worker = null;
   busy = false;
-  status('sql-status', message, true);
+  status(jobStatus, message, true);
 }
 
-function job(data) {
-  if (busy) return status('sql-status', 'A query is still running.');
+function job(data, statusId = 'sql-status') {
+  if (busy) return status(statusId, 'The SQL engine is busy. Try again when the current operation finishes.');
+  jobStatus = statusId;
   busy = true;
   started = performance.now();
-  status('sql-status', 'Running…');
+  status(jobStatus, 'Running…');
   if (!worker) {
     worker = new Worker('/js/sql-engine.js');
     worker.onerror = () => stop('SQL engine failed to load. Run npm install and npm run build before deploying.');
@@ -39,7 +41,7 @@ function done(r) {
   clearTimeout(timer);
   busy = false;
   const ms = Math.round(performance.now() - started);
-  if (r.error) return status('sql-status', r.error, true);
+  if (r.error) return status(jobStatus, r.error, true);
   renderSchema(r.schema);
   const root = $('sql-results');
   root.replaceChildren();
@@ -52,7 +54,7 @@ function done(r) {
   });
   if (!r.results.length) root.append(el('p', 'Statement ran. Nothing to show.', 'muted'));
   $('sql-export').disabled = $('sql-markdown').disabled = !last;
-  status('sql-status', `Done in ${ms} ms.`);
+  status(jobStatus, `Done in ${ms} ms.`);
 }
 
 function renderSchema(schema) {
@@ -87,18 +89,26 @@ const markdown = ({ columns, values }) => {
   return [`| ${columns.map(cell).join(' | ')} |`, `| ${columns.map(() => '---').join(' | ')} |`, ...values.map((r) => `| ${r.map(cell).join(' | ')} |`)].join('\n');
 };
 
+function importCSV(csv) {
+  if (csv.length > MAX_CSV_BYTES || new TextEncoder().encode(csv).length > MAX_CSV_BYTES) {
+    return status('sql-import-status', 'CSV data can be up to 1 MB.', true);
+  }
+  if (!csv.trim()) return status('sql-import-status', 'Add CSV data with column names in the first row.', true);
+  job({ type: 'import', table: $('table-name').value, csv, typed: $('csv-typed').checked }, 'sql-import-status');
+}
+
 async function importFile(file) {
   try {
     if (!file) throw Error('Choose a CSV file first.');
-    if (file.size > 1000000) throw Error('CSV files up to 1 MB.');
+    if (file.size > MAX_CSV_BYTES) throw Error('CSV files can be up to 1 MB.');
     // Suggest a table name from the file name: "Q3 sales.csv" -> q3_sales
     if (!$('table-name').dataset.touched) {
       const guess = file.name.replace(/\.[^.]+$/, '').toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^[^a-z_]+/, '').slice(0, 48);
       if (guess) $('table-name').value = guess;
     }
-    job({ type: 'import', table: $('table-name').value, csv: await file.text(), typed: $('csv-typed').checked });
+    importCSV(await file.text());
   } catch (e) {
-    status('sql-status', e.message, true);
+    status('sql-import-status', e.message, true);
   }
 }
 
@@ -121,6 +131,9 @@ export function init() {
     $('sql-example').value = '';
   };
   $('table-name').addEventListener('input', () => { $('table-name').dataset.touched = '1'; });
+  const importPasted = () => importCSV($('csv-text').value);
+  $('sql-import-text').onclick = importPasted;
+  onSubmitKey($('csv-text'), importPasted);
   $('sql-import').onclick = () => importFile($('csv-file').files[0]);
   $('csv-file').onchange = () => importFile($('csv-file').files[0]);
   $('sql-export').onclick = () => last && download('results.csv', toCSV([last.columns, ...last.values]), 'text/csv');

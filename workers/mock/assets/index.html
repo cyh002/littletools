@@ -4,9 +4,9 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
 <meta name="color-scheme" content="dark">
 <title>Mock API · littletools</title>
-<link rel="stylesheet" href="/style.css?v=1">
+<link rel="stylesheet" href="/style.css?v=2">
 <script defer src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></script>
-<script type="module" src="/app.js?v=1"></script>
+<script type="module" src="/app.js?v=2"></script>
 <script type="module" src="/embed.js?v=1"></script>
 </head>
 <body><main>
@@ -15,6 +15,18 @@
 
 <section id="editor">
   <div class="head"><h2 id="editor-title">Endpoints</h2><span class="muted" id="bytes"></span></div>
+  <details id="route-editor">
+    <summary>Paste routes</summary>
+    <label for="routes-text">Route definitions</label>
+    <p class="muted" id="routes-format">Use <code>METHOD,/path,STATUS,JSON</code> for each route or paste a JSON array of endpoints. JSON responses can span multiple lines.</p>
+    <textarea id="routes-text" rows="7" spellcheck="false" autocomplete="off" aria-describedby="routes-format" placeholder='GET,/customers,200,{"customers":[]}&#10;POST,/orders,201,{"id":"ord_demo_001"}'></textarea>
+    <div class="actions">
+      <button id="routes-apply" type="button">Replace endpoint rows</button>
+      <button id="routes-load" class="secondary" type="button">Load current rows as text</button>
+      <button id="routes-prompt" class="secondary" type="button">Copy AI prompt</button>
+    </div>
+    <p id="routes-status" role="status"></p>
+  </details>
   <div id="rows"></div>
   <button id="add" class="secondary" type="button">+ Add endpoint</button>
   <div id="create-box">

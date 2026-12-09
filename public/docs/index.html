@@ -26,14 +26,15 @@
 
   <nav class="toc" aria-label="On this page">
     <a href="#start">Start here</a>
-    <a href="#regex">1 Regex</a>
-    <a href="#sql">2 SQL</a>
-    <a href="#json">3 JSON</a>
-    <a href="#decode">4 Decode</a>
-    <a href="#mock">5 Mock API</a>
-    <a href="#webhook">6 Webhooks</a>
-    <a href="#endpoint">7 Endpoint Lab</a>
-    <a href="#paste">8 Five-minute Paste</a>
+    <a href="#generate">1 Generate</a>
+    <a href="#regex">2 Regex</a>
+    <a href="#sql">3 SQL</a>
+    <a href="#json">4 JSON</a>
+    <a href="#decode">5 Decode</a>
+    <a href="#mock">6 Mock API</a>
+    <a href="#webhook">7 Webhooks</a>
+    <a href="#endpoint">8 Endpoint Lab</a>
+    <a href="#paste">9 Five-minute Paste</a>
     <a href="#check">5-minute check</a>
   </nav>
 
@@ -42,23 +43,35 @@
     <h2>Start here</h2>
     <div class="split">
       <div class="card ok-edge">
-        <p class="kicker">1 – 4 · in your browser</p>
-        <h3>Regex, SQL, JSON, Decode</h3>
+        <p class="kicker">1 – 5 · in your browser</p>
+        <h3>Generate, Regex, SQL, JSON, Decode</h3>
         <p>Work straight away. Nothing you type is sent anywhere; close the tab and it's gone.</p>
       </div>
       <div class="card steel-edge">
-        <p class="kicker">5 – 6 · need a Worker</p>
-        <h3>Mock API, Webhooks</h3>
-        <p>Talk to two small Cloudflare Workers you deploy once. Until then they show an empty list.</p>
+        <p class="kicker">6 – 7, 9 · use a Worker</p>
+        <h3>Mock API, Webhooks, Transfer</h3>
+        <p>These tools connect to their own Cloudflare Workers.</p>
       </div>
     </div>
-    <p class="tip"><kbd>1</kbd>–<kbd>8</kbd> switch tools · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> runs (SQL, JSON) · every result has a <strong>Copy</strong> button.</p>
+    <p class="tip"><kbd>1</kbd>–<kbd>9</kbd> switch tools · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> runs (SQL, JSON) · every result has a <strong>Copy</strong> button.</p>
+  </section>
+
+  <!-- Generate -->
+  <section id="generate" class="doc">
+    <div class="doc-head"><h2><kbd>1</kbd> Generate</h2><span class="tag local">in browser</span></div>
+    <p><a class="try" href="/#generate">Open Generate →</a> Choose a generator and make up to 100 values at a time. Generation uses the browser's cryptographic random source. The tool keeps values in the current tab until you clear the output, change settings or reload.</p>
+    <ul>
+      <li><strong>Passwords</strong> Set the length and exact counts of uppercase letters, digits and symbols. Lowercase letters fill the remaining positions.</li>
+      <li><strong>Random integers</strong> Both bounds are inclusive. Turn on <strong>No repeats</strong> to sample without replacement.</li>
+      <li><strong>PINs and UUID v4</strong> PINs preserve leading zeroes. Each UUID uses the standard version 4 format.</li>
+      <li><strong>OpenSSL random bytes</strong> Choose a byte count and encode it as Hex, Base64 or unpadded Base64URL. Copy the equivalent terminal command to generate a fresh token locally.</li>
+    </ul>
   </section>
 
   <!-- Regex -->
   <section id="regex" class="doc">
-    <div class="doc-head"><h2><kbd>1</kbd> Regex</h2><span class="tag local">in browser</span></div>
-    <p>Find text that follows a pattern: emails in a log, IDs in a payload, dates in a CSV. Type a pattern, matches light up as you type.</p>
+    <div class="doc-head"><h2><kbd>2</kbd> Regex</h2><span class="tag local">in browser</span></div>
+    <p>Paste the contents of a CSV, log or text file into <b>Test text</b>. Type a pattern to highlight matches as you edit. Matching accepts up to 1 million characters. Replace accepts up to 30,000.</p>
 
     <ol class="steps">
       <li>
@@ -95,7 +108,7 @@
 
   <!-- SQL -->
   <section id="sql" class="doc">
-    <div class="doc-head"><h2><kbd>2</kbd> SQL</h2><span class="tag local">in browser</span></div>
+    <div class="doc-head"><h2><kbd>3</kbd> SQL</h2><span class="tag local">in browser</span></div>
     <p>A real SQLite database inside the page, preloaded with a tiny shop: <code>customers</code> (8 rows) and <code>orders</code> (11 rows). Good for practising queries or slicing a CSV someone sent you.</p>
 
     <ol class="steps">
@@ -115,7 +128,7 @@
       </li>
       <li>
         <h3>Query your own CSV</h3>
-        <p><a class="try" href="/docs/sample-orders.csv" download>Download sample-orders.csv</a> then drag it onto the SQL tool (or use <b>Choose file</b>). The table is named after the file: <code>sample_orders</code>.</p>
+        <p>Paste CSV with headers into <b>CSV text</b>, set <b>Table name</b>, and click <b>Import pasted CSV</b>. For this example, copy the contents of <a href="/docs/sample-orders.csv">sample-orders.csv</a> and use <code>sample_orders</code> as the table name. You can also drop the file onto the SQL tool or use <b>Import a file</b>.</p>
         <div class="code"><pre id="sql-csv">SELECT country, SUM(qty * price) AS revenue
 FROM sample_orders
 GROUP BY country
@@ -138,7 +151,7 @@ ORDER BY revenue DESC;</pre><button class="secondary small" type="button" data-c
 
   <!-- JSON -->
   <section id="json" class="doc">
-    <div class="doc-head"><h2><kbd>3</kbd> JSON</h2><span class="tag local">in browser</span></div>
+    <div class="doc-head"><h2><kbd>4</kbd> JSON</h2><span class="tag local">in browser</span></div>
     <p>Make a squashed API response readable, find why JSON won't parse, and pull out the values you care about.</p>
 
     <ol class="steps">
@@ -176,7 +189,7 @@ ORDER BY revenue DESC;</pre><button class="secondary small" type="button" data-c
 
   <!-- Decode -->
   <section id="decode" class="doc">
-    <div class="doc-head"><h2><kbd>4</kbd> Decode</h2><span class="tag local">in browser</span></div>
+    <div class="doc-head"><h2><kbd>5</kbd> Decode</h2><span class="tag local">in browser</span></div>
     <p>Paste a mystery string and it works out what it is. The everyday use: checking a token's claims and expiry while debugging auth.</p>
 
     <ol class="steps">
@@ -206,7 +219,7 @@ ORDER BY revenue DESC;</pre><button class="secondary small" type="button" data-c
 
   <!-- Mock API -->
   <section id="mock" class="doc">
-    <div class="doc-head"><h2><kbd>5</kbd> Mock API</h2><span class="tag remote">temporary</span></div>
+    <div class="doc-head"><h2><kbd>6</kbd> Mock API</h2><span class="tag remote">temporary</span></div>
     <p><a class="try" href="/#mock">Open Mock API →</a> Make a fake API that returns the JSON you choose. Point an integration, an agent tool or curl at it before the real API exists, or to force errors like <code>429</code> and <code>500</code>.</p>
     <div class="flow">
       <span>You define <code>GET /customers</code> → 200 + JSON</span>
@@ -214,7 +227,10 @@ ORDER BY revenue DESC;</pre><button class="secondary small" type="button" data-c
       <span>Anything that calls it gets your JSON</span>
     </div>
     <ol class="steps">
-      <li><h3>Create</h3><p>Keep the two example endpoints or edit them (up to 10). Complete the check, then <b>Create mock API</b>.</p>
+      <li><h3>Create from text</h3><p>Open <b>Paste routes</b>, paste the route definitions and click <b>Replace endpoint rows</b>. Review the rows, complete the check, and click <b>Create mock API</b>. Use <b>Copy AI prompt</b> to generate fixtures in the right format.</p>
+        <div class="code"><pre id="mock-route-example">GET,/customers,200,{"customers":[{"id":1,"name":"Sample Co","status":"active"}]}
+POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="secondary small" type="button" data-copy="mock-route-example">Copy</button></div>
+        <p>The response JSON can span lines. If you omit the status, POST uses 201 and other methods use 200. You can also paste a JSON array with <code>method</code>, <code>path</code>, <code>status</code>, and <code>body</code> fields.</p>
         <p class="expect">You should see: a base URL like <code>https://mock.chriscyanya.com/m/…</code> and your endpoints listed.</p></li>
       <li><h3>Call it</h3><p>Press <b>Try</b>, or copy the URL or cURL. CORS is open, so a web app in development can call it too.</p>
         <p class="expect">You should see under <b>Last response</b>: <code>HTTP 200</code> and your JSON.</p></li>
@@ -225,7 +241,7 @@ ORDER BY revenue DESC;</pre><button class="secondary small" type="button" data-c
 
   <!-- Webhooks -->
   <section id="webhook" class="doc">
-    <div class="doc-head"><h2><kbd>6</kbd> Webhooks</h2><span class="tag remote">live only</span></div>
+    <div class="doc-head"><h2><kbd>7</kbd> Webhooks</h2><span class="tag remote">live only</span></div>
     <p><a class="try" href="/#webhook">Open Webhooks →</a> Get a throwaway URL and watch what arrives at it. Useful when a system "sends a webhook" and you need to see that it actually did.</p>
     <div class="flow">
       <span>New URL → <code>/w/&lt;random id&gt;</code></span>
@@ -234,14 +250,14 @@ ORDER BY revenue DESC;</pre><button class="secondary small" type="button" data-c
     </div>
     <ol class="steps">
       <li><h3>Create</h3><p>Pick <b>Shape only</b> (field names and types), <b>Preview values</b> (secrets redacted) or <b>Full values</b> (everything, including tokens, for debugging), choose the status to reply with, complete the check and create.</p></li>
-      <li><h3>Send something</h3><p>Press <b>Send sample</b>, run the copied cURL, or paste the URL into the system you're testing.</p>
-        <p class="expect">You should see: the request in the list with its payload shape.</p></li>
+      <li><h3>Send a JSON fixture</h3><p>Open <b>Edit sample JSON</b> and paste a request body. Click <b>Send sample</b> or copy the matching cURL. You can also send requests from the system you're testing.</p></li>
+      <li><h3>Inspect requests and responses</h3><p>Open a request to browse the payload shape, headers, and query parameters. Preview values and Full values also show the body. Expand or collapse JSON branches and use <b>Show raw</b> to switch to formatted text. <b>Send sample</b> also shows the returned HTTP status and response.</p></li>
     </ol>
     <p class="tip">Nothing is stored: requests go straight to your open tab, and are discarded if it's closed. Keys like <code>password</code> or <code>token</code> are redacted in preview, but that's best effort. 1 hour, 50 requests, 8 KiB bodies.</p>
   </section>
 
   <section id="endpoint" class="doc">
-    <div class="doc-head"><h2><kbd>7</kbd> Endpoint Lab</h2><span class="tag local">direct requests</span></div>
+    <div class="doc-head"><h2><kbd>8</kbd> Endpoint Lab</h2><span class="tag local">direct requests</span></div>
     <p><a class="try" href="/#endpoint">Open Endpoint Lab →</a> Use only approved test endpoints and synthetic inputs. No requests run on page load.</p>
     <ol class="steps">
       <li><h3>Model endpoint</h3><p>Enter the OpenAI-compatible base URL (for example https://gateway.example.com/v1), choose authentication and enter a scoped credential. Discover models or type an ID, then select the inference tests. JSON mode is not strict schema validation. Use an embedding model for embeddings. Charges may apply.</p></li>
@@ -253,7 +269,7 @@ ORDER BY revenue DESC;</pre><button class="secondary small" type="button" data-c
   </section>
 
   <section id="paste" class="doc">
-    <div class="doc-head"><h2><kbd>8</kbd> Transfer</h2><span class="tag remote">5 minutes</span></div>
+    <div class="doc-head"><h2><kbd>9</kbd> Transfer</h2><span class="tag remote">5 minutes</span></div>
     <p><a class="try" href="/#paste">Open Transfer →</a> Move text or a small file to another device. Paste text (up to 64 KiB) and/or add one file (up to 25 MiB), press <b>Get code</b>, and type the six-digit code under <b>Receive</b> on the other device.</p>
     <p class="tip">Works on any network, and the devices don't need to be open at the same time. Each code works once and expires after 5 minutes. Content is encrypted in your browser, but six-digit codes can be guessed, so don't send anything sensitive. Only open files you trust.</p>
   </section>
@@ -263,6 +279,7 @@ ORDER BY revenue DESC;</pre><button class="secondary small" type="button" data-c
     <h2>5-minute check</h2>
     <p>Run through this after a deploy to know everything works.</p>
     <ul class="checklist">
+      <li><a href="/#generate">Generate</a>: create a password and check it matches the slider counts.</li>
       <li><a href="/#regex">Regex</a>: the default text shows <b>2 matches</b>.</li>
       <li><a href="/#sql">SQL</a>: status says <b>Done in … ms</b> and 5 rows appear. (If it says the engine failed to load, the build step didn't run.)</li>
       <li><a href="/#json">JSON</a>: the right side is formatted and says <b>17 keys</b>.</li>

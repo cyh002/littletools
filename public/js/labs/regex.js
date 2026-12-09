@@ -1,4 +1,4 @@
-// 01 Regex: live matching, capture groups, replace preview, a cheatsheet and share links.
+// Regex: live matching, capture groups, replace preview, a cheatsheet and share links.
 import { $, el, status, copyWithFeedback, table } from '../ui.js';
 
 const PRESETS = {
@@ -33,7 +33,7 @@ const flags = () => [...document.querySelectorAll('#regex .flags input:checked')
 function run() {
   clearTimeout(timer);
   worker?.terminate();
-  const w = (worker = new Worker('/js/regex-worker.js'));
+  const w = (worker = new Worker('/js/regex-worker.js?v=2'));
   const text = $('sample').value;
   const replaceOn = $('regex-replace-on').checked;
   status('regex-status', 'Matching…');
@@ -54,17 +54,19 @@ function run() {
     w.terminate();
     $('regex-highlight').replaceChildren();
     $('regex-results').replaceChildren();
+    $('regex-replaced').textContent = '';
     if (data.error) return status('regex-status', data.error, true);
     render(text, data);
     $('regex-replaced').textContent = data.replaced ?? '';
     const n = data.matches.length;
-    status('regex-status', n === 0 ? 'No matches.' : `${n}${data.capped ? '+' : ''} match${n === 1 ? '' : 'es'}`);
+    if (!n && data.capped) return status('regex-status', 'The matches exceed the preview limit.');
+    status('regex-status', n === 0 ? 'No matches.' : `${n}${data.capped ? '+' : ''} match${n === 1 && !data.capped ? '' : 'es'}`);
   };
 
   w.postMessage({ pattern: $('pattern').value, flags: flags(), text, replacement: replaceOn ? $('replacement').value : undefined });
 }
 
-function render(text, { matches }) {
+function render(text, { matches, capped }) {
   // Highlighted text: plain text between <mark>s, alternating two tones so neighbours are distinguishable.
   const preview = $('regex-highlight');
   let pos = 0;
@@ -79,7 +81,10 @@ function render(text, { matches }) {
 
   // Groups as a table: one row per match, one column per group.
   const results = $('regex-results');
-  if (!matches.length) return results.append(el('p', 'Nothing matched yet.', 'muted'));
+  if (!matches.length) {
+    if (!capped) results.append(el('p', 'Nothing matched yet.', 'muted'));
+    return;
+  }
   const named = matches[0].named ? Object.keys(matches[0].named) : [];
   // Named groups are also numbered; when every group has a name, show just the names.
   const numbered = named.length && named.length === matches[0].groups.length ? 0 : matches[0].groups.length;
@@ -94,15 +99,15 @@ function render(text, { matches }) {
 const schedule = () => {
   clearTimeout(debounce);
   debounce = setTimeout(run, 180);
-  writeHash();
 };
 
-// Share link: the whole lab state lives in the URL hash, so nothing is sent to a server.
-function writeHash() {
+function shareUrl() {
   const p = new URLSearchParams({ p: $('pattern').value, f: flags() });
   if ($('sample').value.length <= 2000) p.set('t', $('sample').value);
   if ($('regex-replace-on').checked) p.set('r', $('replacement').value);
-  history.replaceState(null, '', '#regex?' + p.toString());
+  const url = new URL(location.href);
+  url.hash = 'regex?' + p.toString();
+  return url.href;
 }
 
 function readHash() {
@@ -157,7 +162,8 @@ export function init() {
   document.querySelectorAll('#regex .flags input').forEach((n) => n.addEventListener('change', schedule));
   $('regex-replace-on').addEventListener('change', toggleReplace);
   $('regex-copy').onclick = (e) => copyWithFeedback(e.currentTarget, `/${$('pattern').value}/${flags()}`);
-  $('regex-share').onclick = (e) => { writeHash(); copyWithFeedback(e.currentTarget, location.href); };
+  $('regex-share').onclick = (e) => copyWithFeedback(e.currentTarget, shareUrl());
+  $('regex-clear').onclick = () => { $('sample').value = ''; $('sample').focus(); schedule(); };
   $('regex-copy-out').onclick = (e) => copyWithFeedback(e.currentTarget, $('regex-replaced').textContent);
   $('regex-replace-box').hidden = $('regex-replaced-box').hidden = !$('regex-replace-on').checked;
   run();
