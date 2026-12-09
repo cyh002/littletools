@@ -125,8 +125,23 @@ export function pick(columns, values, opts = {}) {
     const ids = cols.filter((c) => c.kind === 'id').map((c) => c.name);
     return none(ids.length ? `No number columns to plot. ID columns (${ids.join(', ')}) are skipped; pick one as Y to plot it anyway.` : 'No number columns to plot.');
   }
-  const type = forced || (values.length === 1 || !x ? (values.length === 1 ? 'number' : null) : x.kind === 'time' || x.kind === 'ordinal' ? 'line' : 'bar');
+  const type = forced || (values.length === 1 ? 'number' : !x ? (ys.length === 1 ? 'histogram' : null) : x.kind === 'time' || x.kind === 'ordinal' ? 'line' : 'bar');
   if (!type) return none(`Nothing to plot ${ys.map((c) => c.name).join(', ')} against. Add a text or date column, or pick X.`);
+
+  if (type === 'histogram') {
+    const col = ys[0];
+    const cells = values.map((r) => r[col.i]);
+    const nums = cells.map(toNumber).filter((n) => n !== null);
+    const blanks = cells.filter(blank).length, skipped = cells.length - blanks - nums.length;
+    if (!nums.length) return none(`${col.name} has no numbers to count.`);
+    if (ys.length > 1) notes.push(`Counting ${col.name} only; pick Y for another column.`);
+    if (blanks) notes.push(`${blanks} NULL${blanks === 1 ? '' : 's'} left out.`);
+    if (skipped) notes.push(`${skipped} value${skipped === 1 ? ' that isn’t a number' : 's that aren’t numbers'} left out.`);
+    const sorted = [...nums].sort((a, b) => a - b);
+    const mid = sorted.length >> 1;
+    const median = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+    return { type, cols, x: null, ys: [col.name], bins: histogram(nums), n: nums.length, median, note: notes.join(' ') };
+  }
 
   if (type === 'number') {
     const row = values[0];
@@ -200,6 +215,37 @@ export function pick(columns, values, opts = {}) {
   return { type, cols, x: x.name, xKind: x.kind, ys: yCols.map((c) => c.name), series: series?.name || null, categories, bars, panels, note: notes.join(' ') };
 }
 
+/**
+ * Bins for a histogram. Whole numbers spanning 30 or fewer get one bin per value (ratings, counts);
+ * anything else gets about log2(n) + 1 bins (Sturges), 5 to 20, with round edges.
+ * Each bin is [lo, hi); the last one also takes hi.
+ */
+export function histogram(nums) {
+  const v = nums.filter((n) => n !== null && Number.isFinite(n));
+  if (!v.length) return [];
+  let lo = Infinity, hi = -Infinity;
+  for (const n of v) { if (n < lo) lo = n; if (n > hi) hi = n; }
+  if (v.every(Number.isInteger) && hi - lo <= 30) {
+    const out = [];
+    for (let k = lo; k <= hi; k++) out.push({ lo: k - 0.5, hi: k + 0.5, count: 0, label: String(k), whole: true });
+    for (const n of v) out[n - lo].count++;
+    return out;
+  }
+  if (lo === hi) return [{ lo, hi, count: v.length, label: fmt(lo) }];
+  const want = Math.min(20, Math.max(5, Math.ceil(Math.log2(v.length)) + 1));
+  const edges = niceTicks(lo, hi, want);
+  const out = edges.slice(0, -1).map((e, i) => ({ lo: e, hi: edges[i + 1], count: 0, label: `${fmt(e)}–${fmt(edges[i + 1])}` }));
+  for (const n of v) {
+    let i = out.findIndex((b) => n >= b.lo && n < b.hi);
+    if (i < 0) i = out.length - 1; // n === the top edge
+    out[i].count++;
+  }
+  // Trim empty edge bins that niceTicks added past the data.
+  while (out.length > 1 && !out[0].count) out.shift();
+  while (out.length > 1 && !out.at(-1).count) out.pop();
+  return out;
+}
+
 function maxAbs(vals) {
   let m = 0;
   for (const v of vals) if (v !== null && Math.abs(v) > m) m = Math.abs(v);
@@ -271,12 +317,13 @@ export function draw(spec, W = 560) {
   let H;
   if (spec.type === 'bar') H = drawBars(svg, spec, W);
   else if (spec.type === 'line' || spec.type === 'scatter') H = drawXY(svg, spec, W);
+  else if (spec.type === 'histogram') H = drawHistogram(svg, spec, W);
   else if (spec.type === 'number') H = drawNumbers(svg, spec, W);
   else return null;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   svg.setAttribute('width', W);
   svg.setAttribute('height', H);
-  svg.setAttribute('aria-label', `${spec.type} chart of ${spec.ys.join(', ')}${spec.x ? ' by ' + spec.x : ''}`);
+  svg.setAttribute('aria-label', `${spec.type} of ${spec.ys.join(', ')}${spec.x ? ' by ' + spec.x : ''}`);
   return svg;
 }
 
@@ -390,6 +437,40 @@ function fitLabels(items, px) {
     out.push(last);
   }
   return out;
+}
+
+function drawHistogram(svg, spec, W) {
+  const { bins } = spec;
+  const ph = 200, T = 22, B = 28, R = 10;
+  const yt = niceTicks(0, Math.max(...bins.map((b) => b.count))).filter(Number.isInteger);
+  const L = Math.max(...yt.map((t) => tickFmt(t).length)) * CH + 10;
+  const plotW = W - L - R, top = T, bottom = ph - B;
+  const lo = bins[0].lo, hi = bins.at(-1).hi, span = hi - lo || 1;
+  const px = (v) => (bins.length === 1 && hi === lo ? L + plotW / 2 : L + ((v - lo) / span) * plotW);
+  const py = (v) => bottom - (v / yt.at(-1)) * (bottom - top);
+  svg.append(s('text', { x: 0, y: 12, class: 'pt' }, clip(`${spec.ys[0]} · ${fmt(spec.n)} value${spec.n === 1 ? '' : 's'} · median ${fmt(spec.median)}`, W)));
+  for (const t of yt) {
+    svg.append(s('line', { x1: L, x2: W - R, y1: py(t), y2: py(t), class: t === 0 ? 'ax' : 'gr' }));
+    svg.append(s('text', { x: L - 6, y: py(t) + 4, 'text-anchor': 'end', class: 'tk' }, tickFmt(t)));
+  }
+  const single = bins.length === 1 && hi === lo;
+  for (const b of bins) {
+    const x1 = single ? L + plotW * 0.3 : px(b.lo) + 1, x2 = single ? L + plotW * 0.7 : px(b.hi) - 1;
+    if (b.count) svg.append(tip(s('rect', { x: x1, y: py(b.count), width: Math.max(1, x2 - x1), height: bottom - py(b.count), rx: 2, fill: PALETTE[0] }), `${b.label}: ${b.count} row${b.count === 1 ? '' : 's'}`));
+  }
+  if (!single) {
+    const m = px(spec.median);
+    svg.append(s('line', { x1: m, x2: m, y1: top - 6, y2: bottom, class: 'md' }));
+  }
+  // X labels: each value for whole-number bins, otherwise the bin edges.
+  const marks = single ? [[0, bins[0].label]] : bins[0].whole ? bins.map((b) => [(b.lo + b.hi) / 2, b.label]) : [...bins.map((b) => [b.lo, tickFmt(b.lo)]), [hi, tickFmt(hi)]];
+  const at = single ? () => L + plotW / 2 : px;
+  const shown = single ? marks : fitLabels(marks, at);
+  shown.forEach(([k, text], i) => {
+    const anchor = single || bins[0].whole ? 'middle' : shown.length > 1 && i === 0 ? 'start' : shown.length > 1 && i === shown.length - 1 ? 'end' : 'middle';
+    svg.append(s('text', { x: at(k), y: bottom + 17, 'text-anchor': anchor, class: 'tk' }, clip(text, 16 * CH)));
+  });
+  return ph;
 }
 
 function drawNumbers(svg, spec, W) {

@@ -589,5 +589,6 @@ table.ref td { max-width: none; color: #b9b2a2; }
 .sc-svg .ax { stroke: var(--line-hi); }
 .sc-svg .ln { fill: none; stroke-width: 2; stroke-linejoin: round; }
 .sc-svg .dt { stroke: var(--panel); stroke-width: 1.5; }
+.sc-svg .md { stroke: var(--ink); stroke-dasharray: 3 4; opacity: .7; }
 .sc-svg rect:hover, .sc-svg .dt:hover { opacity: .8; }
 #sc-note:empty { display: none; }
