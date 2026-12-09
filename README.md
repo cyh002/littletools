@@ -1,6 +1,6 @@
 # LittleTools
 
-A small developer workbench at **https://tools.chriscyanya.com**, reached from the Tools key on link.chriscyanya.com. Fifteen tools, no accounts, nothing for visitors to configure, no tracking.
+A small developer workbench at **https://tools.chriscyanya.com**, reached from the Tools key on link.chriscyanya.com. Sixteen tools, no accounts, nothing for visitors to configure, no tracking.
 
 | Key | Tool | What it does | Runs on |
 |---|---|---|---|
@@ -19,6 +19,7 @@ A small developer workbench at **https://tools.chriscyanya.com**, reached from t
 | D | Devices | Keyboard (every key, how many held at once), webcam (resolution, fps, snapshot), mic (level, 10-second record and playback) and left/right speaker tones. Nothing is uploaded; streams stop when you switch tools | Browser |
 | X | Convert | Images between PNG, JPG and WebP (reads HEIC, SVG, AVIF), images to one PDF, spreadsheets between XLSX, CSV, TSV and JSON, Markdown to HTML | Browser (SheetJS, marked, libheif WASM; vendored) |
 | P | Prompts | Save each version of a prompt and diff any two: timeline of versions sized by tokens, word or line diff, ignore whitespace, the unsaved draft compared live, secret warning on save, JSON export and import. Kept in localStorage | Browser |
+| H | HAR | Drop a browser network export: requests by status (click to filter), a timeline you drag to zoom, calls grouped by route with p50/p95, a plain-language likely cause per error (empty 401, expired token, CORS, blocked by an extension), decoded bearer claims and request IDs. Copy any request as curl, Python or a ticket block, and download a redacted HAR. Nothing is uploaded or saved | Browser |
 
 How to use each tool: https://tools.chriscyanya.com/docs (source: `public/docs/`).
 

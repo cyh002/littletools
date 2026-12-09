@@ -6,9 +6,9 @@
   <meta name="robots" content="noindex">
   <meta name="color-scheme" content="dark">
   <title>little tools</title>
-  <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, and file converters.">
+  <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=23">
+  <link rel="stylesheet" href="/style.css?v=24">
   <script type="module" src="/js/app.js?v=30"></script>
 </head>
 <body>
@@ -42,6 +42,7 @@
     <a href="#devices" data-tab="devices"><kbd>D</kbd>Devices</a>
     <a href="#convert" data-tab="convert"><kbd>X</kbd>Convert</a>
     <a href="#prompts" data-tab="prompts"><kbd>P</kbd>Prompts</a>
+    <a href="#har" data-tab="har"><kbd>H</kbd>HAR</a>
   </nav>
 
   <!-- 01 Generate -->
@@ -831,9 +832,78 @@ ORDER BY total_spend DESC;</textarea>
     </div>
   </section>
 
+  <section id="har" class="lab" hidden>
+    <div class="section-head">
+      <div><h2>HAR</h2><p>Drop a browser network export. See what failed, on which route, and why. Never leaves this tab.</p></div>
+      <span class="tag local">in browser</span>
+    </div>
+    <div class="panel hr-drop-panel" id="hr-drop-panel">
+      <label class="cv-drop" for="hr-file"><strong>Drop a .har file or click</strong><span class="muted">DevTools → Network → ⤓ Export HAR (with content)</span></label>
+      <input type="file" id="hr-file" class="cv-file" accept=".har,.json,application/json">
+      <div class="actions tight">
+        <button id="hr-sample" class="secondary small" type="button">Load sample</button>
+        <button id="hr-clear" class="secondary small" type="button">Clear</button>
+        <p class="status" id="hr-status" role="status"></p>
+      </div>
+    </div>
+
+    <div id="hr-view" hidden>
+      <div id="hr-summary" class="hr-summary"></div>
+      <div class="panel">
+        <div id="hr-bar" class="hr-bar" aria-label="Requests by status"></div>
+        <div id="hr-legend" class="hr-legend"></div>
+        <div class="hr-filters">
+          <input id="hr-search" type="search" placeholder="Filter: path, method or status" autocomplete="off" spellcheck="false" aria-label="Filter requests">
+          <select id="hr-host" class="compact" aria-label="Host"></select>
+          <label class="check"><input type="checkbox" id="hr-api" checked> API only</label>
+          <label class="check"><input type="checkbox" id="hr-errors"> errors only</label>
+          <button id="hr-reset" class="secondary small" type="button">Reset</button>
+        </div>
+        <div id="hr-chips" class="hr-chips"></div>
+        <svg id="hr-wf" class="hr-wf" role="img" aria-label="Timeline of requests, colored by status"></svg>
+        <p id="hr-wf-note" class="muted"></p>
+      </div>
+
+      <div class="panel hr-routes-panel">
+        <div class="panel-head"><h3>Routes</h3><span id="hr-routes-count" class="muted"></span></div>
+        <div class="table-wrap hr-routes-wrap">
+          <table class="hr-routes"><thead><tr><th>Route</th><th class="num">Calls</th><th class="num">Errors</th><th>p50 / p95</th><th>Each call</th></tr></thead><tbody id="hr-routes"></tbody></table>
+        </div>
+      </div>
+
+      <div class="columns hr-columns">
+        <div class="panel">
+          <div class="panel-head"><h3>Requests</h3><span id="hr-list-count" class="muted"></span></div>
+          <ul id="hr-list" class="hr-list"></ul>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>Request</h3>
+            <div id="hr-copy" class="actions tight" hidden>
+              <button id="hr-curl" class="secondary small" type="button">Copy curl</button>
+              <button id="hr-py" class="secondary small" type="button">Copy Python</button>
+              <button id="hr-ticket" class="secondary small" type="button">Copy for ticket</button>
+            </div>
+          </div>
+          <div id="hr-detail" class="hr-detail"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h3>Secrets before you share</h3>
+          <div class="actions tight">
+            <label class="check"><input type="checkbox" id="hr-drop-bodies"> drop response bodies</label>
+            <button id="hr-redact" type="button">Download redacted HAR</button>
+          </div>
+        </div>
+        <div id="hr-secrets" class="hr-secrets"></div>
+        <p class="muted">Copies are redacted too. Masked values stay masked on screen.</p>
+      </div>
+    </div>
+  </section>
+
   <footer>
     <span>littletools · no accounts, no tracking · <span id="version" class="mono"></span></span>
-    <span>press 1–9, 0, V, C, D, X or P to switch</span>
+    <span>press 1–9, 0, V, C, D, X, P or H to switch</span>
   </footer>
 </main>
 </body>

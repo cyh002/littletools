@@ -41,6 +41,7 @@
     <a href="#devices">D Devices</a>
     <a href="#convert">X Convert</a>
     <a href="#prompts">P Prompts</a>
+    <a href="#har">H HAR</a>
     <a href="#check">5-minute check</a>
   </nav>
 
@@ -437,6 +438,18 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
     <p class="tip">Saved only in this browser: clearing site data deletes it, so <strong>Export</strong> anything you want to keep. Moved paragraphs show as removed and re-added.</p>
   </section>
 
+  <!-- HAR -->
+  <section id="har" class="doc">
+    <div class="doc-head"><h2><kbd>H</kbd> HAR</h2><span class="tag local">in browser</span></div>
+    <ol>
+      <li>In Chrome or Edge DevTools, open <strong>Network</strong>, reproduce the problem, then <strong>Export HAR (with content)</strong>. Drop the file in.</li>
+      <li>Click a color in the status bar, or a route, to filter. Drag across the timeline to zoom; double-click to zoom out.</li>
+      <li>Open a request for the likely cause, request IDs and token claims. <kbd>j</kbd> / <kbd>k</kbd> step through, <kbd>e</kbd> jumps to the next error.</li>
+      <li>Before sharing, <strong>Download redacted HAR</strong>. The copy buttons are redacted too.</li>
+    </ol>
+    <p class="tip">Nothing is uploaded or saved. Redaction catches headers, cookies, secret query parameters, JWTs and common key formats, but not a secret in free text. Skim it before you attach it.</p>
+  </section>
+
   <!-- Check -->
   <section id="check" class="doc">
     <h2>5-minute check</h2>
@@ -453,6 +466,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
       <li><a href="/#vram">VRAM</a>: the grid shows <b>10/15</b> models on one H100, the default 70B says <b>Doesn't fit</b> and suggests <b>4× H100</b>, and pasting <code>{}</code> into the JSON box gives a numbered error list.</li>
       <li><a href="/#devices">Devices</a>: pressing keys turns them green; the camera shows a picture; the mic bar moves.</li>
       <li><a href="/#prompts">Prompts</a>: save two versions; the diff shows <b>v1 → v2</b> with the changed words highlighted.</li>
+      <li><a href="/#har">HAR</a>: <b>Load sample</b> shows <b>6 errors</b> and <b>18 secrets</b>; the first selected request is a 404 with a likely cause.</li>
       <li><a href="/#paste">Transfer</a>: send text from one device and receive it on another.</li>
       <li>The page footer shows a short commit id; <code>npm run verify</code> checks every service matches GitHub.</li>
     </ul>
