@@ -346,7 +346,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
       </li>
       <li>
         <h3>Let an AI fill it in</h3>
-        <p>Press <b>Copy AI prompt</b> and paste it into any AI. Replace the line that starts <code>My setup:</code> with your GPUs, the model and checkpoint, the server, and the load. The AI looks up the model's config.json, the checkpoint's real bits per weight and your GPUs' usable memory. It writes <code>null</code> for anything it can't confirm and lists its sources.</p>
+        <p>Press <b>Copy AI prompt</b> and paste it into any AI. Replace the line that starts <code>My setup:</code> with your GPUs, the model and checkpoint, the server, and the load. If you leave something out, the AI asks you first, with a typical choice for each question, before it writes any JSON. It looks up the model's config.json, the checkpoint's real bits per weight and your GPUs' usable memory. It writes <code>null</code> only for a figure neither of you could confirm, and lists its sources.</p>
         <p>Check the JSON, fix anything you know better, and paste it into the box. Every field fills in, including a GPU that isn't in the list.</p>
         <p class="expect">You should see: <b>Filled in hardware, workload, model config.</b> Anything the JSON left as <code>null</code> is named, and those fields keep their current values.</p>
       </li>
