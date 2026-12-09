@@ -198,6 +198,8 @@ try {
     await page.keyboard.press('v');
     await page.waitForURL('**/#vram');
     await page.locator('#vr-out .verdict.bad', { hasText: '4× H100 80GB would fit' }).waitFor();
+    assert.equal(await page.locator('#vr-advanced').getAttribute('open'), null); // advanced starts closed
+    assert.equal(await page.locator('#vr-quant').isVisible(), false);
     assert.equal(await page.locator('.vr-grid-head > b').textContent(), '10/15');
     await page.locator('#vr-gpus').selectOption('2');
     assert.notEqual(await page.locator('.vr-grid-head > b').textContent(), '10/15');
@@ -206,6 +208,7 @@ try {
     assert.equal(await page.locator('#vr-preset').inputValue(), 'llama-3.1-8b');
     await page.locator('#vr-out .verdict.ok').waitFor();
     await page.locator('#vr-preset').selectOption('llama-3.3-70b');
+    await page.locator('#vram summary', { hasText: 'Advanced settings' }).click();
     await page.locator('#vr-quant').selectOption('bf16');
     await page.locator('#vr-quant').selectOption('fp8');
     await page.locator('#vr-gpus').selectOption('2');
@@ -217,7 +220,7 @@ try {
     await page.locator('.vr-option', { hasText: '4-bit AWQ' }).filter({ hasText: 'cache FP8' }).click();
     assert.equal(await page.locator('#vr-quant').inputValue(), 'awq4');
     await page.locator('.vr-banner.ok').waitFor();
-    await page.locator('#vram summary', { hasText: 'paste its config.json' }).click();
+    await page.locator('#vram summary', { hasText: "Paste a model's config.json" }).click();
     await page.locator('#vr-config').fill(JSON.stringify({ model_type: 'llama', num_hidden_layers: 32, hidden_size: 4096, num_attention_heads: 32, num_key_value_heads: 8, intermediate_size: 14336, vocab_size: 128256, max_position_embeddings: 131072 }));
     await page.locator('#vr-config-apply').click();
     assert.equal(await page.locator('#vr-params').inputValue(), '8.03');
@@ -228,11 +231,17 @@ try {
       model: { name: 'Qwen3 32B AWQ', params_billion: 32.8, weight_format: 'awq4', bits_per_weight: 4.6, config: { model_type: 'qwen3', num_hidden_layers: 64, hidden_size: 5120, num_attention_heads: 64, num_key_value_heads: 8, head_dim: 128, intermediate_size: 25600, vocab_size: 151936, max_position_embeddings: 40960 } },
     }) + '\n```');
     await page.locator('#vr-ai-apply').click();
-    await page.locator('#vr-ai-status', { hasText: 'Filled in hardware, workload, model config' }).waitFor();
+    await page.locator('#vr-ai-result.ok', { hasText: '✓ Filled in. 2× RTX 3090 · Qwen3 32B AWQ · 16k tokens × 4.' }).waitFor();
     assert.equal(await page.locator('#vr-gpu').inputValue(), 'rtx-3090');
     assert.equal(await page.locator('#vr-gpus').inputValue(), '2');
     assert.equal(await page.locator('#vr-ctx').inputValue(), '16384');
     await page.locator('#vr-detail-title', { hasText: 'Qwen3 32B AWQ' }).waitFor();
+    // A bad reply changes nothing and gives an error list to paste back to the AI.
+    await page.locator('#vr-ai-json').fill('{"hardware": {"memory_gib_per_gpu": "24GB", "count": 2, "server": "vllm"}, "workload": {"tokens_per_request": 8192, "concurrent_requests": 1}, "model": {"weight_format": "q4_k_m", "config": {"num_hidden_layers": 32, "hidden_size": 4096, "num_attention_heads": 32}}}');
+    await page.locator('#vr-ai-apply').click();
+    await page.locator('#vr-ai-result.bad .vr-ai-report', { hasText: '1. hardware.memory_gib_per_gpu: must be a number, without units. Got "24GB".' }).waitFor();
+    await page.locator('#vr-ai-copy-error').waitFor();
+    assert.equal(await page.locator('#vr-ctx').inputValue(), '16384');
   });
 
   await check('Mock API: paste routes, create, try, edit, CORS from another origin, delete', async () => {

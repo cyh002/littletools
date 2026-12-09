@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=14">
-  <script type="module" src="/js/app.js?v=18"></script>
+  <link rel="stylesheet" href="/style.css?v=15">
+  <script type="module" src="/js/app.js?v=19"></script>
 </head>
 <body>
 <header class="top">
@@ -445,35 +445,33 @@ ORDER BY total_spend DESC;</textarea>
   <!-- 11 VRAM -->
   <section id="vram" class="lab" hidden>
     <div class="section-head">
-      <div><h2>VRAM</h2><p>Start from the GPUs you have or plan to buy, and see which models run on them, how many requests fit, and why.</p></div>
+      <div><h2>VRAM</h2><p>Which models run on your GPUs, how many requests fit, and why.</p></div>
       <span class="tag local">in browser</span>
     </div>
     <div class="columns">
       <div class="panel">
         <div class="vr-ai">
-          <p><b>Let an AI fill this in.</b> Copy the prompt into any AI and describe your setup. It asks for anything you left out, looks up the model's config.json, the checkpoint's real size and your GPUs' memory, then returns JSON. Check it, then paste it here.</p>
-          <div class="actions"><button id="vr-ai-copy" class="secondary small" type="button">Copy AI prompt</button></div>
-          <textarea id="vr-ai-json" rows="3" spellcheck="false" autocomplete="off" aria-label="JSON from the AI" placeholder='Paste the JSON here: {"hardware": …, "workload": …, "model": …}'></textarea>
-          <div class="actions"><button id="vr-ai-apply" class="secondary small" type="button">Fill in from JSON</button></div>
-          <p class="status" id="vr-ai-status" role="status"></p>
+          <h3 class="vr-step"><span>1</span> Ask an AI</h3>
+          <p>Copy this prompt into ChatGPT, Claude or Gemini. It asks you a few questions about your setup, looks up the details, and gives you JSON.</p>
+          <div class="actions"><button id="vr-ai-copy" type="button">Copy AI prompt</button></div>
+          <h3 class="vr-step spaced"><span>2</span> Paste its JSON</h3>
+          <textarea id="vr-ai-json" rows="3" spellcheck="false" autocomplete="off" aria-label="JSON from the AI" placeholder='{"hardware": …, "workload": …, "model": …}'></textarea>
+          <div class="actions"><button id="vr-ai-apply" class="secondary" type="button">Fill in from JSON</button></div>
+          <div id="vr-ai-result" class="vr-ai-result" role="status" hidden></div>
         </div>
 
-        <h3 class="vr-step"><span>1</span> Your hardware</h3>
+        <h3 class="vr-quick-title">Quick settings</h3>
         <div class="row">
           <div><label for="vr-gpu">GPU</label><select id="vr-gpu"></select></div>
           <div class="vr-small"><label for="vr-gpus">How many</label><select id="vr-gpus"><option>1</option><option>2</option><option>3</option><option>4</option><option>6</option><option>8</option><option>16</option></select></div>
         </div>
         <div id="vr-custom-wrap" hidden><label for="vr-custom-gb">Memory per GPU (GiB)</label><input id="vr-custom-gb" type="number" min="1" step="any" value="48" inputmode="decimal"></div>
-        <div class="row">
-          <div><label for="vr-runtime">Server</label><select id="vr-runtime"></select></div>
-          <div class="vr-small"><label for="vr-util">Usable %</label><input id="vr-util" type="number" min="10" max="100" step="1" value="90" inputmode="numeric"></div>
-        </div>
         <p id="vr-hw" class="vr-hw"></p>
-
-        <h3 class="vr-step spaced"><span>2</span> Workload</h3>
+        <label for="vr-preset">Model</label>
+        <select id="vr-preset"></select>
         <div class="row">
           <div><label for="vr-ctx">Tokens per request</label><input id="vr-ctx" type="number" min="1" step="1" value="32768" inputmode="numeric"></div>
-          <div><label for="vr-conc">Concurrent requests</label><input id="vr-conc" type="number" min="1" step="1" value="8" inputmode="numeric"></div>
+          <div><label for="vr-conc">Requests at once</label><input id="vr-conc" type="number" min="1" step="1" value="8" inputmode="numeric"></div>
         </div>
         <div class="actions vr-quick">
           <button class="secondary small" type="button" data-ctx="4096">4k</button>
@@ -481,28 +479,31 @@ ORDER BY total_spend DESC;</textarea>
           <button class="secondary small" type="button" data-ctx="32768">32k</button>
           <button class="secondary small" type="button" data-ctx="131072">128k</button>
         </div>
-        <label for="vr-kv">KV cache precision</label>
-        <select id="vr-kv"></select>
-
-        <h3 class="vr-step spaced"><span>3</span> Model</h3>
-        <p class="muted">Pick from the grid on the right, or choose one here.</p>
-        <label for="vr-preset">Model</label>
-        <select id="vr-preset"></select>
-        <details class="cheatsheet">
-          <summary>Use any model: paste its config.json</summary>
-          <textarea id="vr-config" rows="6" spellcheck="false" autocomplete="off" placeholder='{"num_hidden_layers": 32, "hidden_size": 4096, "num_attention_heads": 32, "num_key_value_heads": 8, …}'></textarea>
-          <div class="actions"><button id="vr-config-apply" class="secondary" type="button">Read config</button></div>
-          <p class="status" id="vr-config-status" role="status"></p>
-          <p class="muted">From the model's page on Hugging Face: Files → config.json. Multimodal configs work too; only the text model is used.</p>
-        </details>
-        <label for="vr-quant">Weight format</label>
-        <select id="vr-quant"></select>
-        <div class="row">
-          <div><label for="vr-params">Parameters (billions)</label><input id="vr-params" type="number" min="0" step="any" inputmode="decimal"></div>
-          <div><label for="vr-bits">Bits per weight</label><input id="vr-bits" type="number" min="0" step="any" inputmode="decimal" placeholder="from format"></div>
-        </div>
         <p class="status" id="vr-status" role="status"></p>
-        <p class="notice">Weights and KV cache follow from the architecture and are close to exact. Activations and overhead depend on the server and its settings, so they are shown as a range. Check against your server's start-up log (vLLM prints <code>GPU KV cache size</code>).</p>
+
+        <details id="vr-advanced" class="vr-advanced">
+          <summary>Advanced settings</summary>
+          <div class="row">
+            <div><label for="vr-runtime">Server</label><select id="vr-runtime"></select></div>
+            <div class="vr-small"><label for="vr-util">Usable %</label><input id="vr-util" type="number" min="10" max="100" step="1" value="90" inputmode="numeric"></div>
+          </div>
+          <label for="vr-kv">KV cache precision</label>
+          <select id="vr-kv"></select>
+          <label for="vr-quant">Weight format</label>
+          <select id="vr-quant"></select>
+          <div class="row">
+            <div><label for="vr-params">Parameters (billions)</label><input id="vr-params" type="number" min="0" step="any" inputmode="decimal"></div>
+            <div><label for="vr-bits">Bits per weight</label><input id="vr-bits" type="number" min="0" step="any" inputmode="decimal" placeholder="from format"></div>
+          </div>
+          <details class="cheatsheet">
+            <summary>Paste a model's config.json</summary>
+            <textarea id="vr-config" rows="6" spellcheck="false" autocomplete="off" placeholder='{"num_hidden_layers": 32, "hidden_size": 4096, "num_attention_heads": 32, "num_key_value_heads": 8, …}'></textarea>
+            <div class="actions"><button id="vr-config-apply" class="secondary" type="button">Read config</button></div>
+            <p class="status" id="vr-config-status" role="status"></p>
+            <p class="muted">From the model's page on Hugging Face: Files → config.json. Multimodal configs work too; only the text model is used.</p>
+          </details>
+          <p class="notice">Weights and KV cache follow from the architecture and are close to exact. Activations and overhead depend on the server and its settings, so they are shown as a range. Check against your server's start-up log (vLLM prints <code>GPU KV cache size</code>).</p>
+        </details>
       </div>
       <div class="panel">
         <div id="vr-matrix" class="results"></div>

@@ -1,7 +1,7 @@
 // Unit tests for the VRAM lab's engine. Expected figures are worked out by hand from each config.json.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PRESETS, parseConfig, estimateParams, kvBytesPerLayerToken, kvPerRequest, compute, gpusNeeded, GPUS, buildPrompt, parseSpec, matchGpu, QUANTS, KV_TYPES, GRID_SETS } from '../public/js/labs/vram.js';
+import { PRESETS, parseConfig, estimateParams, kvBytesPerLayerToken, kvPerRequest, compute, gpusNeeded, GPUS, buildPrompt, checkSpec, matchGpu, QUANTS, KV_TYPES, GRID_SETS } from '../public/js/labs/vram.js';
 
 const preset = (id) => parseConfig(PRESETS.find((p) => p[0] === id)[4]);
 const GiB = 1024 ** 3;
@@ -106,51 +106,89 @@ const SPEC = {
   sources: ['https://huggingface.co/Qwen/Qwen3-32B-AWQ'],
 };
 
-test('the AI prompt carries the rules and the current settings', () => {
-  const p = buildPrompt(SPEC);
-  assert.match(p, /```json\n\{/);
-  assert.match(p, /awq4/);
-  assert.match(p, /Don't write any JSON yet/);
-  assert.match(p, /ask me about all of them at once in one short numbered list/);
-  assert.match(p, /1\. GPU model and memory per GPU/);
-  assert.match(p, /6\. How many requests at once/);
-  assert.match(p, /If I don't mention KV cache precision/);
-  assert.match(p, /not facts about my setup/);
-  assert.deepEqual(parseSpec(p).config, SPEC.model.config); // its own JSON reads back
+test('the AI prompt asks first, then lists every rule, and never changes', () => {
+  const p = buildPrompt();
+  assert.equal(p, buildPrompt());
+  assert.match(p, /YOUR FIRST REPLY: ask me these questions/);
+  assert.match(p, /1\. Which GPU or machine/);
+  assert.match(p, /7\. Did you change the KV cache precision\?/);
+  assert.match(p, /YOUR SECOND REPLY/);
+  for (const field of ['hardware.memory_gib_per_gpu', 'hardware.server', 'workload.kv_cache_dtype', 'model.weight_format', 'model.config']) assert.match(p, new RegExp('- ' + field.replace('.', '\\.') + ': '));
+  assert.match(p, /ud-q4_k_xl/);
+  assert.match(p, /paste its numbered error list/);
+  // the empty template is rejected with one line per required field
+  const r = checkSpec(p);
+  assert.equal(r.ok, false);
+  assert.deepEqual(r.errors.map((e) => e.split(':')[0]), ['hardware.memory_gib_per_gpu', 'hardware.count', 'hardware.server', 'workload.tokens_per_request', 'workload.concurrent_requests', 'model.config', 'model.weight_format and model.bits_per_weight']);
 });
 
-test('parseSpec reads an AI reply with prose and a fence around it', () => {
-  const s = parseSpec('Here you go:\n```json\n' + JSON.stringify(SPEC) + '\n```\nSources checked.');
-  assert.equal(s.gpuName, 'RTX 3090');
-  assert.equal(s.gpuGiB, 24);
-  assert.equal(s.count, 2);
-  assert.equal(s.server, 'llamacpp');
-  assert.equal(s.util, 0.95);
-  assert.equal(s.ctx, 16384);
-  assert.equal(s.kv, 'q8_0');
-  assert.equal(s.quant, 'awq4');
-  assert.equal(s.bits, 4.6);
-  assert.equal(s.arch.layers, 64);
-  assert.deepEqual(s.missing, []);
+test('checkSpec reads a reply with prose and a fence around it', () => {
+  const r = checkSpec('Here you go:\n```json\n' + JSON.stringify(SPEC) + '\n```\nSources checked.');
+  assert.equal(r.ok, true);
+  const v = r.value;
+  assert.equal(v.gpuName, 'RTX 3090');
+  assert.equal(v.gpuGiB, 24);
+  assert.equal(v.count, 2);
+  assert.equal(v.server, 'llamacpp'); // "Ollama"
+  assert.equal(v.util, 0.95);
+  assert.equal(v.ctx, 16384);
+  assert.equal(v.kv, 'q8_0');
+  assert.equal(v.quant, 'awq4');
+  assert.equal(v.bits, 4.6);
+  assert.equal(v.arch.layers, 64);
+  assert.deepEqual(r.notes, []);
 });
 
-test('parseSpec keeps nulls as missing and accepts a percentage', () => {
+test('checkSpec fills allowed nulls with stated defaults', () => {
   const spec = structuredClone(SPEC);
-  spec.model.bits_per_weight = null;
-  spec.model.config = null;
-  spec.hardware.usable_fraction = 90;
+  spec.hardware.usable_fraction = null;
   spec.workload.kv_cache_dtype = 'BF16';
-  const s = parseSpec(JSON.stringify(spec));
-  assert.equal(s.util, 0.9);
-  assert.equal(s.kv, 'fp16');
-  assert.ok(s.missing.includes('bits per weight'));
-  assert.ok(s.missing.includes('model config'));
-  assert.equal(s.arch, undefined);
+  spec.model.params_billion = null;
+  spec.model.bits_per_weight = null;
+  spec.model.weight_format = 'Q4_K_M';
+  const r = checkSpec(JSON.stringify(spec));
+  assert.equal(r.ok, true);
+  assert.equal(r.value.util, 0.95);
+  assert.equal(r.value.kv, 'fp16');
+  assert.equal(r.value.quant, 'q4_k_m');
+  assert.ok(Math.abs(r.value.params - 32.8) < 0.5);
+  assert.deepEqual(r.notes.map((n) => n.split(':')[0]), ['usable share', 'parameters', 'bits per weight']);
 });
 
-test('parseSpec rejects text without JSON', () => {
-  assert.throws(() => parseSpec('no json here'), /No JSON/);
-  assert.throws(() => parseSpec('{ nope }'), /Not valid JSON/);
+test('checkSpec rejects deterministically, every problem in field order', () => {
+  const spec = structuredClone(SPEC);
+  spec.hardware.memory_gib_per_gpu = '24GB';
+  spec.hardware.count = 1.5;
+  spec.hardware.server = 'triton';
+  spec.workload.tokens_per_request = 0;
+  spec.model.weight_format = 'Q4_K_X';
+  spec.model.config = '{"num_hidden_layers": 64}';
+  const text = JSON.stringify(spec);
+  const r = checkSpec(text);
+  assert.equal(r.ok, false);
+  assert.deepEqual(checkSpec(text), r);
+  assert.deepEqual(r.errors, [
+    'hardware.memory_gib_per_gpu: must be a number, without units. Got "24GB".',
+    'hardware.count: must be a whole number. Got 1.5.',
+    'hardware.server: must be one of vllm, llamacpp. Got "triton".',
+    'workload.tokens_per_request: must be from 1 to 10000000. Got 0.',
+    `model.weight_format: must be one of ${QUANTS.map((q) => q[0]).join(', ')}, or null. Got "Q4_K_X".`,
+    'model.config: must be the config.json as a JSON object, not text. Got "{\\"num_hidden_layers\\": 64}".',
+  ]);
+  assert.match(r.report, /^The calculator rejected this JSON \(6 problems\):\n1\. hardware\.memory_gib_per_gpu/);
+  assert.match(r.report, /Fix only these and reply with the whole JSON again in one ```json code block\.$/);
+});
+
+test('checkSpec explains unreadable replies', () => {
+  assert.match(checkSpec('no json here').report, /No JSON object found/);
+  assert.match(checkSpec('{ "hardware": { "count": 2, } }').report, /Not valid JSON .*no trailing commas/);
+  const ud = structuredClone(SPEC);
+  ud.model.weight_format = 'Q4_K_XL';
+  assert.match(checkSpec(JSON.stringify(ud)).errors[0], /Got "Q4_K_XL"; did you mean "ud-q4_k_xl"\?$/);
+  assert.match(checkSpec('{"hardware": 3, "workload": {}, "model": {}}').errors[0], /^hardware: must be an object with gpu_name, memory_gib_per_gpu/);
+  const bad = structuredClone(SPEC);
+  bad.model.config = { model_type: 'x' };
+  assert.match(checkSpec(JSON.stringify(bad)).errors[0], /^model\.config: Missing num_hidden_layers/);
 });
 
 test('matchGpu finds a listed GPU by name and memory', () => {
