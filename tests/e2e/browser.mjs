@@ -193,6 +193,23 @@ try {
     await other.close();
   });
 
+  await check('VRAM: key V, default verdict, FP8 on two GPUs, pasted config.json', async () => {
+    await page.goto(TOOLS + '#generate');
+    await page.keyboard.press('v');
+    await page.waitForURL('**/#vram');
+    await page.locator('#vr-out .verdict.bad', { hasText: '4× H100 80GB would fit' }).waitFor();
+    await page.locator('#vr-quant').selectOption('fp8');
+    await page.locator('#vr-gpus').selectOption('2');
+    await page.locator('#vr-kv').selectOption('fp8');
+    await page.locator('#vr-out .verdict.ok').waitFor();
+    assert.equal(await page.locator('.vr-stats b').first().textContent(), '14');
+    await page.locator('#vram summary', { hasText: 'paste its config.json' }).click();
+    await page.locator('#vr-config').fill(JSON.stringify({ model_type: 'llama', num_hidden_layers: 32, hidden_size: 4096, num_attention_heads: 32, num_key_value_heads: 8, intermediate_size: 14336, vocab_size: 128256, max_position_embeddings: 131072 }));
+    await page.locator('#vr-config-apply').click();
+    assert.equal(await page.locator('#vr-params').inputValue(), '8.03');
+    await page.locator('#vr-out', { hasText: 'pasted config.json' }).waitFor();
+  });
+
   await check('Mock API: paste routes, create, try, edit, CORS from another origin, delete', async () => {
     await page.goto(TOOLS + '#mock');
     const f = frameOf(page, 'mock.chriscyanya.com');
