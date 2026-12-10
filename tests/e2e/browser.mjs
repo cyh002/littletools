@@ -100,6 +100,40 @@ try {
     assert.match(await page.locator('#gen-error').textContent(), /exceed the password length/);
   });
 
+  await check('Generate: exact random text and character counts', async () => {
+    await page.goto(TOOLS+'#generate');
+    await page.selectOption('#gen-mode','text');
+    await page.fill('#gen-word-count','17');
+    await page.fill('#gen-quantity','3');
+    await page.locator('[data-gen-mode="text"] summary').click();
+    await page.check('#gen-text-letters');await page.check('#gen-text-digits');await page.check('#gen-text-symbols');
+    await page.getByRole('button',{name:'Generate',exact:true}).click();
+    const texts=(await page.inputValue('#gen-output')).split('\n');assert.equal(texts.length,3);
+    for(const s of texts){assert.equal(s.split(' ').length,17);assert.match(s,/[A-Z]\d[^A-Za-z0-9]\.$/);}
+    await page.selectOption('#gen-mode','characters');await page.fill('#gen-char-count','64');await page.check('#gen-char-symbols');
+    await page.getByRole('button',{name:'Generate',exact:true}).click();
+    for(const s of (await page.inputValue('#gen-output')).split('\n')){assert.equal(s.length,64);assert.match(s,/[a-z]/);assert.match(s,/[A-Z]/);assert.match(s,/\d/);assert.match(s,/[^a-zA-Z0-9]/);}
+    await page.uncheck('#gen-char-lower');await page.uncheck('#gen-char-upper');await page.uncheck('#gen-char-digits');await page.uncheck('#gen-char-symbols');
+    await page.getByRole('button',{name:'Generate',exact:true}).click();assert.match(await page.textContent('#gen-error'),/Choose at least one/);
+  });
+
+  await check('Scratchpad: non-modal navigation, tasks, clipboard and opt-in persistence', async () => {
+    await page.goto(TOOLS+'#generate');
+    await page.click('#scratch-toggle');await page.fill('#scratch-notes','Synthetic endpoint note');
+    await page.locator('[data-scratch-view="todo"]').click();
+    await page.fill('#scratch-new','Verify sample');await page.click('#scratch-add');
+    await page.locator('[data-tab="json"]').click();await page.waitForURL('**/#json');
+    assert.equal(await page.locator('#scratch-panel').isVisible(),true);
+    await page.locator('[data-task-check]').check();assert.equal(await page.locator('#scratch-progress').textContent(),'0 open / 1 tasks');
+    await page.click('#scratch-copy');assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/Synthetic endpoint note\n\n- \[x\] Verify sample/);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('littletools.scratchpad.v1')),null);
+    await page.check('#scratch-remember');await page.reload();await page.click('#scratch-toggle');
+    assert.equal(await page.inputValue('#scratch-notes'),'Synthetic endpoint note');
+    await page.uncheck('#scratch-remember');assert.equal(await page.evaluate(()=>localStorage.getItem('littletools.scratchpad.v1')),null);
+    await page.keyboard.press('Escape');assert.equal(await page.locator('#scratch-panel').isVisible(),false);
+    await page.reload();await page.click('#scratch-toggle');assert.equal(await page.inputValue('#scratch-notes'),'');await page.click('#scratch-close');
+  });
+
   await check('Generate: inclusive integer bounds, PINs, UUIDs and random byte encodings', async () => {
     await page.goto(TOOLS + '#generate');
     const mode = page.locator('#gen-mode');
@@ -659,6 +693,10 @@ try {
       assert.equal(wide, false, tab + ' overflows');
       await p.screenshot({ path: '.wrangler/e2e/phone-' + tab + '.png', fullPage: true });
     }
+    await p.goto(TOOLS+'#generate');await p.click('#scratch-toggle');
+    assert.equal(await p.locator('#scratch-panel').isVisible(),true);
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1),false);
+    await p.screenshot({path:'.wrangler/e2e/phone-scratchpad.png',fullPage:true});
     await phone.close();
   });
 

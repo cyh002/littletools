@@ -5,7 +5,7 @@ import * as sql from './labs/sql.js?v=8';
 import * as json from './labs/json.js?v=8';
 import * as decode from './labs/decode.js?v=5';
 import * as endpoint from './labs/endpoint.js?v=7';
-import * as generate from './labs/generate.js?v=3';
+import * as generate from './labs/generate.js?v=4';
 import * as calc from './labs/calc.js?v=3';
 import * as vram from './labs/vram.js?v=11';
 import * as cost from './labs/cost.js?v=2';
@@ -17,6 +17,7 @@ import * as har from './labs/har.js?v=2';
 import * as quick from './labs/quick.js?v=2';
 import * as algorithms from './labs/algorithms.js?v=2';
 import * as instagram from './labs/instagram.js?v=1';
+import * as scratchpad from './scratchpad.js?v=1';
 import {jsonEditor} from './pretty-json.js?v=2';
 
 const LABS = ['generate', 'regex', 'sql', 'json', 'decode', 'mock', 'webhook', 'endpoint', 'paste', 'calc', 'vram', 'cost', 'devices', 'convert', 'prompts', 'har', 'mcp', 'diff', 'cron', 'hash', 'data', 'algorithms', 'instagram', 'ip-ports'];
@@ -78,7 +79,7 @@ document.addEventListener('keydown', (e) => {
   if (n >= 1 && n <= LABS.length) location.hash = LABS[n - 1];
 });
 
-for (const lab of [ipPorts, regex, sql, json, decode, endpoint, generate, calc, vram, cost, devices, convert, prompts, har, quick, algorithms, instagram]) lab.init();
+for (const lab of [ipPorts, regex, sql, json, decode, endpoint, generate, calc, vram, cost, devices, convert, prompts, har, quick, algorithms, instagram, scratchpad]) lab.init();
 for (const id of ['vr-ai-json','vr-config','co-ai-json']) jsonEditor(document.getElementById(id));
 window.addEventListener('hashchange', show);
 show();

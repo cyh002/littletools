@@ -4,7 +4,7 @@ A small developer workbench at **https://tools.chriscyanya.com**, reached from t
 
 | Key | Tool | What it does | Runs on |
 |---|---|---|---|
-| 1 | Generate | Passwords with exact character counts, random integers, PINs, UUID v4 and OpenSSL-style tokens | Browser (Web Crypto) |
+| 1 | Generate | Passwords with exact character counts, random integers, PINs, UUID v4, OpenSSL-style tokens, exact-word-count random sentences and exact-length character strings | Browser (Web Crypto) |
 | 2 | Regex | Paste CSV or text for live matches, groups, replace preview and share links | Browser (Web Worker) |
 | 3 | SQL | SQLite with a sample shop, schema cards (columns, types, keys, click to insert, per-column profile), paste spreadsheet cells (Excel, Google Sheets) or CSV, or import a CSV file, an automatic chart of each result, histograms included (SVG / PNG), CSV / Markdown export | Browser (sql.js WASM) |
 | 4 | JSON | Color-coded input and output; format, minify, sort, escape, errors, paths, collapsible tree and raw view | Browser |
@@ -39,6 +39,8 @@ Quick utilities are browser-only and do not persist inputs or require new servic
 Instagram comparison accepts named followers/following JSON or HTML files from an extracted export, including numbered parts, or pasted usernames/profile URLs. Up to 100 files, 20 MiB combined, 100,000 unique accounts per list. No account access, scraping, uploads, persistent history or automatic unfollows. Use all parts from one all-time export; results reflect that snapshot, not unfollow history.
 
 Algorithms uses the existing Data parser and CSV export, with no new dependencies or services. Inputs remain in tab memory. General Data limits apply; ranking and groups cap at 1,000 rows, fuzzy matching at 200 values per list (128 characters each and bounded comparison work), preferences at 100 people / 30 choices, budget at 24 items, classification is binary. Availability caps at 500 intervals and 100 people; proportional allocation at 200 recipients; expenses at 100 people; voting at 1,000 ballots / 30 candidates; simulation at 50 components / 4,000 samples; A/B at two variants. See the public guide for algorithms and assumptions.
+
+The global Scratchpad is a non-modal notes/checklist overlay outside the tab router. It keeps content while switching tools, uses tab memory by default, and optionally persists to localStorage only after explicit opt-in. No uploads or sync; saved text is not encrypted. Limits: 20,000 note characters, 100 tasks of 300 characters each. Random sentences use local grammar templates (1–100 words per result); random characters support 1–1,000 characters per result; quantity up to 100. No LLM or external corpus.
 
 ## Layout
 

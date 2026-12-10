@@ -34,7 +34,7 @@ export function init(){
       check.type='checkbox';check.checked=t.done;check.setAttribute('aria-label','Complete task '+(i+1));check.dataset.taskCheck='';
       check.onchange=()=>{t.done=check.checked;item.classList.toggle('done',t.done);counts();persist();};
       edit.type='text';edit.value=t.text;edit.maxLength=MAX_TASK;edit.setAttribute('aria-label','Task '+(i+1));edit.dataset.taskEdit='';
-      edit.oninput=()=>{t.text=edit.value;counts();persist();};edit.onblur=()=>{if(!edit.value.trim()){state.tasks.splice(i,1);render();persist();}};
+      edit.oninput=()=>{if(edit.value.trim()){t.text=edit.value;counts();persist();}};edit.onblur=()=>{if(!edit.value.trim())edit.value=t.text;};
       remove.type='button';remove.setAttribute('aria-label','Delete task '+(i+1));remove.onclick=()=>{state.tasks.splice(i,1);render(Math.min(i,state.tasks.length-1),'check');persist();if(!state.tasks.length)entry.focus();};
       item.append(check,edit,remove);list.append(item);
     });
@@ -42,7 +42,7 @@ export function init(){
   }
   function open(on){
     panel.hidden=!on;toggle.setAttribute('aria-expanded',String(on));
-    if(on){notes.focus();}else toggle.focus();
+    if(on){($('scratch-notes-view').hidden?entry:notes).focus();}else toggle.focus();
   }
   toggle.onclick=()=>open(panel.hidden);$('scratch-close').onclick=()=>open(false);
   panel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();open(false);}});

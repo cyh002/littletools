@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=31">
-  <script type="module" src="/js/app.js?v=41"></script>
+  <link rel="stylesheet" href="/style.css?v=32">
+  <script type="module" src="/js/app.js?v=42"></script>
 </head>
 <body>
 <header class="top">
@@ -69,6 +69,8 @@
           <option value="pin">PINs</option>
           <option value="uuid">UUID v4</option>
           <option value="openssl">OpenSSL random bytes</option>
+          <option value="text">Random sentences</option>
+          <option value="characters">Random characters</option>
         </select>
         <fieldset data-gen-mode="password" class="gen-password">
           <legend>Exact character counts</legend>
@@ -100,6 +102,19 @@
             <div><label for="gen-bytes">Bytes per token</label><input type="number" id="gen-bytes" min="1" max="256" value="32" required></div>
             <div><label for="gen-encoding">Encoding</label><select id="gen-encoding"><option value="hex">Hex</option><option value="base64">Base64</option><option value="base64url">Base64URL (unpadded)</option></select></div>
           </div>
+        </fieldset>
+        <fieldset data-gen-mode="text" hidden disabled>
+          <label for="gen-word-count">Words per result</label><input id="gen-word-count" type="number" min="1" max="100" step="1" value="12" required>
+          <div class="flags"><label class="check"><input id="gen-text-punctuation" type="checkbox" checked> Sentence-ending punctuation</label></div>
+          <details class="more"><summary>Append test characters</summary>
+            <div class="flags"><label class="check"><input id="gen-text-letters" type="checkbox"> Letter</label><label class="check"><input id="gen-text-digits" type="checkbox"> Digit</label><label class="check"><input id="gen-text-symbols" type="checkbox"> Symbol</label></div>
+            <p class="muted">One of each selected type is attached to the final word; word count stays the same.</p>
+          </details>
+          <p class="muted">Local grammar templates · no AI</p>
+        </fieldset>
+        <fieldset data-gen-mode="characters" hidden disabled>
+          <label for="gen-char-count">Characters per result</label><input id="gen-char-count" type="number" min="1" max="1000" step="1" value="32" required>
+          <fieldset><legend>Character sets</legend><div class="flags"><label class="check"><input id="gen-char-lower" type="checkbox" checked> a–z</label><label class="check"><input id="gen-char-upper" type="checkbox" checked> A–Z</label><label class="check"><input id="gen-char-digits" type="checkbox" checked> 0–9</label><label class="check"><input id="gen-char-symbols" type="checkbox"> Symbols</label></div></fieldset>
         </fieldset>
         <label for="gen-quantity">Quantity</label>
         <input type="number" id="gen-quantity" min="1" max="100" value="1" required>
@@ -1126,5 +1141,24 @@ ORDER BY total_spend DESC;</textarea>
     <span>press 1–9, 0, V, C, D, X, P, H, M, F, N, B, T or I to switch</span>
   </footer>
 </main>
+<div class="scratch-dock">
+  <button id="scratch-toggle" class="scratch-toggle secondary" type="button" aria-expanded="false" aria-controls="scratch-panel"><span aria-hidden="true">✎</span> Scratchpad <span id="scratch-count" class="scratch-count" hidden></span></button>
+  <aside id="scratch-panel" class="panel scratch-panel" aria-labelledby="scratch-title" data-capture-keys hidden>
+    <div class="panel-head"><h2 id="scratch-title">Scratchpad</h2><button id="scratch-close" type="button" class="secondary small" aria-label="Close scratchpad">×</button></div>
+    <div id="scratch-tabs" class="scratch-tabs" role="group" aria-label="Scratchpad view">
+      <button data-scratch-view="notes" type="button" class="secondary" aria-pressed="true">Notes</button><button data-scratch-view="todo" type="button" class="secondary" aria-pressed="false">To-do</button>
+    </div>
+    <div id="scratch-notes-view"><label for="scratch-notes" class="sr-only">Notes</label><textarea id="scratch-notes" rows="8" maxlength="20000" spellcheck="false" placeholder="Jot down a result, command or idea…" autocomplete="off"></textarea></div>
+    <div id="scratch-todo-view" hidden>
+      <form id="scratch-form" class="scratch-add-row"><label for="scratch-new" class="sr-only">New task</label><input id="scratch-new" placeholder="Add a task…" maxlength="300" autocomplete="off"><button id="scratch-add" type="submit">Add</button></form>
+      <div class="panel-head"><span id="scratch-progress" class="muted"></span><button id="scratch-clear-done" class="secondary small" type="button">Clear done</button></div>
+      <ul id="scratch-list" class="scratch-list"></ul>
+    </div>
+    <div class="actions scratch-actions"><button id="scratch-copy" type="button" class="secondary small">Copy all</button><button id="scratch-clear" type="button" class="secondary small">Clear all</button></div>
+    <label class="check scratch-remember"><input id="scratch-remember" type="checkbox"> Remember on this browser</label>
+    <p id="scratch-status" class="status" role="status"></p>
+    <p class="muted scratch-privacy">Synthetic, non-sensitive data only.</p>
+  </aside>
+</div>
 </body>
 </html>
