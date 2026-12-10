@@ -12,10 +12,13 @@ self.onmessage=async ({data})=>{
     // Use independent instances, since qpdf's main() is designed as a CLI.
     if(mode==='pdf-protect'||mode==='pdf-compress'||mode==='pdf-unlock'||mode==='pdf-password'){
       const probe=await make();probe.FS.writeFile('/input.pdf',new Uint8Array(bytes));
-      const encrypted=probe.callMain(['--is-encrypted','/input.pdf']);
+      const needsPassword=mode==='pdf-unlock'||mode==='pdf-password';
+      // This QPDF build returns 2 both for plaintext and for an invalid password.
+      // Authenticate the probe with the exact fixed password argument for unlock/change.
+      const encrypted=probe.callMain([...(needsPassword?[args[0]]:[]),'--is-encrypted','/input.pdf']);
       if(encrypted!==0&&encrypted!==2){fail('invalid');return;}
       if(encrypted===0&&(mode==='pdf-protect'||mode==='pdf-compress')){fail('already-encrypted');return;}
-      if(encrypted===2&&(mode==='pdf-unlock'||mode==='pdf-password')){fail('not-encrypted');return;}
+      if(encrypted===2&&needsPassword){fail('failed');return;}
     }
     const q=await make();q.FS.writeFile('/input.pdf',new Uint8Array(bytes));
     const code=q.callMain(args);

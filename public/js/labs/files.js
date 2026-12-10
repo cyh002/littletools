@@ -2,7 +2,7 @@ import {$,el,status,saveBlob,download} from '../ui.js?v=2';
 import {splitPlan,joinPlan,renamePlan,duplicateGroups,dataParts,mergeData,safeName,MAX_BYTES,FALLBACK_LIMIT,DATA_LIMIT} from './files-core.js?v=1';
 import {extraFiles} from './files-extra.js?v=2';
 import {zipPlan,writeZip,ZIP_LIMIT} from './files-zip.js?v=1';
-import {pdfSecurity} from './pdf-security.js?v=1';
+import {pdfSecurity} from './pdf-security.js?v=2';
 import {QPDF_MODES} from './pdf-security-core.js?v=1';
 const M=1048576,K=1024;
 const single=['split','data-split','pdf-pages','zip-extract','encrypt','decrypt','pdf-rotate','pdf-delete',...QPDF_MODES];

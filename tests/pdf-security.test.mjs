@@ -5,6 +5,7 @@ test('QPDF AES-256 protection, password replacement and known-password decryptio
   const pass='strong test 密碼123',next='new password 123!';
   const locked=await q(b,qpdfArgs('pdf-protect',{newPassword:pass,confirmPassword:pass}));await assert.rejects(PDFDocument.load(locked));
   await q(locked,qpdfArgs('pdf-unlock',{oldPassword:'wrong'}),2);
+  const probe=await create({noInitialRun:true});probe.FS.writeFile('/input.pdf',locked);assert.equal(probe.callMain(['--password='+pass,'--is-encrypted','/input.pdf']),0);
   const changed=await q(locked,qpdfArgs('pdf-password',{oldPassword:pass,newPassword:next,confirmPassword:next}));
   await q(changed,qpdfArgs('pdf-unlock',{oldPassword:pass}),2);
   const clear=await q(changed,qpdfArgs('pdf-unlock',{oldPassword:next}));assert.deepEqual((await PDFDocument.load(clear)).getPages().map(p=>p.getWidth()),[100,300]);
