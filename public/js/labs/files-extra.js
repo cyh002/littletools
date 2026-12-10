@@ -48,7 +48,7 @@ export async function extraFiles(mode,files,settings,{signal,progress}){
     const z=await zip(),reader=new z.ZipReader(new z.BlobReader(files[0]),{useWebWorkers:false});
     try{
       const entries=[];for await(const e of reader.getEntriesGenerator()){signal.throwIfAborted();if(entries.length>=ARCHIVE_LIMIT)throw Error('Maximum 200 ZIP entries.');entries.push(e);}
-      const plan=flatZipNames(entries),items=[];let total=0;
+      const plan=flatZipNames(entries),items=[];if(!plan.length)throw Error('Archive contains no regular file entries.');let total=0;
       for(const p of plan){
         signal.throwIfAborted();let size=0;const chunks=[];
         const sink=new WritableStream({write(chunk){signal.throwIfAborted();size+=chunk.byteLength;total+=chunk.byteLength;if(total>ZIP_OUTPUT_LIMIT||size>p.entry.uncompressedSize)throw Error('ZIP expanded size exceeds declared or allowed size.');chunks.push(chunk.slice());}});
