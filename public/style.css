@@ -806,3 +806,5 @@ table.hr-kv { width: 100%; border-collapse: collapse; font: 12px var(--mono); }
 .ig-account { display:flex; align-items:center; justify-content:space-between; gap:.6rem; padding:.45rem 0; border-bottom:1px solid var(--line); }
 .ig-account a { font:13px var(--mono); overflow-wrap:anywhere; min-width:0; }
 @media(max-width:480px){.ig-categories{gap:.3rem}.ig-categories button{padding:.45rem .35rem}.ig-categories strong{font-size:1.2rem}}
+
+#ip-address { overflow-wrap: anywhere; }

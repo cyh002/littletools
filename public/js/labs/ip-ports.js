@@ -1,3 +1,5 @@
+import { copyWithFeedback } from '../ui.js?v=2';
+
 const api = '/api/ip-ports/';
 const el = id => document.getElementById('ip-' + id);
 let loaded = false;
@@ -21,6 +23,7 @@ export async function show() {
     el('location').textContent = location ? 'Approximate location · ' + location : '';
     el('target').value = ip;
     el('run').disabled = false;
+    el('copy').hidden = false;
     loaded = true;
   } catch {
     el('address').textContent = 'Public IP unavailable';
@@ -31,6 +34,7 @@ export async function show() {
 }
 
 export function init() {
+  el('copy').onclick = () => copyWithFeedback(el('copy'), el('address').textContent);
   el('retry').onclick = show;
   el('form').onsubmit = async event => {
     event.preventDefault();
