@@ -1,6 +1,6 @@
-import { $, copy, status } from '../ui.js?v=2';
+import { $, copy, status, download } from '../ui.js?v=2';
 import { bytesToB64 } from './decode.js';
-import { randomText, randomString } from './random-text.js?v=1';
+import { randomText, randomString, validateTextBatch, bufferedRandom } from './random-text.js?v=2';
 
 const LOWERCASE = 'abcdefghijklmnopqrstuvwxyz';
 const UPPERCASE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -95,7 +95,13 @@ function generatorFor(mode, quantity) {
     case 'pin': return () => randomCharacters(DIGITS, $('gen-pin-length').valueAsNumber).join('');
     case 'uuid': return () => crypto.randomUUID();
     case 'openssl': return tokenGenerator();
-    case 'text': return () => randomText({words:$('gen-word-count').valueAsNumber,punctuation:$('gen-text-punctuation').checked,letters:$('gen-text-letters').checked,digits:$('gen-text-digits').checked,symbols:$('gen-text-symbols').checked},n=>Number(randomBelow(BigInt(n))));
+    case 'text': {
+      const words=$('gen-word-count').valueAsNumber;
+      validateTextBatch(words,quantity);
+      const random=bufferedRandom();
+      const options={words,punctuation:$('gen-text-punctuation').checked,letters:$('gen-text-letters').checked,digits:$('gen-text-digits').checked,symbols:$('gen-text-symbols').checked};
+      return () => randomText(options,random);
+    }
     case 'characters': return () => randomString({length:$('gen-char-count').valueAsNumber,lower:$('gen-char-lower').checked,upper:$('gen-char-upper').checked,digits:$('gen-char-digits').checked,symbols:$('gen-char-symbols').checked},n=>Number(randomBelow(BigInt(n))));
   }
 }
@@ -128,10 +134,12 @@ export function init() {
   const mode = $('gen-mode');
   const copyButton = $('gen-copy');
   const clearButton = $('gen-clear');
+  const downloadButton = $('gen-download');
+  const generateButton = $('gen-run');
 
   function setOutput(value, message = '') {
     output.value = value;
-    copyButton.disabled = clearButton.disabled = !value;
+    copyButton.disabled = clearButton.disabled = downloadButton.disabled = !value;
     status('gen-status', message);
   }
 
@@ -141,6 +149,12 @@ export function init() {
     }
     setOutput('');
     status('gen-error', '');
+    generateButton.disabled=false;
+    if (mode.value === 'text') {
+      const words=$('gen-word-count').valueAsNumber,quantity=$('gen-quantity').valueAsNumber;
+      try { const total=validateTextBatch(words,quantity); $('gen-text-total').textContent=total.toLocaleString('en-US')+' / 100,000 words per batch'; }
+      catch(error){ $('gen-text-total').textContent='Maximum 100,000 words per batch';status('gen-error',error.message,true);generateButton.disabled=true; }
+    }
     if (mode.value === 'password') updatePasswordControls();
     updateCommand(mode.value);
   }
@@ -170,6 +184,7 @@ export function init() {
     }
   });
   copyButton.addEventListener('click', () => copyText(output.value, 'Copied all values.'));
+  downloadButton.addEventListener('click',()=>{if(output.value)download('littletools-'+mode.value+'.txt',output.value,'text/plain;charset=utf-8');});
   clearButton.addEventListener('click', () => setOutput('', 'Output cleared.'));
   $('gen-copy-command').addEventListener('click', () => copyText($('gen-command').textContent, 'Copied the OpenSSL command.'));
   updateSettings();

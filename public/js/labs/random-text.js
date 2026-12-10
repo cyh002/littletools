@@ -25,10 +25,17 @@ const patterns={
   12:['the','adjective','subject','adverb','transitive','the','adjective','object','and','intransitive','place','time']
 };
 export const textAlphabets={lower:'abcdefghijklmnopqrstuvwxyz',upper:'ABCDEFGHIJKLMNOPQRSTUVWXYZ',digits:'0123456789',symbols:'!@#$%^&*()-_=+[]{}:,.?'};
+export const MAX_TEXT_WORDS=10000,MAX_BATCH_WORDS=100000;
+export function validateTextBatch(words,quantity){count(words,MAX_TEXT_WORDS,'Words');count(quantity,100,'Quantity');if(words*quantity>MAX_BATCH_WORDS)throw new RangeError('Batch limit: 100,000 words. Reduce words or quantity.');return words*quantity;}
+// Buffered unbiased draws: avoid calling Web Crypto once per word on large batches.
+export function bufferedRandom(fill=bytes=>crypto.getRandomValues(bytes)){
+  const pool=new Uint32Array(2048);let index=pool.length;
+  return n=>{if(!Number.isInteger(n)||n<1||n>4294967296)throw new RangeError('Invalid random range.');const limit=Math.floor(4294967296/n)*n;let x;do{if(index===pool.length){fill(pool);index=0;}x=pool[index++];}while(x>=limit);return x%n;};
+}
 const count=(n,max,name)=>{if(!Number.isInteger(n)||n<1||n>max)throw new RangeError(name+' must be 1–'+max+'.');return n;};
 const pick=(list,random)=>list[random(list.length)];
 export function randomText({words=12,punctuation=true,letters=false,digits=false,symbols=false}={},random){
-  count(words,100,'Words');let remaining=words;const sentences=[];
+  count(words,MAX_TEXT_WORDS,'Words');let remaining=words;const sentences=[];
   while(remaining){
     const n=remaining<=12?remaining:6+random(6);
     const tokens=patterns[n].map(slot=>bank[slot]?pick(bank[slot],random):slot);
