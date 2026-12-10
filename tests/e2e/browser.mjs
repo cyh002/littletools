@@ -541,6 +541,10 @@ try {
     assert.equal(await page.locator('#json-in').inputValue(), '{"name":"sample","n":42,"ok":true,"nil":null}');
     await page.getByRole('button', {name:'Show raw',exact:true}).click();
     await page.locator('#json-out').waitFor({state:'visible'});
+    // Live auto-format must preserve the user's chosen raw view.
+    await page.locator('#json-in').fill('{"name":"sample","n":43,"ok":true,"nil":null}');
+    await page.locator('#json-out').locator('..').locator('.json-editor-layer .json-number', {hasText:'43'}).waitFor();
+    await page.locator('#json-in').fill('{"name":"sample","n":42,"ok":true,"nil":null}');
     await page.locator('#json-out').locator('..').locator('.json-editor-layer .json-number', {hasText:'42'}).waitFor();
     const parsed=JSON.parse(await page.locator('#json-out').inputValue());
     assert.deepEqual(parsed,{name:'sample',n:42,ok:true,nil:null});
