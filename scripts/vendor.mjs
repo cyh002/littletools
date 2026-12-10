@@ -22,6 +22,9 @@ await copyFile('node_modules/@highlightjs/cdn-assets/LICENSE','public/vendor/hig
 await copyFile('node_modules/sql-formatter/LICENSE','public/vendor/sql-formatter-LICENSE.txt');
 const sqlFormat=await readFile('node_modules/sql-formatter/dist/sql-formatter.min.js','utf8');
 await writeFile('public/vendor/sql-formatter.mjs','const module={exports:{}};const exports=module.exports;\n'+sqlFormat+'\nexport default module.exports;\n');
+// Files: lazy-loaded ZIP64 writer, stored mode, no workers or runtime CDN.
+await copyFile('node_modules/@zip.js/zip.js/index.min.js','public/vendor/zip.min.mjs');
+await copyFile('node_modules/@zip.js/zip.js/LICENSE','public/vendor/zip-LICENSE.txt');
 let sha=process.env.CF_PAGES_COMMIT_SHA||process.env.BUILD_SHA||'';
 if(!sha){try{sha=execSync('git rev-parse HEAD',{stdio:['ignore','pipe','ignore']}).toString().trim();}catch{sha='unknown';}}
 await writeFile('public/version.json',JSON.stringify({service:'pages',sha})+'\n');
