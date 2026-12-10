@@ -28,6 +28,10 @@ await copyFile('node_modules/pdf-lib/LICENSE.md','public/vendor/pdf-lib-LICENSE.
 await copyFile('node_modules/@zip.js/zip.js/LICENSE','public/vendor/zip-LICENSE.txt');
 const zipCode=await readFile('node_modules/@zip.js/zip.js/dist/zip-native.min.js','utf8');
 await writeFile('public/vendor/zip-native.mjs','const module={exports:{}};const exports=module.exports;\n'+zipCode+'\nexport default module.exports;\n');
+// QPDF 12.2.0, isolated in a disposable local worker. No runtime CDN.
+await copyFile('node_modules/@neslinesli93/qpdf-wasm/dist/qpdf.js','public/vendor/qpdf.js');
+await copyFile('node_modules/@neslinesli93/qpdf-wasm/dist/qpdf.wasm','public/vendor/qpdf.wasm');
+await copyFile('node_modules/@neslinesli93/qpdf-wasm/LICENSE','public/vendor/qpdf-wrapper-LICENSE.txt');
 let sha=process.env.CF_PAGES_COMMIT_SHA||process.env.BUILD_SHA||'';
 if(!sha){try{sha=execSync('git rev-parse HEAD',{stdio:['ignore','pipe','ignore']}).toString().trim();}catch{sha='unknown';}}
 await writeFile('public/version.json',JSON.stringify({service:'pages',sha})+'\n');

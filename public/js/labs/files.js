@@ -1,10 +1,12 @@
 import {$,el,status,saveBlob,download} from '../ui.js?v=2';
 import {splitPlan,joinPlan,renamePlan,duplicateGroups,dataParts,mergeData,safeName,MAX_BYTES,FALLBACK_LIMIT,DATA_LIMIT} from './files-core.js?v=1';
-import {extraFiles} from './files-extra.js?v=1';
+import {extraFiles} from './files-extra.js?v=2';
 import {zipPlan,writeZip,ZIP_LIMIT} from './files-zip.js?v=1';
+import {pdfSecurity} from './pdf-security.js?v=2';
+import {QPDF_MODES} from './pdf-security-core.js?v=1';
 const M=1048576,K=1024;
-const single=['split','data-split','pdf-pages','zip-extract','encrypt','decrypt'];
-const extended=['pdf-merge','pdf-pages','zip-create','zip-extract','inspect','encrypt','decrypt'];
+const single=['split','data-split','pdf-pages','zip-extract','encrypt','decrypt','pdf-rotate','pdf-delete',...QPDF_MODES];
+const extended=['pdf-merge','pdf-pages','zip-create','zip-extract','inspect','encrypt','decrypt','pdf-rotate','pdf-delete',...QPDF_MODES];
 const human=n=>n>=1024*M?(n/(1024*M)).toFixed(2)+' GiB':n>=M?(n/M).toFixed(2)+' MiB':n>=K?(n/K).toFixed(2)+' KiB':n+' B';
 const supported=()=>typeof window.showSaveFilePicker==='function';
 const directorySupported=()=>typeof window.showDirectoryPicker==='function';
@@ -32,7 +34,7 @@ function fieldVisibility(){
   $('fi-file').accept=m.startsWith('data-')?'.csv,.jsonl,.ndjson,.txt':m.startsWith('pdf-')?'.pdf,application/pdf':m==='zip-extract'?'.zip,application/zip':m==='decrypt'?'.ltenc':'';
   $('fi-size-label').textContent=value('fi-method')==='count'?'Number of parts':'Part size';
   $('fi-unit').hidden=value('fi-method')==='count';
-  $('fi-run').textContent=({split:'Prepare parts',join:'Join parts',rename:'Preview names',duplicates:'Find duplicates','data-split':'Split records','data-merge':'Merge records',dummy:'Prepare file','pdf-merge':'Merge PDFs','pdf-pages':'Extract / reorder pages','zip-create':'Create ZIP','zip-extract':'Extract ZIP',inspect:'Inspect files',encrypt:'Encrypt file',decrypt:'Decrypt file'})[m];
+  $('fi-run').textContent=({split:'Prepare parts',join:'Join parts',rename:'Preview names',duplicates:'Find duplicates','data-split':'Split records','data-merge':'Merge records',dummy:'Prepare file','pdf-merge':'Merge PDFs','pdf-pages':'Extract / reorder pages','pdf-rotate':'Rotate PDF pages','pdf-delete':'Delete PDF pages','pdf-protect':'Protect PDF','pdf-unlock':'Unlock PDF','pdf-password':'Change PDF password','pdf-compress':'Optimize PDF','zip-create':'Create ZIP','zip-extract':'Extract ZIP',inspect:'Inspect files',encrypt:'Encrypt file',decrypt:'Decrypt file'})[m];
 }
 function renameOptions(){return {prefix:value('fi-prefix'),suffix:value('fi-suffix'),find:value('fi-find'),replace:value('fi-replace'),number:$('fi-number').checked,start:$('fi-start').valueAsNumber};}
 function getPlan(){if(files.length!==1)throw Error('Choose one file.');const method=value('fi-method'),n=$('fi-size').valueAsNumber;return splitPlan(files[0].name,files[0].size,method,method==='count'?n:n*Number(value('fi-unit')));}
@@ -129,8 +131,8 @@ async function run(){
       if(m==='data-split'){if(files.length!==1)throw Error('Choose one file.');const parts=dataParts(texts[0],format,$('fi-rows').valueAsNumber),base=files[0].name.replace(/\.[^.]+$/,'');renderOutputs(parts.map((p,i)=>({name:safeName(base+'-'+String(i+1).padStart(4,'0')+ext),blob:new Blob([p.text]),rows:p.rows})),parts.length+' independently usable files.');}
       else{const p=mergeData(texts,format);renderOutputs([{name:'merged'+ext,blob:new Blob([p.text]),rows:p.rows}],'Merged in displayed order.');}
     }else if(extended.includes(m)){
-      const settings={pages:value('fi-pdf-pages'),separate:$('fi-pdf-separate').checked,password:value('fi-password')};$('fi-password').value='';
-      const result=await extraFiles(m,files,settings,{signal:controller.signal,progress});controller.signal.throwIfAborted();
+      const settings={pages:value('fi-pdf-pages'),separate:$('fi-pdf-separate').checked,password:value('fi-password'),editPages:value('fi-pdf-edit-pages'),rotation:Number(value('fi-pdf-rotation')),oldPassword:value('fi-pdf-old-password'),newPassword:value('fi-pdf-new-password'),confirmPassword:value('fi-pdf-confirm')};clearPasswords();
+      const result=await (QPDF_MODES.includes(m)?pdfSecurity:extraFiles)(m,files,settings,{signal:controller.signal,progress});controller.signal.throwIfAborted();
       if(result.items)renderOutputs(result.items,result.description);
       else{const root=$('fi-results');root.append(el('p',result.description,'muted'));for(const r of result.rows){const d=el('details',undefined,'ex-group');d.open=result.rows.length===1;d.append(el('summary',r.name));const grid=el('div',undefined,'ex-rows');for(const [k,v] of [['Signature',r.signature],['Browser MIME',r.browserMime],['Size',human(r.size)],['Last modified',r.lastModified??'Unknown'],['First 64 bytes',r.firstBytes]]){grid.append(el('div',k,'ex-label'),el('div',String(v),'ex-value fi-file-name'));}d.append(grid);root.append(d);}$('fi-actions').append(button('Download report',()=>download('file-inspection.json',JSON.stringify(result.rows,null,2),'application/json')));}
     }else if(m==='dummy'){
@@ -139,11 +141,12 @@ async function run(){
     message('Ready.');
   }catch(e){message(e.name==='AbortError'?'Cancelled.':e.message,true);}finally{job=null;setBusy(false);preview();}
 }
+function clearPasswords(){for(const id of ['fi-password','fi-pdf-old-password','fi-pdf-new-password','fi-pdf-confirm'])$(id).value='';}
 export function init(){
-  $('fi-mode').onchange=()=>{$('fi-password').value='';setFiles([]);$('fi-file').value='';fieldVisibility();preview();};
+  $('fi-mode').onchange=()=>{clearPasswords();setFiles([]);$('fi-file').value='';fieldVisibility();preview();};
   $('fi-file').onchange=()=>setFiles($('fi-file').files);
   const drop=$('fi-drop');drop.ondragover=e=>{e.preventDefault();};drop.ondrop=e=>{e.preventDefault();if(!job)setFiles(e.dataTransfer.files);};
   $('fi-settings').oninput=()=>{if(job)return;generation++;clearResults();preview();};
-  $('fi-run').onclick=run;$('fi-cancel').onclick=()=>job?.abort();$('fi-clear').onclick=()=>{$('fi-password').value='';$('fi-file').value='';setFiles([]);};
+  $('fi-run').onclick=run;$('fi-cancel').onclick=()=>job?.abort();$('fi-clear').onclick=()=>{clearPasswords();$('fi-file').value='';setFiles([]);};
   fieldVisibility();preview();
 }
