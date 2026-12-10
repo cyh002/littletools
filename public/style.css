@@ -879,3 +879,5 @@ table.hr-kv { width: 100%; border-collapse: collapse; font: 12px var(--mono); }
 @media (max-width: 480px) { .al-weight { grid-template-columns: minmax(0,1fr) minmax(0,7rem); } .al-tile strong { font-size: 18px; } }
 
 .al-chart { margin: 1rem 0; } .al-chart svg { width: 100%; display: block; } .al-chart-legend { display:flex; flex-wrap:wrap; gap:.65rem; font-size:11px; } .al-chart-legend .positive {color:var(--ok)} .al-chart-legend .negative {color:var(--bad)} .al-chart-legend .threshold {color:var(--gold-text)}
+
+.al-slot-strip { display:grid; grid-template-columns:repeat(auto-fit,minmax(4rem,1fr)); gap:.35rem; margin:.7rem 0; } .al-slot { font:12px var(--mono); color:var(--muted); background:var(--field); border-color:var(--line-hi); box-shadow:none; padding:.4rem .2rem; } .al-slot.match { color:var(--ok); border-color:var(--ok); background:#243a30; } .al-slot:hover { color:var(--ink); background:var(--panel-hi); } .al-slot-detail { overflow-wrap:anywhere; color:var(--ink); font-size:13px; min-height:2.5em; }

@@ -566,6 +566,21 @@ try {
     assert.equal(await page.locator('#al-results table').count(),0);
   });
 
+  await check('Algorithms: next ROI modes have live controls and export', async () => {
+    await page.goto(TOOLS+'#algorithms');
+    const results=page.locator('#al-results');
+    const choose=async mode=>{await page.selectOption('#al-mode',mode);assert.equal(await page.locator('#al-status').getAttribute('data-error'),'false',mode);assert.ok(await results.locator('button',{hasText:'Copy CSV'}).count(),mode+' export');};
+    const change=async (selector,value)=>{const before=await results.textContent();await page.locator(selector).first().fill(value);assert.notEqual(await results.textContent(),before);};
+    await choose('availability');await change('#al-controls input[type=range]','2');
+    await choose('proportional');await change('#al-controls input[type=number]','101');
+    await choose('expense');const before=await results.textContent();await page.locator('#al-controls select').last().selectOption('weighted');assert.notEqual(await results.textContent(),before);
+    await choose('voting');const votes=await results.textContent();await page.locator('#al-controls select').last().selectOption('plurality');assert.notEqual(await results.textContent(),votes);
+    await choose('monte');await change('#al-controls input[type=number]','650');
+    await choose('outlier');await change('#al-controls input[type=range]','5');
+    await choose('ab');await change('#al-controls input[type=range]','30');
+    await page.locator('#al-results button',{hasText:'Copy CSV'}).first().click();assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/Visitors per arm/);
+  });
+
   await check('IP & Ports: detected address, results and retry after rate limiting', async () => {
     const api = '**/api/ip-ports/';
     const request = { network: { asn: 64500, organization: 'Example Broadband' }, place: { city: 'Portland', postalCode: '97201', country: 'US', timezone: 'America/Los_Angeles' }, edge: { colo: 'PDX', rttMs: 9, httpProtocol: 'HTTP/2' }, headers: { 'user-agent': 'Mozilla/5.0 test' } };

@@ -15,7 +15,7 @@ import * as prompts from './labs/prompts.js?v=1';
 import * as har from './labs/har.js?v=2';
 
 import * as quick from './labs/quick.js?v=2';
-import * as algorithms from './labs/algorithms.js?v=1';
+import * as algorithms from './labs/algorithms.js?v=2';
 import * as instagram from './labs/instagram.js?v=1';
 import {jsonEditor} from './pretty-json.js?v=2';
 

@@ -3,7 +3,10 @@ import {dataRows,cellText} from './quick-core.js?v=1';
 import {toCSV} from '../csv.js';
 import {numeric,integer,splitRows,shuffle,rankRows,fuzzyBest,allocate,optimize,balance,confusion,metrics} from './algorithms-core.js?v=1';
 
+import {extraSamples,extraModes,extraDescriptions,buildExtra,renderExtra} from './algorithms-extra.js?v=1';
+
 const samples={
+ ...extraSamples,
  split:'name,region,score\nAlice,SG,82\nBob,MY,75\nCharlie,SG,91\nDavid,MY,67\nEmily,SG,88\nFrank,MY,72\nGrace,SG,95\nHenry,MY,83\nIrene,SG,79\nJack,MY,86',
  rank:'Option,Affordability,Quality,Convenience\nA,9,6,7\nB,5,10,8\nC,7,8,10\nD,8,7,5',
  fuzzy:'Name\nJohn Tan\nSarah Lim\nMichael Lee\nChris Wong\nDavid Chan',
@@ -13,8 +16,8 @@ const samples={
  eval:'Actual,Probability\n1,0.95\n0,0.82\n1,0.79\n0,0.62\n1,0.61\n1,0.48\n0,0.43\n1,0.34\n0,0.25\n0,0.09'
 };
 const fuzzySample='Name\nJon Tan\nSara Lim\nMichael Lee\nChristopher Wong\nDaniel Chan';
-const modes={split:'Split & sample',rank:'Weighted ranking',fuzzy:'Fuzzy match',pref:'Preference allocation',budget:'Budget optimizer',groups:'Balanced groups',eval:'Classification'};
-const descriptions={split:'Adjust the ratio, seed and optional class column.',rank:'Change weights and directions to compare options.',fuzzy:'Slide the similarity threshold to review accepted matches.',pref:'Change capacities to see the best available allocation.',budget:'Change the limit and require or exclude individual items.',groups:'Change group count or seed to compare team balance.',eval:'Move the threshold to see the confusion matrix and metrics change.'};
+const modes={...extraModes,split:'Split & sample',rank:'Weighted ranking',fuzzy:'Fuzzy match',pref:'Preference allocation',budget:'Budget optimizer',groups:'Balanced groups',eval:'Classification'};
+const descriptions={...extraDescriptions,split:'Adjust the ratio, seed and optional class column.',rank:'Change weights and directions to compare options.',fuzzy:'Slide the similarity threshold to review accepted matches.',pref:'Change capacities to see the best available allocation.',budget:'Change the limit and require or exclude individual items.',groups:'Change group count or seed to compare team balance.',eval:'Move the threshold to see the confusion matrix and metrics change.'};
 const state={};let mode='split',data=null,other=null,signature='',timer=0,outputs=[],fuzzyCache=null,fileGeneration=0;
 const root=()=> $('al-controls'), result=()=> $('al-results');
 const settings=()=>state[mode].settings;
@@ -51,9 +54,11 @@ function labelValues(){const a=data.rows.map(r=>string(r[idx('actual')]));if(val
 function uniqueChoices(){return [...new Set(data.rows.flatMap(r=>r.slice(1).filter(v=>v!==null&&String(v).trim()).map(string)))];}
 function reseed(){set('seed',String(crypto.getRandomValues(new Uint32Array(1))[0]),false);rebuild();}
 function rebuild(){try{buildControls();render();}catch(e){result().replaceChildren();status('al-status',e.message,true);}}
+function extraContext(){return {data,root,result,settings,val,set,string,fmt,pct,control,select,input,range,action,row,columns,col,idx,rebuild,reseed,statGrid,bar,section};}
 function buildControls(){
   root().replaceChildren();if(!data)return;
   $('al-source').hidden=mode==='eval'&&val('kind','probability')==='counts';
+  if(Object.hasOwn(extraModes,mode)){buildExtra(mode,extraContext());return;}
   switch(mode){
     case 'split': {
       select('Operation','operation',[['split','Split A / B'],['sample','Random sample'],['shuffle','Shuffle']], 'split',root(),rebuild);
@@ -144,7 +149,8 @@ function render(){
   result().replaceChildren();outputs=[];if(!data)return;
   try{
     const rows=data.rows,cols=data.columns;if(!rows.length&&!(mode==='eval'&&val('kind','probability')==='counts'))throw Error('Add at least one data row.');
-    switch(mode){
+    if(Object.hasOwn(extraModes,mode))renderExtra(mode,extraContext());
+    else switch(mode){
       case 'split':{
         const op=val('operation','split'),ratio=val('ratio',70),seed=val('seed','42'),strata=idx('strata',-1);
         const [a,b]=op==='shuffle'?[shuffle(rows,seed),[]]:splitRows(rows,ratio,seed,strata);
@@ -225,7 +231,7 @@ function load(){
     if(mode==='budget'&&data.rows.length>24)throw Error('Budget limit: 24 items.');
     if(mode==='rank'&&data.rows.length>1000)throw Error('Ranking limit: 1,000 rows.');
     if(mode==='groups'&&data.rows.length>1000)throw Error('Groups limit: 1,000 participants.');
-    const s=JSON.stringify([mode,data.columns,other?.columns,mode==='pref'?uniqueChoices():null,mode==='budget'?data.rows:mode==='groups'?data.rows.length:null,mode==='eval'?labelValues():null]);
+    const s=JSON.stringify([mode,data.columns,other?.columns,mode==='pref'?uniqueChoices():null,mode==='budget'?data.rows:mode==='groups'?data.rows.length:null,mode==='eval'?labelValues():null,Object.hasOwn(extraModes,mode)?data.rows:null]);
     if(s!==signature){signature=s;buildControls();}
     render();
   }catch(e){data=null;signature='';root().replaceChildren();status('al-status',e.message,true);}
@@ -242,7 +248,8 @@ function choose(next,reset=false){
   $('al-source').hidden=false;$('al-other-box').hidden=mode!=='fuzzy';$('al-description').textContent=descriptions[mode];load();
 }
 export function init(){
-  for(const [v,t] of Object.entries(modes))$('al-mode').add(new Option(t,v));
+  const groups=[['Data & analysis',['split','fuzzy','outlier']],['Decisions',['rank','voting','budget','monte']],['Matching & allocation',['pref','groups','availability','proportional','expense']],['Evaluation',['eval','ab']]];
+  for(const [label,keys] of groups){const g=el('optgroup');g.label=label;for(const k of keys)g.append(new Option(modes[k],k));$('al-mode').append(g);}
   $('al-mode').onchange=()=>choose($('al-mode').value);
   $('al-example').onclick=()=>choose(mode,true);
   $('al-clear').onclick=()=>{$('al-input').value='';$('al-other').value='';changed();};
