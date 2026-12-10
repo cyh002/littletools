@@ -1,5 +1,6 @@
 import { $, copy, status } from '../ui.js?v=2';
 import { bytesToB64 } from './decode.js';
+import { randomText, randomString } from './random-text.js?v=1';
 
 const LOWERCASE = 'abcdefghijklmnopqrstuvwxyz';
 const UPPERCASE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -94,6 +95,8 @@ function generatorFor(mode, quantity) {
     case 'pin': return () => randomCharacters(DIGITS, $('gen-pin-length').valueAsNumber).join('');
     case 'uuid': return () => crypto.randomUUID();
     case 'openssl': return tokenGenerator();
+    case 'text': return () => randomText({words:$('gen-word-count').valueAsNumber,punctuation:$('gen-text-punctuation').checked,letters:$('gen-text-letters').checked,digits:$('gen-text-digits').checked,symbols:$('gen-text-symbols').checked},n=>Number(randomBelow(BigInt(n))));
+    case 'characters': return () => randomString({length:$('gen-char-count').valueAsNumber,lower:$('gen-char-lower').checked,upper:$('gen-char-upper').checked,digits:$('gen-char-digits').checked,symbols:$('gen-char-symbols').checked},n=>Number(randomBelow(BigInt(n))));
   }
 }
 
@@ -159,7 +162,8 @@ export function init() {
       const quantity = $('gen-quantity').valueAsNumber;
       const generate = generatorFor(mode.value, quantity);
       const values = Array.from({ length: quantity }, generate);
-      setOutput(values.join('\n'), `${quantity} ${quantity === 1 ? 'value' : 'values'} generated.`);
+      const detail=mode.value==='text'?` · ${$('gen-word-count').value} words each`:mode.value==='characters'?` · ${$('gen-char-count').value} characters each`:'';
+      setOutput(values.join('\n'), `${quantity} ${quantity === 1 ? 'value' : 'values'} generated${detail}.`);
     } catch (error) {
       setOutput('');
       status('gen-error', error instanceof RangeError ? error.message : 'Secure random generation is unavailable in this browser.', true);
