@@ -738,15 +738,35 @@ try {
     await input.setInputFiles(sample);await page.selectOption('#fi-method','count');await page.fill('#fi-size','3');await run();
     assert.equal(await page.locator('#fi-results .fi-output').count(),3);
     const [dl]=await Promise.all([page.waitForEvent('download'),page.locator('#fi-results .fi-output button').first().click()]);assert.equal(dl.suggestedFilename(),'sample.bin.part0001-of-0003');assert.equal((await readFile(await dl.path())).toString(),'abcd');
+    const [archive]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Download all as ZIP'}).click()]);assert.equal(archive.suggestedFilename(),'sample.bin.parts.zip');
+    const zip=await import('@zip.js/zip.js');const reader=new zip.ZipReader(new zip.BlobReader(new Blob([await readFile(await archive.path())])));
+    const entries=await reader.getEntries();assert.equal(entries.length,4);assert.deepEqual(entries.slice(0,3).map(e=>e.filename),['sample.bin.part0001-of-0003','sample.bin.part0002-of-0003','sample.bin.part0003-of-0003']);
+    const contents=await Promise.all(entries.map(e=>e.getData(new zip.TextWriter(),{checkSignature:true})));assert.equal(contents.slice(0,3).join(''),'abcdefghijk');assert.equal(JSON.parse(contents[3]).originalBytes,11);await reader.close();
     await page.selectOption('#fi-mode','join');await input.setInputFiles([['0003','ijk'],['0001','abcd'],['0002','efgh']].map(([n,s])=>({name:'sample.bin.part'+n+'-of-0003',mimeType:'application/octet-stream',buffer:Buffer.from(s)})));await run();
     const [joined]=await Promise.all([page.waitForEvent('download'),page.locator('#fi-results .fi-output button').click()]);assert.equal((await readFile(await joined.path())).toString(),'abcdefghijk');
     await page.selectOption('#fi-mode','rename');await input.setInputFiles(sample);await page.fill('#fi-prefix','new-');await run();assert.match(await page.textContent('#fi-results'),/new-sample.bin/);
     await page.selectOption('#fi-mode','duplicates');await input.setInputFiles([sample,{...sample,name:'copy.bin'}]);await run();await page.locator('#fi-results',{hasText:'1 duplicate group'}).waitFor();
     await page.selectOption('#fi-mode','data-split');await input.setInputFiles({name:'sample.csv',mimeType:'text/csv',buffer:Buffer.from('a,b\n1,"two\nlines"\n3,4')});await page.fill('#fi-rows','1');await run();await page.locator('#fi-results .fi-output').first().waitFor();assert.equal(await page.locator('#fi-results .fi-output').count(),2);
+    assert.equal(await page.getByRole('button',{name:'Download all as ZIP'}).isVisible(),true);
     const [csv]=await Promise.all([page.waitForEvent('download'),page.locator('#fi-results .fi-output button').first().click()]);assert.equal((await readFile(await csv.path())).toString(),'a,b\n1,"two\nlines"\n');
     await page.selectOption('#fi-mode','dummy');await page.fill('#fi-dummy-size','10');await page.selectOption('#fi-dummy-unit','1');await run();assert.match(await page.textContent('#fi-results'),/10 B/);
     await page.evaluate(()=>Object.defineProperty(window,'showSaveFilePicker',{value:undefined,configurable:true}));
     const [dummy]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Save dummy file…'}).click()]);assert.deepEqual(await readFile(await dummy.path()),Buffer.alloc(10));
+  });
+
+  await check('Files: large ZIP streams to a writable sink',async()=>{
+    await page.goto(TOOLS+'?files-zip-stream=1#files');
+    await page.evaluate(()=>{
+      window.zipStreamTest={bytes:0,closed:false,first:[]};
+      Object.defineProperty(window,'showSaveFilePicker',{configurable:true,value:async opts=>{
+        window.zipStreamTest.name=opts.suggestedName;
+        return {createWritable:async()=>new WritableStream({write(chunk){if(!window.zipStreamTest.bytes)window.zipStreamTest.first=Array.from(chunk.slice(0,4));window.zipStreamTest.bytes+=chunk.byteLength;},close(){window.zipStreamTest.closed=true;}})};
+      }});
+      const block=new Uint8Array(1048576),f=new File(Array(129).fill(block),'large.bin'),dt=new DataTransfer();dt.items.add(f);const input=document.querySelector('#fi-file');input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}));
+    });
+    await page.selectOption('#fi-method','count');await page.fill('#fi-size','3');await page.click('#fi-run');await page.getByRole('button',{name:'Download all as ZIP'}).click();
+    await page.locator('#fi-status',{hasText:'Saved large.bin.parts.zip.'}).waitFor({timeout:60000});
+    const r=await page.evaluate(()=>window.zipStreamTest);assert.equal(r.name,'large.bin.parts.zip');assert.ok(r.closed);assert.ok(r.bytes>129*1048576);assert.deepEqual(r.first,[80,75,3,4]);
   });
 
   await check('Files: PDF selection, ZIP roundtrip, signature and password encryption',async()=>{

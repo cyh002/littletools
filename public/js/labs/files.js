@@ -1,6 +1,7 @@
 import {$,el,status,saveBlob,download} from '../ui.js?v=2';
 import {splitPlan,joinPlan,renamePlan,duplicateGroups,dataParts,mergeData,safeName,MAX_BYTES,FALLBACK_LIMIT,DATA_LIMIT} from './files-core.js?v=1';
 import {extraFiles} from './files-extra.js?v=1';
+import {zipPlan,writeZip,ZIP_LIMIT} from './files-zip.js?v=1';
 const M=1048576,K=1024;
 const single=['split','data-split','pdf-pages','zip-extract','encrypt','decrypt'];
 const extended=['pdf-merge','pdf-pages','zip-create','zip-extract','inspect','encrypt','decrypt'];
@@ -12,7 +13,7 @@ const value=id=>$(id).value;
 const message=(s,error=false)=>status('fi-status',s,error);
 const mode=()=>value('fi-mode');
 function button(text,fn){const b=el('button',text,'secondary small');b.type='button';b.onclick=fn;return b;}
-function setBusy(on){$('fi-run').disabled=on;$('fi-cancel').hidden=!on;$('fi-mode').disabled=on;$('fi-file').disabled=on;$('fi-clear').disabled=on;for(const x of $('fi-settings').querySelectorAll('input,select,button'))x.disabled=on;}
+function setBusy(on){$('fi-run').disabled=on;$('fi-cancel').hidden=!on;$('fi-mode').disabled=on;$('fi-file').disabled=on;$('fi-clear').disabled=on;for(const x of $('fi-settings').querySelectorAll('input,select,button'))x.disabled=on;for(const x of $('fi-actions').querySelectorAll('button'))x.disabled=on;for(const x of $('fi-results').querySelectorAll('button'))x.disabled=on;}
 function clearResults(){outputs=[];dummy=null;$('fi-results').replaceChildren();$('fi-actions').replaceChildren();$('fi-progress').hidden=true;}
 function setFiles(list){const next=[...list],limit=mode()==='join'?1000:single.includes(mode())?1:mode()==='pdf-merge'?50:extended.includes(mode())?200:500;generation++;clearResults();if(next.length>limit){files=[];$('fi-file').value='';renderSelection();message('Select at most '+limit+' file(s) for this task.',true);preview();return;}files=next;renderSelection();message('');preview();}
 function renderSelection(){
@@ -60,8 +61,35 @@ function renderOutputs(items,description){
   outputs=items;const root=$('fi-results');root.replaceChildren();$('fi-actions').replaceChildren();root.append(el('p',description,'muted'));
   const list=el('div',undefined,'fi-output-list');
   for(const item of items){const r=el('div',undefined,'fi-output'),text=el('div');text.append(el('strong',item.name),el('div',(item.source?item.source+' → ':'')+human(item.blob.size)+(item.rows!==undefined?' · '+item.rows+' records':''),'muted'));r.append(text,button(item.blob.size>FALLBACK_LIMIT?'Save…':'Download',()=>saveOutput(item)));list.append(r);}root.append(list);
+  if(items.length>1||['split','rename','data-split'].includes(mode()))$('fi-actions').append(button('Download all as ZIP',saveZip));
   if(items.length>1&&directorySupported())$('fi-actions').append(button('Save all to folder…',saveAll));
-  if(items.length>1&&!directorySupported())root.append(el('p','Download each part separately. Folder saving is unavailable in this browser.','muted'));
+  if(items.length>1&&!directorySupported())root.append(el('p','Download a ZIP up to 128 MiB, or download files separately. Folder saving is unavailable in this browser.','muted'));
+}
+async function saveZip(){
+  if(job||!outputs.length)return;
+  const m=mode(),source=files[0];
+  const manifest={version:1,operation:m,originalFiles:files.map(f=>({name:f.name,bytes:f.size})),...(m==='split'&&source?{originalName:source.name,originalBytes:source.size}:{}),note:'ZIP stores entries without compression. Archive CRC-32 detects accidental corruption, not tampering. Extract the ZIP, then select only numbered parts to join.'};
+  let plan;try{plan=zipPlan(outputs,manifest);}catch(e){message(e.message,true);return;}
+  const name=m==='split'&&source?source.name+'.parts.zip':m==='rename'?'renamed-files.zip':m==='data-split'?'data-parts.zip':'littletools-files.zip';
+  const large=plan.estimated>ZIP_LIMIT;
+  if(large&&!supported()){message('ZIP exceeds the 128 MiB browser download limit. Use a compatible desktop browser to stream it to disk, or download parts separately.',true);return;}
+  const controller=new AbortController();job=controller;setBusy(true);
+  let sink=null;
+  try{
+    // Show picker before asynchronous imports, while user activation is available.
+    if(large){const handle=await window.showSaveFilePicker({suggestedName:name,types:[{description:'ZIP archive',accept:{'application/zip':['.zip']}}]});controller.signal.throwIfAborted();sink=await handle.createWritable();}
+    message('Building ZIP locally…');progress(0,plan.total);
+    const {default:zip}=await import('/vendor/zip-native.mjs');controller.signal.throwIfAborted();
+    if(sink){
+      await writeZip(plan,zip,sink,{signal:controller.signal,progress});
+      controller.signal.throwIfAborted();await sink.close();sink=null;message('Saved '+name+'.');
+    }else{
+      const blob=await writeZip(plan,zip,new zip.BlobWriter('application/zip'),{signal:controller.signal,progress});
+      controller.signal.throwIfAborted();if(blob.size>ZIP_LIMIT)throw Error('ZIP exceeds the browser download limit.');
+      saveBlob(name,blob);message('ZIP prepared: '+name+' · '+human(blob.size)+'.');
+    }
+  }catch(e){if(sink)await sink.abort().catch(()=>{});message(e.name==='AbortError'?'ZIP cancelled.':e.message,true);}
+  finally{job=null;setBusy(false);}
 }
 async function saveAll(){
   if(job||!outputs.length)return;let dir;try{dir=await window.showDirectoryPicker({mode:'readwrite'});}catch(e){if(e.name!=='AbortError')message(e.message,true);return;}
