@@ -9,7 +9,7 @@
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css?v=34">
-  <script type="module" src="/js/app.js?v=45"></script>
+  <script type="module" src="/js/app.js?v=46"></script>
 </head>
 <body>
 <header class="top">
@@ -52,6 +52,7 @@
     <a href="#algorithms" data-tab="algorithms"><kbd>A</kbd>Algorithms</a>
     <a href="#ip-ports" data-tab="ip-ports"><kbd>U</kbd>IP &amp; Ports</a>
     <a href="#instagram" data-tab="instagram"><kbd>I</kbd>Instagram</a>
+    <a href="#security" data-tab="security"><kbd>S</kbd>Security</a>
   </nav>
 
   <!-- 01 Generate -->
@@ -1143,6 +1144,33 @@ ORDER BY total_spend DESC;</textarea>
     <span>littletools · no accounts, no tracking · <span id="version" class="mono"></span></span>
     <span>press 1–9, 0, V, C, D, X, P, H, M, F, N, B, T or I to switch</span>
   </footer>
+  <section id="security" class="lab" hidden>
+    <div class="section-head"><h2>Security checks</h2><span class="tag remote">direct public APIs</span></div>
+    <div class="columns">
+      <div class="panel">
+        <label for="sec-mode">Check</label><select id="sec-mode"><option value="password">Password breach (HIBP)</option><option value="dns">DNS &amp; email security</option><option value="osv">Dependency vulnerabilities (OSV)</option></select>
+        <div id="sec-password-fields">
+          <label for="sec-password">Candidate password</label><input id="sec-password" type="password" autocomplete="off" spellcheck="false" maxlength="1024">
+          <p class="muted">Use a candidate or synthetic password, not an active credential. Only five SHA-1 hash characters go to HIBP, with padding. <a href="https://haveibeenpwned.com/" target="_blank" rel="noopener noreferrer">Check an email on HIBP ↗</a></p>
+        </div>
+        <div id="sec-dns-fields" hidden>
+          <label for="sec-domain">Public domain</label><input id="sec-domain" autocomplete="off" spellcheck="false" maxlength="253" placeholder="example.com">
+          <label for="sec-selector">DKIM selector (optional)</label><input id="sec-selector" autocomplete="off" spellcheck="false" maxlength="63" placeholder="google">
+          <p class="muted">Queries MX, SPF, DMARC, CAA, DS and optional DKIM using Google Public DNS. Do not enter internal domains.</p>
+        </div>
+        <div id="sec-osv-fields" hidden>
+          <label for="sec-ecosystem">Ecosystem</label><select id="sec-ecosystem"><option>npm</option><option>PyPI</option><option>Go</option><option>Maven</option><option>crates.io</option><option>NuGet</option><option>Packagist</option><option>RubyGems</option></select>
+          <label for="sec-package">Package</label><input id="sec-package" autocomplete="off" spellcheck="false" maxlength="200" placeholder="lodash">
+          <label for="sec-version">Exact installed version</label><input id="sec-version" autocomplete="off" spellcheck="false" maxlength="100" placeholder="4.17.20">
+          <p class="muted">Package name and version go to OSV. Use public packages only.</p>
+        </div>
+        <div class="actions"><button id="sec-run" type="button">Check</button><button id="sec-clear" class="secondary" type="button">Clear</button></div>
+        <p class="muted">No API keys, account or storage. The selected provider sees your IP and query data. <a href="/docs/#security">Details</a></p>
+      </div>
+      <div class="panel"><div class="panel-head"><h3>Result</h3></div><p id="sec-status" class="status" role="status"></p><div id="sec-result"></div></div>
+    </div>
+  </section>
+
 </main>
 <div class="scratch-dock">
   <button id="scratch-toggle" class="scratch-toggle secondary" type="button" aria-expanded="false" aria-controls="scratch-panel"><span aria-hidden="true">✎</span> Scratchpad <span id="scratch-count" class="scratch-count" hidden></span></button>
