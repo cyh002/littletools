@@ -21,6 +21,38 @@ Maximize utility while minimizing the user's cognitive effort. The interface sho
 - **Minimal complexity behind the UI as well.** Prefer simple, modular, dependable implementations with low maintenance and idle cost. Do not introduce dependencies, accounts or paid infrastructure without a clear need. Preserve existing security, privacy, limits and deployment boundaries.
 - **Teach when asked, not by default.** Make real mechanics inspectable. Provide optional examples, raw protocol views, reproducible code and explanations for learning. The normal workflow should remain usable without reading a course.
 
+## Friction-first utility design
+
+LittleTools exists to make useful computational tasks worth doing when they otherwise would not be. Its primary competitor is the decision to not bother because effort exceeds perceived benefit, not merely Python, Excel, professional software or AI. Optimize for the shortest path from a problem to a usable result.
+
+AI can generate and execute code for one-off tasks. LittleTools should win on immediate, on-the-fly configurability: change a ratio, seed, threshold, weight, capacity or constraint without another prompt or rebuilding the input. Prefer direct manipulation, visible results and easy export. A useful acceptance test is whether a user can obtain a result and explore five meaningful variations faster than prompting AI, where iteration is relevant.
+
+### Scoring proposed additions
+
+Rate each criterion 0–10 (10 is best), multiply by its weight, and divide by 10 to obtain a score out of 100.
+
+| Criterion | Weight | What to assess |
+|---|---:|---|
+| Practical utility and frequency | 25% | Concrete recurring technical or everyday problems, not novelty |
+| Existing friction and abandonment | 25% | How often the task is skipped or done poorly because alternatives are inconvenient |
+| On-the-fly configurability advantage | 25% | How much direct controls, live feedback and repeated use improve on AI prompting or scripts |
+| Implementation simplicity and maintainability | 15% | Low coupling, few dependencies, bounded computation, low ongoing cost |
+| Reliability and reproducibility | 10% | Validatable outputs, transparent assumptions, deterministic results or explicit seeds |
+
+85–100: strong candidate; 75–84: consider; 65–74: only if trivial or complementary; below 65: generally avoid. Scores are judgment-based, not measured demand; state assumptions and concrete use cases. Compare against existing LittleTools capabilities before proposing a new tab. Recommend consolidation when it reduces friction.
+
+### Hard scope limits
+
+- Existing SQL, Endpoint Lab and VRAM tools establish the maximum acceptable interaction and implementation complexity; a high score cannot override this ceiling or security requirements.
+- Prefer one screen: paste/import → configure → results → copy/export. Use roughly three to five primary controls where practical, with advanced options collapsed.
+- Accept common structured formats where meaningful (CSV, TSV, JSON, spreadsheet clipboard, plain text); detect headers and types, allow column mapping, and surface invalid inputs rather than silently discarding them.
+- Recalculate live for inexpensive operations; bound expensive computation and provide explicit run/cancel controls when needed. Distinguish exact, approximate and predictive results.
+- Prefer browser-only, isolated modules, no new backend, accounts, paid services or persistence for data/algorithm utilities. Reuse existing parsers and export helpers where sensible; do not build a generalized workflow engine.
+- Cover everyday decisions as well as technical data/ML tasks. Examples: reproducible 70/30 splits and sampling, weighted ranking, preference allocation, balanced groups, fuzzy matching, budget optimization and lightweight prediction/evaluation. These are candidates, not an approved implementation backlog.
+- LittleTools executes useful operations; LittleDumps teaches their underlying concepts.
+
+Before suggesting additions, provide the weighted score, a real use case, the current workaround (including doing nothing), the configurable controls, and the simplest implementation. Reject proposals that cannot meet the scope ceiling, regardless of score.
+
 ## Before shipping a UI change
 
 1. Identify the user's primary task and shortest successful path.
