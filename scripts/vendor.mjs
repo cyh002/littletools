@@ -1,5 +1,5 @@
 // Build step for Pages: vendor third-party code (no runtime CDN) and stamp the deployed commit.
-import {mkdir,copyFile,writeFile} from 'node:fs/promises';
+import {mkdir,copyFile,writeFile,readFile} from 'node:fs/promises';
 import {execSync} from 'node:child_process';
 await mkdir('public/vendor',{recursive:true});
 const files=[
@@ -11,6 +11,17 @@ const files=[
   ['libheif-js/libheif-wasm/libheif.js','libheif.js'],['libheif-js/libheif-wasm/libheif.wasm','libheif.wasm'],['libheif-js/libheif-wasm/LICENSE','libheif-LICENSE.txt'],
 ];
 for (const [from,to] of files) await copyFile('node_modules/'+from,'public/vendor/'+to);
+// Scratchpad: locally vendored, lazy-loaded syntax highlighting and formatters.
+await mkdir('public/vendor/ruff',{recursive:true});
+await mkdir('public/vendor/prettier/plugins',{recursive:true});
+for(const name of ['ruff_fmt_web.js','ruff_fmt_bg.js','ruff_fmt_bg.wasm','LICENSE'])await copyFile('node_modules/@wasm-fmt/ruff_fmt/'+name,'public/vendor/ruff/'+name);
+for(const name of ['standalone.mjs','LICENSE'])await copyFile('node_modules/prettier/'+name,'public/vendor/prettier/'+name);
+for(const name of ['babel','estree','yaml','typescript','html','postcss','markdown'])await copyFile('node_modules/prettier/plugins/'+name+'.mjs','public/vendor/prettier/plugins/'+name+'.mjs');
+await copyFile('node_modules/@highlightjs/cdn-assets/es/highlight.min.js','public/vendor/highlight.min.js');
+await copyFile('node_modules/@highlightjs/cdn-assets/LICENSE','public/vendor/highlight-LICENSE.txt');
+await copyFile('node_modules/sql-formatter/LICENSE','public/vendor/sql-formatter-LICENSE.txt');
+const sqlFormat=await readFile('node_modules/sql-formatter/dist/sql-formatter.min.js','utf8');
+await writeFile('public/vendor/sql-formatter.mjs','const module={exports:{}};const exports=module.exports;\n'+sqlFormat+'\nexport default module.exports;\n');
 let sha=process.env.CF_PAGES_COMMIT_SHA||process.env.BUILD_SHA||'';
 if(!sha){try{sha=execSync('git rev-parse HEAD',{stdio:['ignore','pipe','ignore']}).toString().trim();}catch{sha='unknown';}}
 await writeFile('public/version.json',JSON.stringify({service:'pages',sha})+'\n');

@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=32">
-  <script type="module" src="/js/app.js?v=43"></script>
+  <link rel="stylesheet" href="/style.css?v=33">
+  <script type="module" src="/js/app.js?v=44"></script>
 </head>
 <body>
 <header class="top">
@@ -1147,10 +1147,21 @@ ORDER BY total_spend DESC;</textarea>
   <button id="scratch-toggle" class="scratch-toggle secondary" type="button" aria-expanded="false" aria-controls="scratch-panel"><span aria-hidden="true">✎</span> Scratchpad <span id="scratch-count" class="scratch-count" hidden></span></button>
   <aside id="scratch-panel" class="panel scratch-panel" aria-labelledby="scratch-title" data-capture-keys hidden>
     <div class="panel-head"><h2 id="scratch-title">Scratchpad</h2><button id="scratch-close" type="button" class="secondary small" aria-label="Close scratchpad">×</button></div>
-    <div id="scratch-tabs" class="scratch-tabs" role="group" aria-label="Scratchpad view">
-      <button data-scratch-view="notes" type="button" class="secondary" aria-pressed="true">Notes</button><button data-scratch-view="todo" type="button" class="secondary" aria-pressed="false">To-do</button>
+    <div id="scratch-tabs" class="scratch-tabs scratch-tab-bar" role="group" aria-label="Notes and to-do">
+      <div id="scratch-note-tabs" class="scratch-note-strip" role="group" aria-label="Note tabs"></div>
+      <button id="scratch-note-add" type="button" class="secondary small" aria-label="Add note (up to 10)" title="Add note (up to 10)">+</button>
+      <button id="scratch-todo-button" data-scratch-view="todo" type="button" class="secondary small" aria-pressed="false">To-do</button>
     </div>
-    <div id="scratch-notes-view"><label for="scratch-notes" class="sr-only">Notes</label><textarea id="scratch-notes" rows="8" maxlength="20000" spellcheck="false" placeholder="Jot down a result, command or idea…" autocomplete="off"></textarea></div>
+    <div id="scratch-notes-view">
+      <div class="scratch-note-toolbar">
+        <div class="scratch-edit-switch" role="group" aria-label="Note mode"><button id="scratch-edit" type="button" class="secondary small" aria-pressed="true">Edit</button><button id="scratch-preview-button" type="button" class="secondary small" aria-pressed="false">Preview</button></div>
+        <button id="scratch-beautify" class="secondary small" type="button" title="Format closed code fences">Beautify</button>
+        <button id="scratch-copy-note" class="secondary small" type="button" title="Copy this note">Copy</button>
+      </div>
+      <div class="scratch-name-row"><button id="scratch-note-rename" type="button" class="secondary small" title="Rename current note">Rename</button><input id="scratch-name" type="text" maxlength="40" aria-label="Note name" autocomplete="off" hidden><button id="scratch-note-delete" type="button" class="secondary small" aria-label="Delete current note" title="Delete current note">Delete</button></div>
+      <label for="scratch-notes" class="sr-only">Note content</label><textarea id="scratch-notes" rows="8" maxlength="20000" spellcheck="false" placeholder="Notes, or fenced code: &#96;&#96;&#96;sql" autocomplete="off"></textarea>
+      <div id="scratch-preview" class="scratch-preview" aria-label="Markdown preview" hidden></div>
+    </div>
     <div id="scratch-todo-view" hidden>
       <form id="scratch-form" class="scratch-add-row"><label for="scratch-new" class="sr-only">New task</label><input id="scratch-new" placeholder="Add a task…" maxlength="300" autocomplete="off"><button id="scratch-add" type="submit">Add</button></form>
       <div class="panel-head"><span id="scratch-progress" class="muted"></span><button id="scratch-clear-done" class="secondary small" type="button">Clear done</button></div>

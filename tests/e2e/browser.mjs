@@ -144,6 +144,26 @@ try {
     await page.reload();await page.click('#scratch-toggle');assert.equal(await page.inputValue('#scratch-notes'),'');await page.click('#scratch-close');
   });
 
+  await check('Scratchpad: note tabs, highlighted Markdown, local beautification and migration', async () => {
+    await page.goto(TOOLS+'#generate');
+    await page.evaluate(()=>localStorage.setItem('littletools.scratchpad.v1',JSON.stringify({notes:'Legacy note',tasks:[]})));
+    await page.reload();await page.click('#scratch-toggle');
+    assert.equal(await page.inputValue('#scratch-notes'),'Legacy note');
+    await page.click('#scratch-note-add');await page.fill('#scratch-name','API snippets');await page.locator('#scratch-name').press('Enter');
+    const fence='\x60'.repeat(3);
+    const source='## Example\n'+fence+'json\n{"x":1,"ok":true}\n'+fence+'\n'+fence+'sql\nselect a,b from t where id=1;\n'+fence+'\n'+fence+'yaml\nfoo: {a: 1,b: 2}\n'+fence+'\n'+fence+'python\nx={"a":1}\n'+fence+'\n<img src=x onerror="window.scratchInjected=1">';
+    await page.fill('#scratch-notes',source);await page.click('#scratch-beautify');
+    await page.locator('#scratch-status',{hasText:'4 formatted'}).waitFor();
+    const formatted=await page.inputValue('#scratch-notes');assert.match(formatted,/"x": 1/);assert.match(formatted,/SELECT/);assert.match(formatted,/x = \{"a": 1\}/);assert.match(formatted,/a: 1, b: 2|a: 1\n/);
+    await page.click('#scratch-preview-button');await page.locator('#scratch-preview .hljs').first().waitFor();assert.equal(await page.locator('#scratch-preview .scratch-code').count(),4);
+    assert.equal(await page.locator('#scratch-preview img').count(),0);assert.equal(await page.evaluate(()=>window.scratchInjected),undefined);
+    await page.locator('[data-note-index="0"]').click();await page.click('#scratch-edit');assert.equal(await page.inputValue('#scratch-notes'),'Legacy note');
+    await page.locator('[data-note-index="1"]').click();assert.equal(await page.inputValue('#scratch-notes'),formatted);
+    await page.reload();await page.click('#scratch-toggle');assert.equal(await page.inputValue('#scratch-notes'),formatted);
+    assert.match(await page.locator('[data-note-index="1"]').textContent(),/API snippets/);
+    await page.uncheck('#scratch-remember');await page.click('#scratch-close');await page.reload();
+  });
+
   await check('Generate: inclusive integer bounds, PINs, UUIDs and random byte encodings', async () => {
     await page.goto(TOOLS + '#generate');
     const mode = page.locator('#gen-mode');
@@ -705,6 +725,8 @@ try {
     }
     await p.goto(TOOLS+'#generate');await p.click('#scratch-toggle');
     assert.equal(await p.locator('#scratch-panel').isVisible(),true);
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1),false);
+    await p.click('#scratch-note-add');await p.fill('#scratch-name','Long note title for testing mobile');await p.locator('#scratch-name').press('Enter');
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1),false);
     await p.screenshot({path:'.wrangler/e2e/phone-scratchpad.png',fullPage:true});
     await phone.close();
