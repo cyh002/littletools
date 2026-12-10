@@ -7,7 +7,7 @@
   <meta name="color-scheme" content="dark">
   <title>little tools · docs</title>
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=30">
+  <link rel="stylesheet" href="/style.css?v=31">
   <script type="module" src="/js/docs.js?v=2"></script>
 </head>
 <body class="docs">
@@ -523,6 +523,13 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
       <li><b>Preference allocation:</b> first column is person; remaining columns are choices in preference order. Set capacities. Exact maximum assignments followed by minimum total rank; deterministic tie order. Up to 100 people and 30 choices.</li>
       <li><b>Budget optimizer:</b> map item, cost and value; adjust budget and require/exclude items. Exact 0–1 knapsack for up to 24 items, costs and budget up to two decimal places.</li>
       <li><b>Balanced groups:</b> choose person, optional nonnegative numeric score, number of groups and seed. Equal-size greedy balancing, not guaranteed optimal. Up to 1,000 participants and 20 groups.</li>
+      <li><b>Availability:</b> person, same-day start/end (HH:MM); merge adjacent intervals per person. Adjust quorum, duration and window; candidate starts every 15 minutes. Up to 500 intervals and 100 people. A qualifying person must be available for the entire meeting.</li>
+      <li><b>Proportional allocation:</b> recipient and nonnegative weights; change total whole units. Largest-remainder allocation (ties follow input order), up to 200 recipients and one billion units.</li>
+      <li><b>Expense settlement:</b> one row per person with total paid and optional share weight; equal or weighted shares, exact cent rounding, greedy transfers (not guaranteed fewest). Up to 100 people, total paid at most 10 million currency units, two decimals.</li>
+      <li><b>Ranked voting:</b> one ballot per row, ordered candidates, optional voter ID first. Compare plurality, Borda (unranked candidates receive zero), and instant runoff; exclude candidates to compare scenarios. Unresolved IRV elimination ties are reported, not broken arbitrarily. Up to 1,000 ballots and 30 candidates.</li>
+      <li><b>Monte Carlo:</b> one component per row with minimum, most likely and maximum; 4,000 seeded independent triangular samples summed. Change target or seed, review probability/percentiles and export samples. Up to 50 components.</li>
+      <li><b>Outliers:</b> select numeric column, adjust IQR fences (linear quantiles) or population z-score threshold. Review flagged rows, export all with flags; no automatic removal.</li>
+      <li><b>A/B test:</b> two rows (A then B), conversion counts and visitors; choose confidence, planning power and relative lift. Two-sided pooled z-test and Wald difference interval, approximate equal-arm sample size. Sparse counts suppress inference; fixed-horizon independent trials assumed. No sequential testing.</li>
       <li><b>Classification:</b> binary labels and probabilities from 0 to 1; select positive label and adjust threshold (positive if probability ≥ threshold). Also accepts actual/predicted labels or manually entered counts. Undefined metrics show a dash.</li>
     </ul><p>Inputs stay in tab memory; no upload or persistence. General limits: 1 MiB file, one million characters, 10,000 rows, 100 columns and 200,000 cells. Preview capped at 100 rows; exports include all. CSV escapes formula-like cells.</p></details>
   </section>
@@ -575,7 +582,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
       <li><a href="/#cron">Cron</a>: weekday preset shows ten UTC runs.</li>
       <li><a href="/#hash">Hash</a>: calculate SHA-256 of abc and verify the known digest.</li>
       <li><a href="/#data">Data</a>: Example, filter SG and export two rows.</li>
-      <li><a href="/#algorithms">Algorithms</a>: example splits 10 rows into 7/3; adjust to 50% and copy five rows. Switch tasks and adjust weights, threshold, capacities, budget and group count; verify live output and export.</li>
+      <li><a href="/#algorithms">Algorithms</a>: example splits 10 rows into 7/3; adjust to 50% and copy five rows. Switch tasks and adjust weights, threshold, capacities, budget and group count; verify live output and export. In Availability change quorum, in Proportional change units, compare voting rules, slide Monte Carlo target and outlier threshold, and vary A/B planning lift.</li>
       <li><a href="/#decode">URL builder</a>: import an HTTP URL with duplicate parameters and edit them.</li>
       <li><a href="/#ip-ports">IP &amp; Ports</a>: confirm the detected address, check a known port and verify the target and result. The report below shows your network and city, a uniqueness score and checks; Test WebRTC shows no leak on a normal connection.</li>
       <li><a href="/#instagram">Instagram</a>: Example shows one non-reciprocal account on each side and two mutuals. Switch categories and filter the sample list.</li>

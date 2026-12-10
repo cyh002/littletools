@@ -43,7 +43,7 @@ export function buildExtra(mode,c){
       for(const name of options){const l=el('label',undefined,'check'),box=el('input');box.type='checkbox';box.checked=!!val('excluded:'+name,false);box.onchange=()=>c.set('excluded:'+name,box.checked);l.append(box,document.createTextNode(name));d.append(l);}break;
     }
     case 'monte':{
-      cap(c,50);const r=row();col('Minimum','min',1,data,r);col('Most likely','likely',2,data,r);col('Maximum','max',3,data,r);
+      cap(c,50);const r=row();col('Minimum','min',1,data,r,rebuild);col('Most likely','likely',2,data,r);col('Maximum','max',3,data,r,rebuild);
       const n=input('Target total','target',500,{step:'any'});const s=el('input');s.type='range';s.setAttribute('aria-label','Adjust target');const total=i=>data.rows.reduce((sum,r)=>sum+(Number(r[c.idx(i)])||0),0);const lo=total('min'),hi=total('max');s.min=Math.min(lo,hi,Number(n.value)||0);s.max=Math.max(lo,hi,Number(n.value)||0);s.step='any';s.value=n.value;root().append(s);n.addEventListener('input',()=>{s.min=Math.min(lo,hi,Number(n.value)||0);s.max=Math.max(lo,hi,Number(n.value)||0);s.value=n.value;});s.oninput=()=>{n.value=String(Number(Number(s.value).toPrecision(8)));c.set('target',n.value);};
       const sr=row();input('Seed','seed','42',{type:'text',parent:sr});c.action('Reseed',c.reseed,sr);break;
     }
