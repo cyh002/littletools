@@ -9,6 +9,7 @@
     "dev": "npx wrangler pages dev public",
     "deploy": "node scripts/deploy.mjs",
     "verify": "node scripts/verify.mjs",
+    "versions": "node scripts/module-versions.mjs --bump",
     "e2e": "npm run build && node tests/e2e/browser.mjs"
   },
   "dependencies": {

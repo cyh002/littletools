@@ -1,14 +1,14 @@
-import {$,el,status,saveBlob,download} from '../ui.js?v=3';
-import {splitPlan,joinPlan,renamePlan,duplicateGroups,dataParts,mergeData,safeName,MAX_BYTES,FALLBACK_LIMIT,DATA_LIMIT} from './files-core.js?v=2';
-import {extraFiles} from './files-extra.js?v=2';
-import {zipPlan,writeZip,ZIP_LIMIT} from './files-zip.js?v=2';
-import {pdfSecurity} from './pdf-security.js?v=2';
-import {QPDF_MODES} from './pdf-security-core.js?v=1';
+import {$,el,status,saveBlob,download} from '../ui.js?v=4';
+import {splitPlan,joinPlan,renamePlan,duplicateGroups,dataParts,mergeData,safeName,MAX_BYTES,FALLBACK_LIMIT,DATA_LIMIT} from './files-core.js?v=3';
+import {extraFiles} from './files-extra.js?v=3';
+import {zipPlan,writeZip,ZIP_LIMIT} from './files-zip.js?v=3';
+import {pdfSecurity} from './pdf-security.js?v=3';
+import {QPDF_MODES} from './pdf-security-core.js?v=2';
 const M=1048576,K=1024;
 const single=['split','data-split','pdf-pages','zip-extract','encrypt','decrypt','pdf-rotate','pdf-delete',...QPDF_MODES];
 const extended=['pdf-merge','pdf-pages','zip-create','zip-extract','inspect','encrypt','decrypt','pdf-rotate','pdf-delete',...QPDF_MODES];
 const human=n=>n>=1024*M?(n/(1024*M)).toFixed(2)+' GiB':n>=M?(n/M).toFixed(2)+' MiB':n>=K?(n/K).toFixed(2)+' KiB':n+' B';
-import {initDisk,diskAvailable,downloadLimit,checkSpace,prepareDisk,hasTemporary,clearTemporary} from './files-disk.js?v=2';
+import {initDisk,diskAvailable,downloadLimit,checkSpace,prepareDisk,hasTemporary,clearTemporary} from './files-disk.js?v=3';
 let diskReady=false,temporaryDownload=null;
 let files=[],job=null,generation=0,outputs=[],dummy=null;
 function temporaryStatus(){ $('fi-temp').hidden=!hasTemporary(); }

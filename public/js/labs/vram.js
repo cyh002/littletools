@@ -1,7 +1,7 @@
 // VRAM: how much GPU memory a model needs to serve, split into weights, KV cache, activations and
 // overhead, and how many concurrent requests fit on a given GPU. Runs entirely in this tab.
-import { $, el, status, copyWithFeedback, table } from '../ui.js?v=3';
-import { checkJSON, rulesText, shown, showResult, sourcesLine, exportText, wireExport, wireFeedback } from '../spec.js?v=2';
+import { $, el, status, copyWithFeedback, table } from '../ui.js?v=4';
+import { checkJSON, rulesText, shown, showResult, sourcesLine, exportText, wireExport, wireFeedback } from '../spec.js?v=3';
 
 const GiB = 1024 ** 3;
 

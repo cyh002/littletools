@@ -40,6 +40,25 @@ async function largeRoundtrip(page,mb){
   console.log(mb+' MiB: real ZIP download, Python CRC extraction, reversed parts join, actual download, SHA-256 matched');
 }
 const asFile=(name,text,mimeType='text/plain')=>({name,mimeType,buffer:Buffer.from(text)});
+// Copy history must hear Copy in every tool, not only Data: one real press each in JSON, Regex, Generate and SQL.
+// Generated passwords must stay out.
+async function copyHistoryAcrossTools(page){
+  await page.click('#scratch-toggle');await page.click('#scratch-history-button');
+  if(!(await page.locator('#scratch-history-clear').isDisabled()))await page.click('#scratch-history-clear');
+  await page.click('#scratch-close');
+  await page.goto(origin+'/#json');await page.fill('#json-in','{"b":1,"a":[1,2]}');await page.click('#json-format');await page.click('#json-copy');
+  await page.goto(origin+'/#regex');await page.fill('#pattern','\\d+');await page.click('#regex-share');
+  await page.goto(origin+'/#generate');await page.selectOption('#gen-mode','uuid');await page.click('#gen-run');await page.locator('#gen-copy:not([disabled])').click();
+  await page.selectOption('#gen-mode','password');await page.click('#gen-run');await page.locator('#gen-copy:not([disabled])').click();
+  await page.goto(origin+'/#sql');await page.click('#sql-run');await page.locator('#sql-markdown:not([disabled])').click({timeout:60000});
+  await page.click('#scratch-toggle');await page.click('#scratch-history-button');
+  const sources=await page.locator('.scratch-hist-meta strong').allInnerTexts();
+  assert.deepEqual(sources,['SQL · Copy as Markdown','Generate · Copy all','Regex · Copy share link','JSON · Copy'],JSON.stringify(sources));
+  assert.match(await page.locator('.scratch-hist-text').nth(1).textContent(),/^[0-9a-f]{8}-[0-9a-f]{4}-4/);
+  await page.click('#scratch-close');
+  console.log('Copy history: JSON, Regex, Generate (UUIDs; passwords excluded) and SQL copies recorded');
+}
+
 // Data Profile at the advertised limit (10,000 rows × 20 columns = 200,000 cells): file load, missing-value
 // settings, real CSV downloads checked row by row, the Scratchpad hand-off to Algorithms and the corner resize.
 async function dataProfile(page){
@@ -116,6 +135,7 @@ try{
       await page.fill('#fi-dummy-size',String(max));await runDummy(page,max);
       const dup=join(temp,'duplicate.bin'),copy=join(temp,'duplicate-copy.bin');await fixture(dup,1024*M);await link(dup,copy);await choose(page,'duplicates',[dup,copy]);await page.click('#fi-run');await page.locator('#fi-results',{hasText:'1 duplicate group'}).waitFor({timeout:120000});const report=await clickDownload(page,page.getByRole('button',{name:'Download report'}));assert.equal(JSON.parse(await readFile(report.path,'utf8'))[0].length,2);await report.dl.delete();await rm(dup);await rm(copy);console.log('2 GiB duplicate scan: actual 1 GiB file pair, verified report');
       await dataProfile(page);
+      await copyHistoryAcrossTools(page);
       assert.deepEqual(uploads,[]);assert.deepEqual(errors,[]);
     }finally{await ctx.close();await browser.close();}
   }

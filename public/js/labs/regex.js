@@ -1,5 +1,5 @@
 // Regex: live matching, capture groups, replace preview, a cheatsheet and share links.
-import { $, el, status, copyWithFeedback, table } from '../ui.js?v=3';
+import { $, el, status, copyWithFeedback, table } from '../ui.js?v=4';
 
 const PRESETS = {
   email: '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}',
@@ -33,7 +33,7 @@ const flags = () => [...document.querySelectorAll('#regex .flags input:checked')
 function run() {
   clearTimeout(timer);
   worker?.terminate();
-  const w = (worker = new Worker('/js/regex-worker.js?v=2'));
+  const w = (worker = new Worker('/js/regex-worker.js?v=3'));
   const text = $('sample').value;
   const replaceOn = $('regex-replace-on').checked;
   status('regex-status', 'Matching…');

@@ -1,4 +1,4 @@
-import {safeName} from './files-core.js?v=2';
+import {safeName} from './files-core.js?v=3';
 const M=1048576;
 export const DOCUMENT_LIMIT=32*M, ZIP_OUTPUT_LIMIT=64*M, PAGE_LIMIT=500, ARCHIVE_LIMIT=200;
 const hex=a=>Array.from(a,x=>x.toString(16).padStart(2,'0')).join(' ');

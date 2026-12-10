@@ -43,3 +43,21 @@ test('each script is imported under a single version across the site', () => {
   for (const [path, set] of versions) assert.equal(set.size, 1, path + ' imported as v=' + [...set].join(', v='));
   assert.ok(versions.size >= 10);
 });
+
+// A changed script or stylesheet keeps its old URL only at the cost of stale code for hours (see #70/#71).
+test('every changed script and stylesheet has a new version (npm run versions)', async () => {
+  const { check } = await import('../scripts/module-versions.mjs');
+  assert.deepEqual(check(), []);
+});
+
+// Copy history only hears copies routed through ui.js; any other clipboard write must record or say why not.
+test('every clipboard write feeds the copy history or is marked as excluded', () => {
+  const { readdirSync, statSync } = require('node:fs');
+  const walk = (dir, out = []) => { for (const f of readdirSync(dir)) { const p = new URL(f, dir); if (statSync(p).isDirectory()) walk(new URL(f + '/', dir), out); else if (f.endsWith('.js')) out.push(p); } return out; };
+  for (const p of walk(new URL('../public/js/', import.meta.url))) {
+    if (p.pathname.endsWith('/js/ui.js')) continue;
+    const src = readFileSync(p, 'utf8');
+    const writes = /navigator\.clipboard\.writeText|[^\w.]copy\(/.test(src.replace(/copyWithFeedback\(/g, ''));
+    if (writes) assert.ok(/recordCopy\(|copy-history: excluded/.test(src), p.pathname + ' writes to the clipboard without recordCopy');
+  }
+});

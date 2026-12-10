@@ -1,5 +1,5 @@
-import {qpdfArgs,PDF_LIMIT,PDF_OUTPUT_LIMIT,QPDF_MODES} from './pdf-security-core.js?v=1';
-import {safeName} from './files-core.js?v=2';
+import {qpdfArgs,PDF_LIMIT,PDF_OUTPUT_LIMIT,QPDF_MODES} from './pdf-security-core.js?v=2';
+import {safeName} from './files-core.js?v=3';
 const errors={'invalid':'Invalid or unsupported PDF.','already-encrypted':'PDF is already encrypted. Use Change PDF password or Unlock PDF first.','not-encrypted':'PDF is not encrypted.','warning':'QPDF reported warnings; no output was returned. Repair the PDF first.','failed':'PDF operation failed. Check the password and whether the PDF is encrypted and supported.','size':'Output exceeds 64 MiB or is invalid.'};
 function workerRun(bytes,args,mode,signal){
   return new Promise((resolve,reject)=>{
@@ -8,7 +8,7 @@ function workerRun(bytes,args,mode,signal){
     const finish=(err,result)=>{if(settled)return;settled=true;clearTimeout(timer);signal.removeEventListener('abort',abort);worker?.terminate();err?reject(err):resolve(result);};
     const abort=()=>finish(signal.reason||new DOMException('Cancelled','AbortError'));
     try{
-      worker=new Worker('/js/pdf-security-worker.js?v=3');timer=setTimeout(()=>finish(Error('PDF operation exceeded 60 seconds.')),60000);
+      worker=new Worker('/js/pdf-security-worker.js?v=4');timer=setTimeout(()=>finish(Error('PDF operation exceeded 60 seconds.')),60000);
       signal.addEventListener('abort',abort,{once:true});
       worker.onmessage=e=>{const r=e.data;if(r?.ok&&r.output instanceof ArrayBuffer)finish(null,r.output);else finish(Error(errors[r?.code]||'PDF operation failed.'));};
       worker.onerror=e=>{e.preventDefault();finish(Error('Local PDF engine unavailable.'));};

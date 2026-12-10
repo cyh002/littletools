@@ -1,6 +1,6 @@
-import { $, copy, status, download } from '../ui.js?v=3';
-import { bytesToB64 } from './decode.js';
-import { randomText, randomString, validateTextBatch, bufferedRandom } from './random-text.js?v=2';
+import { $, copy, recordCopy, status, download } from '../ui.js?v=4';
+import { bytesToB64 } from './decode.js?v=6';
+import { randomText, randomString, validateTextBatch, bufferedRandom } from './random-text.js?v=3';
 
 const LOWERCASE = 'abcdefghijklmnopqrstuvwxyz';
 const UPPERCASE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -183,9 +183,11 @@ export function init() {
       status('gen-error', error instanceof RangeError ? error.message : 'Secure random generation is unavailable in this browser.', true);
     }
   });
-  copyButton.addEventListener('click', () => copyText(output.value, 'Copied all values.'));
+  // Secrets (passwords, PINs, OpenSSL random bytes) never enter the Scratchpad copy history; the other kinds do.
+  const SECRET_MODES = ['password', 'pin', 'openssl'];
+  copyButton.addEventListener('click', () => { if (!SECRET_MODES.includes(mode.value)) recordCopy(output.value, copyButton); copyText(output.value, 'Copied all values.'); });
   downloadButton.addEventListener('click',()=>{if(output.value)download('littletools-'+mode.value+'.txt',output.value,'text/plain;charset=utf-8');});
   clearButton.addEventListener('click', () => setOutput('', 'Output cleared.'));
-  $('gen-copy-command').addEventListener('click', () => copyText($('gen-command').textContent, 'Copied the OpenSSL command.'));
+  $('gen-copy-command').addEventListener('click', (e) => { recordCopy($('gen-command').textContent, e.currentTarget); copyText($('gen-command').textContent, 'Copied the OpenSSL command.'); });
   updateSettings();
 }

@@ -1,9 +1,9 @@
 // SQL: SQLite in a browser worker. Ctrl+Enter runs (just the selection, if any).
-import { $, el, status, table, download, saveBlob, copyWithFeedback, onSubmitKey } from '../ui.js?v=3';
-import { toCSV } from '../csv.js';
-import { pick, draw, svgString, pngBlob } from './sql-chart.js?v=2';
-import { initSamples } from './sql-sample.js?v=1';
-import { ident, insertAt, profileSQL } from './sql-schema.js?v=1';
+import { $, el, status, table, download, saveBlob, copyWithFeedback, onSubmitKey } from '../ui.js?v=4';
+import { toCSV } from '../csv.js?v=3';
+import { pick, draw, svgString, pngBlob } from './sql-chart.js?v=3';
+import { initSamples } from './sql-sample.js?v=3';
+import { ident, insertAt, profileSQL } from './sql-schema.js?v=2';
 
 const TIMEOUT_MS = 10000;
 const MAX_IMPORT_BYTES = 1000000;
@@ -35,7 +35,7 @@ function job(data, statusId = 'sql-status', afterSuccess) {
   started = performance.now();
   status(jobStatus, 'Running…');
   if (!worker) {
-    worker = new Worker('/js/sql-engine.js?v=4');
+    worker = new Worker('/js/sql-engine.js?v=6');
     worker.onerror = () => stop('SQL engine failed to load. Run npm install and npm run build before deploying.');
     worker.onmessage = ({ data }) => done(data);
   }

@@ -1,5 +1,5 @@
-import { parseTable } from '../csv.js';
-import { diff } from './prompts.js?v=1';
+import { parseTable } from '../csv.js?v=3';
+import { diff } from './prompts.js?v=2';
 
 export const MAX_TEXT = 1000000;
 export function compareText(a,b,mode='lines',ignoreWs=false){

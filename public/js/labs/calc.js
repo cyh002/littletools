@@ -1,6 +1,6 @@
 // Calc: a notepad calculator. Each line is a sum, the answer shows beside it, and lines can name
 // values for later lines. Also totals a pasted column of numbers. Everything stays in this tab.
-import { $, el, status, copyWithFeedback, table } from '../ui.js?v=3';
+import { $, el, status, copyWithFeedback, table, recordCopy } from '../ui.js?v=4';
 
 const SAMPLE = `# Seat pricing
 seats = 250
@@ -419,6 +419,7 @@ export function init() {
   $('calc-results').addEventListener('click', (e) => {
     const target = e.target.closest('[data-copy]');
     if (!target) return;
+    recordCopy(target.dataset.copy, target);
     navigator.clipboard.writeText(target.dataset.copy).then(() => status('calc-status', `Copied ${target.dataset.copy}`), () => status('calc-status', 'Copy failed', true));
   });
   $('calc-copy').onclick = (e) => copyWithFeedback(e.currentTarget, sheetAsText());

@@ -1,7 +1,7 @@
 // Prompts: keep every version of a prompt you paste, and diff any two. Everything stays in
 // this browser's localStorage; Export is the only copy that leaves it.
-import { $, el, download } from '../ui.js?v=3';
-import { estimateTokens } from './cost.js?v=2';
+import { $, el, download } from '../ui.js?v=4';
+import { estimateTokens } from './cost.js?v=3';
 
 const KEY = 'littletools:prompts';
 const SVG = 'http://www.w3.org/2000/svg';

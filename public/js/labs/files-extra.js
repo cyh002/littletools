@@ -1,6 +1,6 @@
-import {parsePages,validateInputs,flatZipNames,inspectFile,encryptFile,decryptFile,DOCUMENT_LIMIT,ZIP_OUTPUT_LIMIT,PAGE_LIMIT,ARCHIVE_LIMIT} from './files-extra-core.js?v=1';
-import {safeName} from './files-core.js?v=2';
-import {selectionForEdit} from './pdf-security-core.js?v=1';
+import {parsePages,validateInputs,flatZipNames,inspectFile,encryptFile,decryptFile,DOCUMENT_LIMIT,ZIP_OUTPUT_LIMIT,PAGE_LIMIT,ARCHIVE_LIMIT} from './files-extra-core.js?v=2';
+import {safeName} from './files-core.js?v=3';
+import {selectionForEdit} from './pdf-security-core.js?v=2';
 const pdf=()=>import('/vendor/pdf-lib.mjs');
 const zip=async()=>{if(typeof CompressionStream!=='function'||typeof DecompressionStream!=='function')throw Error('ZIP requires browser compression stream support.');const {default:z}=await import('/vendor/zip-native.mjs');z.configure({useWebWorkers:false});return z;};
 const out=(name,bytes,type)=>({name,blob:new Blob([bytes],{type})});

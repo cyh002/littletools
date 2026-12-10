@@ -1,5 +1,5 @@
 // Local-only preview and explicit formatting. No user-supplied HTML enters the DOM.
-import {el,copyWithFeedback} from './ui.js?v=3';
+import {el,copyWithFeedback} from './ui.js?v=4';
 const alias={py:'python',js:'javascript',ts:'typescript',yml:'yaml',sh:'bash',zsh:'bash',html:'xml',md:'markdown',postgres:'postgresql',psql:'postgresql'};
 export const language=s=>{const n=String(s??'').trim().split(/\s+/)[0].toLowerCase();return Object.hasOwn(alias,n)?alias[n]:n;};
 const sqlDialects={sql:'sql',sqlite:'sqlite',postgresql:'postgresql',mysql:'mysql',mariadb:'mariadb',tsql:'transactsql',bigquery:'bigquery',duckdb:'duckdb'};

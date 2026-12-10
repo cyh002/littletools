@@ -1,10 +1,10 @@
-import {$,el,status,copyWithFeedback,download,table} from '../ui.js?v=3';
-import {compareText,parseCron,nextCron,digestHex,checksumMatches,splitUrl,buildUrl,dataRows,selectRows,dataObjects,cellText} from './quick-core.js?v=1';
-import {toCSV} from '../csv.js';
-import {highlight} from '../pretty-json.js?v=2';
-import {profileTable,tokenCounts,plainCSV,KINDS,DEFAULT_TOKENS} from './profile-core.js?v=1';
-import {fmt} from './sql-chart.js?v=2';
-import {bindScratchSelect} from '../scratchpad.js?v=4';
+import {$,el,status,copyWithFeedback,download,table} from '../ui.js?v=4';
+import {compareText,parseCron,nextCron,digestHex,checksumMatches,splitUrl,buildUrl,dataRows,selectRows,dataObjects,cellText} from './quick-core.js?v=3';
+import {toCSV} from '../csv.js?v=3';
+import {highlight} from '../pretty-json.js?v=3';
+import {profileTable,tokenCounts,plainCSV,KINDS,DEFAULT_TOKENS} from './profile-core.js?v=2';
+import {fmt} from './sql-chart.js?v=3';
+import {bindScratchSelect} from '../scratchpad.js?v=5';
 
 const value=id=>$(id).value;
 const set=(id,v)=>{$(id).value=v;};
