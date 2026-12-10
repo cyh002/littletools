@@ -1,19 +1,24 @@
-import {$,el,copyWithFeedback,status} from './ui.js?v=2';
+import {$,el,copyWithFeedback,status,onCopy} from './ui.js?v=2';
 import {beautifyFences,previewNote} from './scratch-code.js?v=1';
-import {dataBlocks,withBlock} from './scratch-blocks.js?v=1';
+import {dataBlocks,withBlock,addHistory,clock,blockName,DATA_LANGS} from './scratch-blocks.js?v=2';
 const KEY='littletools.scratchpad.v1',MAX_NOTES=20000,MAX_TABS=10,MAX_NAME=40,MAX_TASKS=100,MAX_TASK=300;
 const MIN_W=320,MIN_H=320;
 const empty=()=>({noteTabs:[{name:'Notes',text:''}],activeNote:0,size:null,tasks:[]});
-// Other tools reach the notes only through these two calls (Save to / From Scratchpad).
+// Other tools reach the Scratchpad only through these calls: Copy buttons feed the copy history (ui.js onCopy),
+// and From Scratchpad lists copied data plus named blocks kept in notes.
 let bridge=null;
-/** Named ```csv / ```tsv / ```json blocks across all notes, newest note order. */
+/** Copied csv/tsv/json (newest first), then named ```csv / ```tsv / ```json blocks in notes. */
 export function scratchpadBlocks(){return bridge?bridge.blocks():[];}
-/** Add or replace a named data block. Throws when the note would exceed its limit. */
-export function saveToScratchpad(lang,name,body){if(!bridge)throw Error('Scratchpad unavailable.');return bridge.save(lang,name,body);}
-/** Wire a <select> that lists Scratchpad data blocks; the list refreshes each time it is opened. */
+/** Wire a <select> that lists Scratchpad data; the list refreshes each time it is opened. */
 export function bindScratchSelect(select,onPick){
   let blocks=[];
-  const fill=()=>{blocks=scratchpadBlocks();select.replaceChildren(new Option(blocks.length?'From Scratchpad…':'From Scratchpad · no csv/json blocks yet',''));blocks.forEach((b,i)=>select.add(new Option(b.label+' · '+b.lang+' · '+b.note,String(i))));};
+  const fill=()=>{
+    blocks=scratchpadBlocks();select.replaceChildren(new Option(blocks.length?'From Scratchpad…':'From Scratchpad · copy a table first',''));
+    for(const group of ['Copy history','Notes']){
+      const items=blocks.map((b,i)=>[b,i]).filter(([b])=>b.group===group);if(!items.length)continue;
+      const g=document.createElement('optgroup');g.label=group;for(const [b,i] of items)g.append(new Option(b.label,String(i)));select.append(g);
+    }
+  };
   fill();select.addEventListener('focus',fill);select.addEventListener('pointerdown',fill);
   select.addEventListener('change',()=>{if(select.value==='')return;const b=blocks[Number(select.value)];select.value='';if(b)onPick(b);});
 }
@@ -103,8 +108,9 @@ export function init(){
     counts();
   }
   function setView(next){
-    view=next;$('scratch-notes-view').hidden=next!=='notes';$('scratch-todo-view').hidden=next!=='todo';
-    $('scratch-todo-button').setAttribute('aria-pressed',String(next==='todo'));renderTabs();renderNote();
+    view=next;$('scratch-notes-view').hidden=next!=='notes';$('scratch-todo-view').hidden=next!=='todo';$('scratch-history-view').hidden=next!=='history';
+    $('scratch-todo-button').setAttribute('aria-pressed',String(next==='todo'));$('scratch-history-button').setAttribute('aria-pressed',String(next==='history'));
+    renderTabs();renderNote();if(next==='history')renderHistory();
   }
   function open(on){
     panel.hidden=!on;toggle.setAttribute('aria-expanded',String(on));
@@ -137,17 +143,55 @@ export function init(){
   $('scratch-copy').onclick=()=>copyWithFeedback($('scratch-copy'),scratchText(state));
   remember.onchange=persist;
   $('scratch-clear').onclick=()=>{if(!confirm('Clear all scratchpad notes and tasks?'))return;finishRename(false);state=empty();entry.value='';previewing=false;setView('notes');renderTasks();persist();};
+  // Copy history: last 20 Copy presses from any tool, newest first. Tab memory only: never saved, even with Remember.
+  let history=[];
+  const tool=btn=>{
+    const sec=btn?.closest?.('section.lab'),name=sec?.querySelector('.section-head h2')?.textContent.trim()||document.title.replace(/\s*[·|-].*$/,'')||'LittleTools';
+    const label=(btn?.dataset?.copyLabel||btn?.textContent||'').trim();return label&&!/^Cop(ied|y failed)/.test(label)?name+' · '+label:name;
+  };
+  function keep(entry){
+    const name=blockName(entry.source.split(' · ')[0]+'_'+clock(entry.time).replace(':',''));
+    try{const r=bridge.save(entry.lang==='text'?'text':entry.lang,name,entry.text);message('Kept as '+name+' in '+r.note);}catch(e){message(e.message,true);}
+  }
+  function renderHistory(){
+    const list=$('scratch-history-list');list.replaceChildren();
+    $('scratch-history-count').textContent=history.length?history.length+' of 20 · newest first':'';
+    $('scratch-history-clear').disabled=!history.length;
+    if(!history.length){list.append(el('li','Press Copy in any tool and it lands here.','muted'));return;}
+    for(const h of history){
+      const item=el('li',undefined,'scratch-hist'),meta=el('div',undefined,'scratch-hist-meta');
+      meta.append(el('strong',h.source),el('span',clock(h.time)+' · '+(h.tooLarge?'too large to keep · ':'')+(h.size<1024?h.size+' chars':(h.size/1024).toFixed(1)+' KB')+(h.lang&&h.lang!=='text'?' · '+h.lang:'')));
+      item.append(meta);
+      if(!h.tooLarge){
+        const lines=h.text.split('\n'),pre=el('pre',lines.slice(0,5).join('\n').slice(0,400)+(lines.length>5||h.text.length>400?'\n…':''),'scratch-hist-text');
+        const actions=el('div',undefined,'scratch-hist-actions'),again=el('button','Copy','secondary small'),k=el('button','Keep in note','secondary small');
+        again.type=k.type='button';again.onclick=()=>copyWithFeedback(again,h.text);k.onclick=()=>keep(h);k.title='Save as a named block in the current note';
+        actions.append(again,k);item.append(pre,actions);
+      }
+      list.append(item);
+    }
+  }
+  const historyCount=()=>{const b=$('scratch-history-badge');b.textContent=String(history.length);b.hidden=!history.length;};
+  onCopy((text,btn)=>{
+    if(btn?.closest?.('#scratch-panel,[data-no-history]'))return;
+    history=addHistory(history,text,tool(btn));historyCount();if(view==='history'&&!panel.hidden)renderHistory();
+  });
+  $('scratch-history-button').onclick=()=>{finishRename();setView('history');};
+  $('scratch-history-clear').onclick=()=>{history=[];historyCount();renderHistory();message('Copy history cleared');};
   bridge={
-    blocks:()=>state.noteTabs.flatMap((n,i)=>dataBlocks(n.text).map((b,k)=>({lang:b.lang,name:b.name,body:b.body,note:n.name,noteIndex:i,label:b.name||n.name+' block '+(k+1)}))),
+    blocks:()=>[
+      ...history.filter(h=>!h.tooLarge&&DATA_LANGS.includes(h.lang)).map(h=>({group:'Copy history',lang:h.lang,body:h.text,name:'',label:clock(h.time)+' · '+h.source+' · '+h.lang})),
+      ...state.noteTabs.flatMap((n,i)=>dataBlocks(n.text).map((b,k)=>({group:'Notes',lang:b.lang,name:b.name,body:b.body,note:n.name,noteIndex:i,label:(b.name||n.name+' block '+(k+1))+' · '+b.lang+' · '+n.name})))
+    ],
     save(lang,name,body){
       finishRename();
       let i=state.noteTabs.findIndex(n=>dataBlocks(n.text).some(b=>b.lang===lang&&b.name===name));
       if(i<0)i=state.activeNote;
       const note=state.noteTabs[i],r=withBlock(note.text,lang,name,body);
-      if(r.text.length>MAX_NOTES)throw Error('Too large for a Scratchpad note (20,000 characters). Download it instead.');
+      if(r.text.length>MAX_NOTES)throw Error('Too large for a note (20,000 characters). Download it instead.');
       note.text=r.text;
       if(i===state.activeNote&&view==='notes')renderNote();else counts();
-      persist();message((r.replaced?'Replaced ':'Saved ')+name+' in '+note.name);
+      persist();
       return {note:note.name,replaced:r.replaced};
     }
   };
@@ -175,7 +219,7 @@ export function init(){
   };
   grip.ondblclick=()=>{state.size=null;applySize();persist();message('Default size');};
   addEventListener('resize',applySize);
-  const clearAll=$('scratch-clear').onclick;$('scratch-clear').onclick=()=>{clearAll();applySize();};
+  const clearAll=$('scratch-clear').onclick;$('scratch-clear').onclick=()=>{clearAll();history=[];historyCount();if(view==='history')renderHistory();applySize();};
   applySize();
   setView('notes');renderTasks();message(stored?'Saved on this browser · not encrypted':'Tab only · not saved');
 }

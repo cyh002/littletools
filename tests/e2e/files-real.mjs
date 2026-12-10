@@ -56,20 +56,24 @@ async function dataProfile(page){
   const dropped=await download();assert.equal(dropped.length,complete+1);assert.deepEqual(dropped[0],cols);assert.ok(dropped.slice(1).every(r=>r.length===20&&r.every(v=>v&&!['NA','null','-'].includes(v))));
   await page.click('[data-p-mode="fill"]');await page.locator('#dx-p-summary',{hasText:'Missing cells0'}).waitFor();
   const filled=await download();assert.equal(filled.length,10001);assert.ok(filled.slice(1).every(r=>r.every(v=>v&&!['NA','null','-'].includes(v))));
-  await page.click('#dx-p-save');await page.locator('#dx-p-status',{hasText:'Too large for a Scratchpad note'}).waitFor();
+  await page.click('#dx-p-copy');
   await page.fill('#dx-input','name,plan,spend\nAlice,pro,10\nBob,NA,20\nCara,free,\nDan,free,40');await page.click('#dx-load');
-  await page.click('[data-p-mode="drop"]');await page.fill('#dx-p-name','small clean');await page.click('#dx-p-save');
-  await page.locator('#dx-p-status',{hasText:'Saved small_clean'}).waitFor();
+  await page.click('[data-p-mode="drop"]');await page.click('#dx-p-copy');
   await page.goto(origin+'/#algorithms');await page.locator('#al-from').focus();
-  await page.selectOption('#al-from',{label:'small_clean · csv · Notes'});await page.locator('#al-status',{hasText:'2 input rows'}).waitFor();
+  const pick=await page.$eval('#al-from',s=>[...s.options].find(o=>o.text.includes('Copy result CSV'))?.value);assert.ok(pick,'copied result listed');
+  await page.selectOption('#al-from',pick);await page.locator('#al-status',{hasText:'2 input rows'}).waitFor();
   assert.equal(await page.inputValue('#al-input'),'name,plan,spend\nAlice,pro,10\nDan,free,40');
   await page.setViewportSize({width:1280,height:900});await page.click('#scratch-toggle');
   const before=await page.locator('#scratch-panel').boundingBox(),grip=await page.locator('#scratch-resize').boundingBox();
   await page.mouse.move(grip.x+8,grip.y+8);await page.mouse.down();await page.mouse.move(grip.x-292,grip.y-192,{steps:8});await page.mouse.up();
   const after=await page.locator('#scratch-panel').boundingBox();assert.ok(Math.abs(after.width-before.width-300)<=2&&Math.abs(after.height-before.height-200)<=2,JSON.stringify([before,after]));
   await page.locator('#scratch-resize').dblclick();assert.equal(Math.round((await page.locator('#scratch-panel').boundingBox()).width),Math.round(before.width));
+  await page.click('#scratch-history-button');assert.equal(await page.locator('.scratch-hist').count(),2);
+  await page.locator('.scratch-hist',{hasText:'too large to keep'}).waitFor();
+  await page.locator('.scratch-hist').first().getByRole('button',{name:'Keep in note'}).click();
+  await page.locator('#scratch-note-tabs button').first().click();assert.match(await page.inputValue('#scratch-notes'),/^```csv Data_explorer_\d{4}\nname,plan,spend\nAlice,pro,10\nDan,free,40\n```\n$/);
   await page.click('#scratch-close');
-  console.log('Data Profile: 200,000 cells, drop/fill downloads verified, Scratchpad hand-off to Algorithms, diagonal resize');
+  console.log('Data Profile: 200,000 cells, drop/fill downloads verified, copy history hand-off to Algorithms, Keep in note, diagonal resize');
 }
 
 async function smallWorkflows(page){

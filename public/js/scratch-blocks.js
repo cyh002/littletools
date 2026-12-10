@@ -45,3 +45,27 @@ export function withBlock(source, lang, name, body) {
   const sep = !source ? '' : source.endsWith('\n\n') ? '' : source.endsWith('\n') ? '\n' : '\n\n';
   return { text: source + sep + block, replaced: false };
 }
+
+// ---------- Copy history: the last copies made with any Copy button, newest first, tab memory only ----------
+export const HISTORY_MAX = 20, HISTORY_LIMIT = 20000;
+
+/** csv, tsv, json or text, from the copied text itself. */
+export function guessLang(text) {
+  const t = String(text).trim();
+  if (/^[[{]/.test(t)) { try { JSON.parse(t); return 'json'; } catch { /* not JSON */ } }
+  const lines = t.split(/\r?\n/);
+  if (lines.length > 1 && lines[0].includes('\t')) return 'tsv';
+  if (lines.length > 1 && lines[0].includes(',')) return 'csv';
+  return 'text';
+}
+
+/** A new history list with this copy on top. Repeating the latest copy only refreshes its time. Oversized copies keep a stub. */
+export function addHistory(list, text, source, time = Date.now()) {
+  if (!text) return list;
+  if (list[0] && list[0].text === text) return [{ ...list[0], source, time }, ...list.slice(1)];
+  const entry = text.length > HISTORY_LIMIT ? { source, time, size: text.length, tooLarge: true } : { source, time, size: text.length, text, lang: guessLang(text) };
+  return [entry, ...list].slice(0, HISTORY_MAX);
+}
+
+/** "14:02" in the viewer's clock. */
+export const clock = (time) => new Date(time).toTimeString().slice(0, 5);
