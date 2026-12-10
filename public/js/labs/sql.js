@@ -2,6 +2,7 @@
 import { $, el, status, table, download, saveBlob, copyWithFeedback, onSubmitKey } from '../ui.js?v=2';
 import { toCSV } from '../csv.js';
 import { pick, draw, svgString, pngBlob } from './sql-chart.js?v=2';
+import { initSamples } from './sql-sample.js?v=1';
 import { ident, insertAt, profileSQL } from './sql-schema.js?v=1';
 
 const TIMEOUT_MS = 10000;
@@ -24,14 +25,17 @@ function stop(message) {
   status(jobStatus, message, true);
 }
 
-function job(data, statusId = 'sql-status') {
+let onSuccess;
+
+function job(data, statusId = 'sql-status', afterSuccess) {
   if (busy) return status(statusId, 'The SQL engine is busy. Try again when the current operation finishes.');
+  onSuccess = afterSuccess;
   jobStatus = statusId;
   busy = true;
   started = performance.now();
   status(jobStatus, 'Running…');
   if (!worker) {
-    worker = new Worker('/js/sql-engine.js?v=3');
+    worker = new Worker('/js/sql-engine.js?v=4');
     worker.onerror = () => stop('SQL engine failed to load. Run npm install and npm run build before deploying.');
     worker.onmessage = ({ data }) => done(data);
   }
@@ -44,6 +48,7 @@ function done(r) {
   busy = false;
   const ms = Math.round(performance.now() - started);
   if (r.error) return status(jobStatus, r.error, true);
+  onSuccess?.();
   renderSchema(r.schema);
   const root = $('sql-results');
   root.replaceChildren();
@@ -222,6 +227,7 @@ export function load() {
 }
 
 export function init() {
+  initSamples(job);
   $('sql-run').onclick = runQuery;
   onSubmitKey($('query'), runQuery);
   $('sql-reset').onclick = () => job({ type: 'reset' });

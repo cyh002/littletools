@@ -358,6 +358,25 @@ try {
     assert.deepEqual(await page.locator('#sql-results td').allTextContents(), ['7', 'with\ta tab']);
   });
 
+  await check('SQL generates a sample table, exports the full CSV and queries the same rows', async () => {
+    await page.goto(TOOLS + '#sql');
+    await page.locator('#sq-add-view').click();
+    await page.locator('#sq-count').fill('137');
+    await page.locator('#sq-generate').click();
+    assert.equal(await page.locator('#sq-preview tbody tr').count(), 5);
+    const downloading = page.waitForEvent('download');
+    await page.locator('#sq-csv').click();
+    const file = await downloading;
+    const csv = await readFile(await file.path(), 'utf8');
+    assert.equal(csv.split('\r\n').length, 138);
+    assert.equal(file.suggestedFilename(), 'sample_orders.csv');
+    await page.locator('#sq-open').click();
+    await page.locator('#query').fill('SELECT COUNT(*) AS generated_count FROM sample_orders;');
+    await page.locator('#sql-run').click();
+    await page.locator('#sql-results th', { hasText: 'generated_count' }).waitFor();
+    assert.equal(await page.locator('#sql-results td').textContent(), '137');
+  });
+
   await check('Mock API: paste routes, create, try, edit, CORS from another origin, delete', async () => {
     await page.goto(TOOLS + '#mock');
     const f = frameOf(page, 'mock.chriscyanya.com');

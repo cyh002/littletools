@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=36">
-  <script type="module" src="/js/app.js?v=54"></script>
+  <link rel="stylesheet" href="/style.css?v=37">
+  <script type="module" src="/js/app.js?v=55"></script>
 </head>
 <body>
 <header class="top">
@@ -218,6 +218,39 @@
       <div><h2>SQL</h2></div>
       <span class="tag local">in browser</span>
     </div>
+    <div class="actions sample-nav" role="group" aria-label="SQL workspace">
+      <button id="sq-query-view" aria-pressed="true" aria-controls="sq-query-pane">Query</button>
+      <button id="sq-add-view" class="secondary" aria-pressed="false" aria-controls="sq-add-pane">Add table</button>
+    </div>
+    <div id="sq-add-pane" hidden>
+      <div class="panel">
+        <div class="panel-head"><h3>Add table</h3><button id="sq-mode" class="secondary small">Paste SQL</button></div>
+        <div id="sq-fields">
+          <label for="sq-name">Table name</label><input id="sq-name" value="sample_orders" maxlength="48">
+          <div class="sample-labels muted" aria-hidden="true"><span>Column name</span><span>SQL type</span><span>Sample values</span></div>
+          <div id="sq-columns"></div>
+          <div class="actions"><button id="sq-column" class="secondary">+ Add column</button></div>
+        </div>
+        <div id="sq-paste" hidden>
+          <label for="sq-ddl">CREATE TABLE statement</label><textarea id="sq-ddl" rows="6" maxlength="30000" spellcheck="false"></textarea>
+          <div class="actions"><button id="sq-apply">Apply schema</button></div>
+        </div>
+        <div id="sq-generate-controls" class="actions sample-count">
+          <label for="sq-count">Rows to generate</label><input id="sq-count" type="number" min="1" max="10000" step="1" value="100">
+          <button id="sq-generate">Generate rows</button>
+        </div>
+        <p class="status" id="sq-message" role="status"></p>
+      </div>
+      <div id="sq-output" class="panel" hidden>
+        <div class="panel-head"><h3>Data preview</h3><span id="sq-total" class="muted"></span></div>
+        <div id="sq-preview" class="table-wrap"></div>
+        <div class="actions">
+          <button id="sq-open">Open in query editor</button><button id="sq-copy" class="secondary">Copy CSV</button>
+          <button id="sq-csv" class="secondary">Download CSV</button><button id="sq-excel" class="secondary">Download Excel (.xlsx)</button>
+        </div>
+      </div>
+    </div>
+    <div id="sq-query-pane">
     <details class="panel sq-schema" open>
       <summary><h3>Schema</h3> <span class="muted" id="sql-schema-count"></span> <span class="muted sq-hint">Click to insert · Profile</span></summary>
       <div id="sql-schema" class="sq-tables"><p class="muted">Loads with the SQL engine.</p></div>
@@ -291,6 +324,7 @@ ORDER BY total_spend DESC;</textarea>
         </div>
         <div id="sql-results"></div>
       </div>
+    </div>
     </div>
   </section>
 
