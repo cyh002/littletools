@@ -1,6 +1,6 @@
 # LittleTools
 
-A small developer workbench at **https://tools.chriscyanya.com**, reached from the Tools key on link.chriscyanya.com. Twenty-four tool tabs, no accounts, nothing for visitors to configure, no tracking.
+A small developer workbench at **https://tools.chriscyanya.com**, reached from the Tools key on link.chriscyanya.com. Twenty-five tool tabs, no accounts, nothing for visitors to configure, no tracking.
 
 | Key | Tool | What it does | Runs on |
 |---|---|---|---|
@@ -29,10 +29,13 @@ A small developer workbench at **https://tools.chriscyanya.com**, reached from t
 
 | U | IP & Ports | See what any site learns from a visit (network, IP location, TLS and headers, browser fingerprint, refreshable VPN-off baseline comparison, network/timezone heuristics, WebRTC candidate test, rough uniqueness score), then check up to six TCP ports on your own IP or a configured homelab IP | Isolated Worker ([configuration](workers/ip-ports/README.md)) + browser |
 | I | Instagram | Compare followers and following exports; non-reciprocal accounts and mutuals, search, copy and CSV export | Browser |
+| S | Security | HIBP candidate password range check, public DNS/email records (MX, SPF, DMARC, CAA, DS, optional DKIM), OSV exact-version advisory lookup | Browser (direct keyless APIs) |
 
 The standalone HTTP reference moved to [LittleDumps Explorables](https://dumps.chriscyanya.com/explorables/http-status.html). Endpoint Lab retains diagnostic guidance and links directly to status explanations. The old #http hash opens Endpoint Lab; no user data is sent to the reference.
 
 How to use each tool: https://tools.chriscyanya.com/docs (source: `public/docs/`).
+
+Security uses fixed HTTPS destinations only: api.pwnedpasswords.com (padded five-character hash prefix; no active credentials), dns.google (public domain and optional selector), and api.osv.dev (public package/version). Providers receive the visitor IP. No persistence, API keys, Workers or dependencies. Requests require a click, expire after 12 seconds and limit responses to 2 million characters; no automatic retries. Unknown or failed lookups are not safety claims. HIBP email checks link to the official site. Existing Hash, Decode, IP & Ports and HAR capabilities remain separate.
 
 Quick utilities are browser-only and do not persist inputs or require new services. Diff limits: 200,000 total input characters, 400,000 normalized JSON characters; bounded diff search. Cron uses UTC, five fields and an eight-year search horizon. Hash files up to 50 MiB, text up to one million characters. Data Explorer accepts files up to 1 MiB, input up to one million characters, 10,000 rows, 100 columns and 200,000 cells; CSV exports escape formula-like cells. The URL builder never sends requests.
 

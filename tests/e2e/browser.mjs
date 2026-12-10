@@ -713,6 +713,25 @@ try {
     assert.equal(await page.locator('#ig-results').isVisible(),false);
   });
 
+  await check('Security: explicit padded prefix lookup, DNS and OSV results', async () => {
+    await page.route('https://api.pwnedpasswords.com/range/**', async r => {
+      assert.equal(new URL(r.request().url()).pathname, '/range/5BAA6');
+      assert.equal(r.request().headers()['add-padding'], 'true');
+      await r.fulfill({headers:{'access-control-allow-origin':'*'},body:'1E4C9B93F3F0682250B6CF8331B7EE68FD8:42'});
+    });
+    await page.route('https://dns.google/resolve?**', r => r.fulfill({headers:{'access-control-allow-origin':'*'},json:{Status:0,Answer:[]}}));
+    await page.route('https://api.osv.dev/v1/query', r => r.fulfill({headers:{'access-control-allow-origin':'*'},json:{vulns:[{id:'OSV-test'}]}}));
+    await page.goto(TOOLS+'#security');
+    await page.fill('#sec-password','password'); await page.click('#sec-run');
+    await page.waitForFunction(()=>document.querySelector('#sec-status').textContent.includes('42'));
+    assert.equal(await page.inputValue('#sec-password'),'');
+    await page.selectOption('#sec-mode','dns');await page.fill('#sec-domain','example.com');await page.click('#sec-run');
+    await page.waitForFunction(()=>document.querySelector('#sec-status').textContent.includes('DNS results'));
+    await page.selectOption('#sec-mode','osv');await page.fill('#sec-package','lodash');await page.fill('#sec-version','4.17.20');await page.click('#sec-run');
+    await page.waitForFunction(()=>document.querySelector('#sec-status').textContent.includes('1 known advisory'));
+    await page.click('#sec-clear');assert.equal(await page.locator('#sec-result').textContent(),'');
+  });
+
   await check('No console or CSP errors across all tools', async () => {
     const real = errors.filter(e => !/favicon|status of (503|410|429) /.test(e)); // These responses are expected in the checks above.
     if (real.length) console.log(real.join('\n'));
@@ -723,7 +742,7 @@ try {
     const phone = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
     await phone.route('https://challenges.cloudflare.com/turnstile/v0/api.js*', r => r.fulfill({ contentType: 'text/javascript', body: TURNSTILE }));
     const p = await phone.newPage();
-    for (const tab of ['mock', 'webhook', 'paste', 'devices', 'prompts', 'har', 'diff', 'cron', 'hash', 'data', 'algorithms', 'decode', 'instagram', 'ip-ports']) {
+    for (const tab of ['mock', 'webhook', 'paste', 'devices', 'prompts', 'har', 'diff', 'cron', 'hash', 'data', 'algorithms', 'decode', 'instagram', 'ip-ports', 'security']) {
       await p.goto(TOOLS + '#' + tab);
       if (['mock','webhook','paste'].includes(tab)) await p.waitForFunction(t => document.querySelector('.frame-status[data-for="' + t + '"]').hidden, tab);
       const wide = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
