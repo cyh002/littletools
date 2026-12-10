@@ -754,6 +754,37 @@ try {
     const [dummy]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Save dummy file…'}).click()]);assert.deepEqual(await readFile(await dummy.path()),Buffer.alloc(10));
   });
 
+  await check('Files: large ZIP streams to a writable sink',async()=>{
+    await page.goto(TOOLS+'?files-zip-stream=1#files');
+    await page.evaluate(()=>{
+      window.zipStreamTest={bytes:0,closed:false,first:[]};
+      Object.defineProperty(window,'showSaveFilePicker',{configurable:true,value:async opts=>{
+        window.zipStreamTest.name=opts.suggestedName;
+        return {createWritable:async()=>new WritableStream({write(chunk){if(!window.zipStreamTest.bytes)window.zipStreamTest.first=Array.from(chunk.slice(0,4));window.zipStreamTest.bytes+=chunk.byteLength;},close(){window.zipStreamTest.closed=true;}})};
+      }});
+      const block=new Uint8Array(1048576),f=new File(Array(129).fill(block),'large.bin'),dt=new DataTransfer();dt.items.add(f);const input=document.querySelector('#fi-file');input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}));
+    });
+    await page.selectOption('#fi-method','count');await page.fill('#fi-size','3');await page.click('#fi-run');await page.getByRole('button',{name:'Download all as ZIP'}).click();
+    await page.locator('#fi-status',{hasText:'Saved large.bin.parts.zip.'}).waitFor({timeout:60000});
+    const r=await page.evaluate(()=>window.zipStreamTest);assert.equal(r.name,'large.bin.parts.zip');assert.ok(r.closed);assert.ok(r.bytes>129*1048576);assert.deepEqual(r.first,[80,75,3,4]);
+  });
+
+  await check('Files: PDF selection, ZIP roundtrip, signature and password encryption',async()=>{
+    await page.goto(TOOLS+'?file-extra=1#files');const input=page.locator('#fi-file'),run=()=>page.click('#fi-run');
+    const {PDFDocument}=await import('pdf-lib');const source=await PDFDocument.create();source.addPage([100,200]);source.addPage([200,300]);source.addPage([300,400]);
+    const pdf={name:'sample.pdf',mimeType:'application/pdf',buffer:Buffer.from(await source.save())};
+    const getDownload=async()=>{await page.locator('#fi-results .fi-output button').first().waitFor();const [d]=await Promise.all([page.waitForEvent('download'),page.locator('#fi-results .fi-output button').first().click()]);return {name:d.suggestedFilename(),buffer:await readFile(await d.path())};};
+    await page.selectOption('#fi-mode','pdf-pages');await input.setInputFiles(pdf);await page.fill('#fi-pdf-pages','3,1');await run();let d=await getDownload();const reordered=await PDFDocument.load(d.buffer);assert.deepEqual(reordered.getPages().map(p=>p.getWidth()),[300,100]);
+    await page.selectOption('#fi-mode','pdf-merge');await input.setInputFiles([pdf,{...pdf,name:'second.pdf'}]);await run();d=await getDownload();assert.equal((await PDFDocument.load(d.buffer)).getPageCount(),6);
+    const txt={name:'test.txt',mimeType:'text/plain',buffer:Buffer.from('hello file')};
+    await page.selectOption('#fi-mode','zip-create');await input.setInputFiles([txt,{...txt,name:'other.txt'}]);await run();d=await getDownload();assert.equal(d.name,'archive.zip');
+    await page.selectOption('#fi-mode','zip-extract');await input.setInputFiles({...d,mimeType:'application/zip'});await run();await page.locator('#fi-results .fi-output').first().waitFor();assert.equal(await page.locator('#fi-results .fi-output').count(),2);d=await getDownload();assert.equal(d.buffer.toString(),'hello file');
+    await page.selectOption('#fi-mode','inspect');await input.setInputFiles({...pdf,name:'fake.txt'});await run();await page.locator('#fi-results details',{hasText:'Signature'}).waitFor();assert.match(await page.textContent('#fi-results'),/PDF/);
+    await page.selectOption('#fi-mode','encrypt');await input.setInputFiles(txt);await page.fill('#fi-password','a long test password');await run();d=await getDownload();assert.equal(d.name,'encrypted.ltenc');assert.equal(await page.inputValue('#fi-password'),'');
+    await page.selectOption('#fi-mode','decrypt');await input.setInputFiles({...d,mimeType:'application/octet-stream'});await page.fill('#fi-password','wrong password');await run();await page.locator('#fi-status',{hasText:'Wrong password'}).waitFor();
+    await page.fill('#fi-password','a long test password');await run();d=await getDownload();assert.equal(d.name,'test.txt');assert.equal(d.buffer.toString(),'hello file');
+  });
+
   await check('No console or CSP errors across all tools', async () => {
     const real = errors.filter(e => !/favicon|status of (503|410|429) /.test(e)); // These responses are expected in the checks above.
     if (real.length) console.log(real.join('\n'));

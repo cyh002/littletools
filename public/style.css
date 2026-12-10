@@ -939,3 +939,5 @@ body:not(.docs) main { padding-bottom:5rem; }
 
 /* Files: compact local operation preview and explicit downloads. */
 #fi-settings > div {margin-top:.7rem;} #fi-progress {width:100%;accent-color:var(--gold);margin:.4rem 0;} .fi-file-name {overflow-wrap:anywhere;font-size:12px;margin:.25rem 0;} .fi-output-list {display:grid;gap:.3rem;max-height:58vh;overflow:auto;} .fi-output {display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.5rem;border:1px solid var(--line);border-radius:5px;} .fi-output>div {min-width:0;overflow-wrap:anywhere;} .fi-output strong {font-size:13px;} .fi-output button {flex:0 0 auto;} .fi-order {padding-left:1.3rem;max-height:16rem;overflow:auto;} .fi-order li {display:flex;align-items:center;gap:.3rem;margin:.25rem 0;} .fi-order span {flex:1;min-width:0;overflow-wrap:anywhere;} #fi-actions {flex-wrap:wrap;} #files .panel-head {flex-wrap:wrap;}
+
+#fi-results .ex-group summary {overflow-wrap:anywhere;} #fi-results .ex-value {white-space:pre-wrap;overflow-wrap:anywhere;} #fi-password {font-family:var(--mono);}
