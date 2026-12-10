@@ -877,3 +877,5 @@ table.hr-kv { width: 100%; border-collapse: collapse; font: 12px var(--mono); }
 .al-bin .al-range-label { font-size: 10px; }
 .al-details { margin: .65rem 0; }
 @media (max-width: 480px) { .al-weight { grid-template-columns: minmax(0,1fr) minmax(0,7rem); } .al-tile strong { font-size: 18px; } }
+
+.al-chart { margin: 1rem 0; } .al-chart svg { width: 100%; display: block; } .al-chart-legend { display:flex; flex-wrap:wrap; gap:.65rem; font-size:11px; } .al-chart-legend .positive {color:var(--ok)} .al-chart-legend .negative {color:var(--bad)} .al-chart-legend .threshold {color:var(--gold-text)}

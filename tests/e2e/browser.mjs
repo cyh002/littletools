@@ -556,6 +556,9 @@ try {
     const before=await page.textContent('#al-results .al-matrix');
     await page.locator('#al-controls input[type=range]').fill('80');
     assert.notEqual(await page.textContent('#al-results .al-matrix'),before);
+    await page.locator('#al-controls select').first().selectOption('counts');
+    assert.equal(await page.locator('#al-source').isVisible(),false);
+    assert.match(await page.textContent('#al-results .al-matrix'),/85/);
     await page.selectOption('#al-mode','split');
     assert.equal(await page.locator('#al-controls input[type=range]').inputValue(),'50');
     await page.fill('#al-input','a,b\n1');

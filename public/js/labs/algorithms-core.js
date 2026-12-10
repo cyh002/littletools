@@ -71,7 +71,7 @@ export function optimize(items,budget){
 }
 export function balance(rows,scores,count,seed,balanced=true){
   count=integer(count,2,20,'Groups');if(rows.length<count)throw Error('More groups than participants.');
-  const a=shuffle(rows.map((row,i)=>({row,score:numeric(scores[i],'Score')})),seed);
+  const a=shuffle(rows.map((row,i)=>{const score=numeric(scores[i],'Score');if(score<0)throw Error('Group scores must be nonnegative.');return {row,score};}),seed);
   if(balanced)a.sort((a,b)=>b.score-a.score);
   const groups=Array.from({length:count},()=>({members:[],total:0}));
   for(const x of a){const g=[...groups].sort((a,b)=>a.members.length-b.members.length||(balanced?a.total-b.total:0))[0];g.members.push(x.row);g.total+=x.score;}return groups;

@@ -1039,11 +1039,11 @@ ORDER BY total_spend DESC;</textarea>
     <div class="columns">
       <div class="panel">
         <label for="al-mode">Task</label><select id="al-mode"></select>
-        <div class="panel-head al-input-head"><label for="al-input">CSV, TSV or JSON array</label><div class="actions tight"><button id="al-example" class="secondary small" type="button">Example</button><button id="al-clear" class="secondary small" type="button">Clear</button></div></div>
+        <div id="al-source"><div class="panel-head al-input-head"><label for="al-input">CSV, TSV or JSON array</label><div class="actions tight"><button id="al-example" class="secondary small" type="button">Example</button><button id="al-clear" class="secondary small" type="button">Clear</button></div></div>
         <textarea id="al-input" rows="8" spellcheck="false" autocomplete="off" placeholder="Paste data with headers"></textarea>
         <label class="cv-drop" for="al-file"><strong>Open data file</strong><span class="muted">CSV · TSV · JSON · 1 MiB</span></label><input id="al-file" class="cv-file" type="file" accept=".csv,.tsv,.json,.txt,text/csv,application/json,text/plain">
         <div id="al-other-box" hidden><label for="al-other">List B · paste with headers</label><textarea id="al-other" rows="6" spellcheck="false" autocomplete="off"></textarea></div>
-        <div id="al-controls"></div><p id="al-status" class="status" role="status"></p>
+        </div><div id="al-controls"></div><p id="al-status" class="status" role="status"></p>
       </div>
       <div class="panel">
         <div class="panel-head"><h3>Results</h3><span class="pill ok">Live</span></div>

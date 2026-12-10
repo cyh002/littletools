@@ -522,7 +522,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
       <li><b>Fuzzy match:</b> paste both lists with headers; choose columns and threshold. Normalized Levenshtein similarity, independent best matches. Up to 200 values per list, 128 characters each; comparison work is capped.</li>
       <li><b>Preference allocation:</b> first column is person; remaining columns are choices in preference order. Set capacities. Exact maximum assignments followed by minimum total rank; deterministic tie order. Up to 100 people and 30 choices.</li>
       <li><b>Budget optimizer:</b> map item, cost and value; adjust budget and require/exclude items. Exact 0–1 knapsack for up to 24 items, costs and budget up to two decimal places.</li>
-      <li><b>Balanced groups:</b> choose person, optional numeric score, number of groups and seed. Equal-size greedy balancing, not guaranteed optimal. Up to 1,000 participants and 20 groups.</li>
+      <li><b>Balanced groups:</b> choose person, optional nonnegative numeric score, number of groups and seed. Equal-size greedy balancing, not guaranteed optimal. Up to 1,000 participants and 20 groups.</li>
       <li><b>Classification:</b> binary labels and probabilities from 0 to 1; select positive label and adjust threshold (positive if probability ≥ threshold). Also accepts actual/predicted labels or manually entered counts. Undefined metrics show a dash.</li>
     </ul><p>Inputs stay in tab memory; no upload or persistence. General limits: 1 MiB file, one million characters, 10,000 rows, 100 columns and 200,000 cells. Preview capped at 100 rows; exports include all. CSV escapes formula-like cells.</p></details>
   </section>

@@ -47,20 +47,23 @@ function row(){const r=el('div',undefined,'row al-fields');root().append(r);retu
 function columns(d=data){return d.columns.map((c,i)=>[i,c]);}
 function col(label,key,def,d=data,parent=root(),callback=render){return select(label,key,columns(d),Math.min(def,d.columns.length-1),parent,callback);}
 function idx(k,def=0){return Number(val(k,def));}
+function labelValues(){const a=data.rows.map(r=>string(r[idx('actual')]));if(val('kind','probability')==='labels')a.push(...data.rows.map(r=>string(r[idx('predicted',1)])));return [...new Set(a)];}
 function uniqueChoices(){return [...new Set(data.rows.flatMap(r=>r.slice(1).filter(v=>v!==null&&String(v).trim()).map(string)))];}
-function reseed(){set('seed',String(crypto.getRandomValues(new Uint32Array(1))[0]),false);buildControls();render();}
+function reseed(){set('seed',String(crypto.getRandomValues(new Uint32Array(1))[0]),false);rebuild();}
+function rebuild(){try{buildControls();render();}catch(e){result().replaceChildren();status('al-status',e.message,true);}}
 function buildControls(){
   root().replaceChildren();if(!data)return;
+  $('al-source').hidden=mode==='eval'&&val('kind','probability')==='counts';
   switch(mode){
     case 'split': {
-      select('Operation','operation',[['split','Split A / B'],['sample','Random sample'],['shuffle','Shuffle']], 'split',root(),()=>{buildControls();render();});
+      select('Operation','operation',[['split','Split A / B'],['sample','Random sample'],['shuffle','Shuffle']], 'split',root(),rebuild);
       if(val('operation','split')!=='shuffle')range(val('operation','split')==='sample'?'Sample %':'Dataset A %','ratio',70,0,100);
       const r=row();input('Seed','seed','42',{type:'text',parent:r});action('Reseed',reseed,r);
       if(val('operation','split')!=='shuffle')select('Stratify by','strata',[[-1,'None'],...columns()],-1);
       break;
     }
     case 'rank': {
-      col('Option label','label',0,data,root(),()=>{buildControls();render();});
+      col('Option label','label',0,data,root(),rebuild);
       select('Scale','scale',[['normalized','Normalize each criterion (0–1)'],['raw','Raw weighted score']],'normalized');
       const others=columns().filter(([i])=>i!==idx('label'));if(others.length>20)throw Error('Ranking supports up to 20 criteria.');
       for(const [i,c] of others){const r=el('div',undefined,'al-weight');root().append(r);
@@ -78,27 +81,32 @@ function buildControls(){
       break;
     }
     case 'budget':{
-      col('Item','label',0);const r=row();col('Cost','cost',1,data,r,()=>{buildControls();render();});col('Value','value',2,data,r);
+      col('Item','label',0,data,root(),rebuild);const r=row();col('Cost','cost',1,data,r,rebuild);col('Value','value',2,data,r);
       const costs=data.rows.map(x=>Number(x[idx('cost',1)]));const max=Math.min(1e9,Math.max(1,Math.ceil(costs.reduce((s,c)=>s+(Number.isFinite(c)&&c>0?c:0),0))));
       const n=input('Budget','budget',Math.round(max*.5*100)/100,{min:0,max:1e9,step:.01});const slider=el('input');slider.type='range';slider.min=0;slider.max=Math.max(max,Number(n.value)||0);slider.step=.01;slider.value=n.value;slider.setAttribute('aria-label','Adjust budget');n.addEventListener('input',()=>{slider.max=Math.max(max,Number(n.value)||0);slider.value=n.value;});slider.oninput=()=>{n.value=slider.value;set('budget',slider.value);};root().append(slider);
+      const details=el('details',undefined,'al-details');details.append(el('summary','Require / exclude items'));root().append(details);
+      details.open=Boolean(val('locksOpen',false));details.ontoggle=()=>set('locksOpen',details.open,false);
+      const list=el('div',undefined,'al-item-list');details.append(list);
+      data.rows.forEach((r,i)=>{const line=el('div',undefined,'al-item'),label=el('span',text(r[idx('label')]));line.append(label);
+        const s=el('select');s.setAttribute('aria-label','Selection for '+text(r[idx('label')]));for(const [v,t] of [['auto','Auto'],['include','Require'],['exclude','Exclude']])s.add(new Option(t,v));s.value=val('item:'+i,'auto');s.onchange=()=>set('item:'+i,s.value);line.append(s);list.append(line);});
       break;
     }
     case 'groups':{
-      col('Participant','label',0);select('Method','method',[['balanced','Balance numeric scores'],['random','Random equal-size groups']],'balanced',root(),()=>{buildControls();render();});
+      col('Participant','label',0);select('Method','method',[['balanced','Balance numeric scores'],['random','Random equal-size groups']],'balanced',root(),rebuild);
       if(val('method','balanced')==='balanced')col('Score','score',1);
       range('Number of groups','count',3,2,Math.max(2,Math.min(20,data.rows.length)));const r=row();input('Seed','seed','42',{type:'text',parent:r});action('Reseed',reseed,r);break;
     }
     case 'eval':{
-      select('Input type','kind',[['probability','Labels + probabilities'],['labels','Actual + predicted labels'],['counts','Manual TP / FP / FN / TN']],'probability',root(),()=>{buildControls();render();});
+      select('Input type','kind',[['probability','Labels + probabilities'],['labels','Actual + predicted labels'],['counts','Manual TP / FP / FN / TN']],'probability',root(),()=>{signature='';load();});
       if(val('kind','probability')==='counts'){
         const grid=el('div',undefined,'al-grid');root().append(grid);
         for(const [key,n,v] of [['tp','True positive',85],['fn','False negative',10],['fp','False positive',15],['tn','True negative',90]])input(n,key,v,{min:0,max:1e9,step:1,parent:grid});
       }else{
-        col('Actual label','actual',0,data,root(),()=>{delete settings().positive;buildControls();render();});
-        col(val('kind','probability')==='labels'?'Predicted label':'Probability of positive','predicted',1);
-        const labels=[...new Set(data.rows.map(r=>string(r[idx('actual')])) )];
-        if(labels.length>2)throw Error('Binary classification supports at most two actual labels.');
-        if(labels.length)select('Positive label','positive',labels.map(x=>[x,x]),labels.includes('1')?'1':labels[0]);
+        col('Actual label','actual',0,data,root(),()=>{delete settings().positive;rebuild();});
+        col(val('kind','probability')==='labels'?'Predicted label':'Probability of positive','predicted',1,data,root(),val('kind','probability')==='labels'?rebuild:render);
+        const labels=labelValues();
+        if(labels.length>2)root().append(el('p','Choose columns containing binary labels.','muted'));
+        if(labels.length&&labels.length<=2)select('Positive label','positive',labels.map(x=>[x,x]),labels.includes('1')?'1':labels[0]);
         if(val('kind','probability')==='probability')range('Threshold %','threshold',50,0,100);
       }break;
     }
@@ -111,15 +119,26 @@ function bar(label,value,max,display,parent=result(),tone=''){
   const r=el('div',undefined,'al-bar '+tone),h=el('div',undefined,'al-range-label'),p=el('progress');
   h.append(el('span',label),el('strong',display));p.max=Math.max(max,1e-12);p.value=Math.max(0,Math.min(p.max,value));p.setAttribute('aria-label',label);r.append(h,p);parent.append(r);
 }
-function section(label,cols,rows,name='results',parent=result()){
+function section(label,cols,rows,name='results',parent=result(),preview=true){
   const h=el('div',undefined,'panel-head'),heading=el('h3',label),actions=el('div',undefined,'actions tight');
   h.append(heading,actions);parent.append(h);
   const csv=()=>toCSV([cols,...rows.map(r=>r.map(v=>v!==null&&typeof v==='object'?JSON.stringify(v):v))]);
   action('Copy CSV',()=>copyWithFeedback(actions.firstElementChild,csv()),actions);
   action('Download',()=>download(name+'.csv','\uFEFF'+csv(),'text/csv;charset=utf-8'),actions);
+  if(!preview)return;
   const wrap=el('div',undefined,'table-wrap');wrap.append(table(cols,rows.slice(0,100).map(r=>r.map(v=>{const t=text(v);return t.length>300?t.slice(0,300)+'…':t;}))));parent.append(wrap);
   if(rows.length>100)parent.append(el('p','Showing 100 of '+rows.length+' rows · exports include all.','muted'));
   outputs.push({name,cols,rows});
+}
+function probabilityChart(scores,actual,threshold){
+  const wrap=el('div',undefined,'al-chart'),header=el('div',undefined,'panel-head');header.append(el('h3','Probability distribution'),el('span','Threshold '+pct(threshold),'muted'));wrap.append(header);
+  const svg=(tag,attrs)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));return n;};
+  const chart=svg('svg',{viewBox:'0 0 320 112',role:'img','aria-label':'Histogram of actual positive and negative probabilities, threshold '+pct(threshold)});
+  const bins=Array.from({length:10},()=>[0,0]);scores.forEach((p,i)=>bins[Math.min(9,Math.floor(p*10))][actual[i]]++);
+  const max=Math.max(1,...bins.flat());for(const [i,b] of bins.entries()){for(let j=0;j<2;j++){const h=72*b[j]/max;chart.append(svg('rect',{x:12+i*29+j*13,y:83-h,width:11,height:h,rx:2,fill:j?'#8fb5a0':'#e8946b'}));}}
+  chart.append(svg('line',{x1:12+290*threshold,x2:12+290*threshold,y1:5,y2:87,stroke:'#f0c419','stroke-width':2,'stroke-dasharray':'3 3'}));
+  for(const [x,t] of [[12,'0%'],[157,'50%'],[302,'100%']]){const label=svg('text',{x,y:102,'text-anchor':x===12?'start':x===302?'end':'middle',fill:'currentColor','font-size':10});label.textContent=t;chart.append(label);}
+  const legend=el('div',undefined,'al-chart-legend');legend.append(el('span','● Actual positive','positive'),el('span','● Actual negative','negative'),el('span','┆ Threshold','threshold'));wrap.append(chart,legend);return wrap;
 }
 function render(){
   result().replaceChildren();outputs=[];if(!data)return;
@@ -166,9 +185,6 @@ function render(){
       case 'budget':{
         const budget=numeric(val('budget',0),'Budget'),items=rows.map((r,i)=>({cost:r[idx('cost',1)],value:r[idx('value',2)],mode:val('item:'+i,'auto')})),o=optimize(items,budget);
         statGrid([['Used',fmt(o.cost)],['Remaining',fmt(budget-o.cost)],['Total value',fmt(o.value)]]);bar('Budget used',o.cost,budget,budget?pct(o.cost/budget):'0%');
-        const list=el('div',undefined,'al-item-list');result().append(list);
-        rows.forEach((r,i)=>{const line=el('div',undefined,'al-item '+(o.chosen.has(i)?'chosen':'')),label=el('span',(o.chosen.has(i)?'✓ ':'– ')+text(r[idx('label')])+' · '+fmt(Number(items[i].cost))+' / '+fmt(Number(items[i].value)));line.append(label);
-          const s=el('select');s.setAttribute('aria-label','Selection for '+text(r[idx('label')]));for(const [v,t] of [['auto','Auto'],['include','Require'],['exclude','Exclude']])s.add(new Option(t,v));s.value=items[i].mode;s.onchange=()=>{set('item:'+i,s.value);result().querySelectorAll('.al-item select')[i]?.focus();};line.append(s);list.append(line);});
         section('Selected items',cols,rows.filter((_,i)=>o.chosen.has(i)),'selection');break;
       }
       case 'groups':{
@@ -181,7 +197,7 @@ function render(){
         if(balanced)result().append(el('p','Equal-size greedy heuristic; not guaranteed globally optimal.','muted'));break;
       }
       case 'eval':{
-        const kind=val('kind','probability');let m;
+        const kind=val('kind','probability');let m,chart=null;
         if(kind==='counts')m=metrics(...['tp','fp','fn','tn'].map(k=>val(k,{tp:85,fp:15,fn:10,tn:90}[k])));
         else{
           const positive=val('positive','1'),actual=rows.map(r=>string(r[idx('actual')])===positive?1:0),threshold=val('threshold',50)/100;
@@ -189,27 +205,27 @@ function render(){
           if(kind==='labels'){const predicted=rows.map(r=>string(r[idx('predicted',1)]));const all=new Set([...labels,...predicted]);if(all.size>2||[...all].some(x=>!x.trim()||x==='null'))throw Error('Actual and predicted labels must share the same binary vocabulary.');m=confusion(actual,predicted.map(x=>x===positive?1:0),.5);}
           else{
             const scores=rows.map(r=>numeric(r[idx('predicted',1)],'Probability'));m=confusion(actual,scores,threshold);
-            const hist=el('div',undefined,'al-hist');result().append(hist);const buckets=Array.from({length:10},()=>[0,0]);scores.forEach((p,i)=>buckets[Math.min(9,Math.floor(p*10))][actual[i]]++);const max=Math.max(1,...buckets.flat());
-            for(const [i,b] of buckets.entries()){const bucket=el('div',undefined,'al-bin');bucket.append(el('span',i*10+'–'+(i+1)*10+'%','muted'));bar('Actual positive',b[1],max,String(b[1]),bucket,'positive');bar('Actual negative',b[0],max,String(b[0]),bucket,'negative');hist.append(bucket);}
+            chart=probabilityChart(scores,actual,threshold);
           }
         }
         const matrix=el('table',undefined,'al-matrix');matrix.append(table(['Actual ↓ / predicted →','Positive','Negative'],[['Positive',m.tp,m.fn],['Negative',m.fp,m.tn]]).tHead);const body=el('tbody');for(const [i,vals] of [['Positive',m.tp,m.fn],['Negative',m.fp,m.tn]].entries()){const tr=el('tr');for(const [j,v] of vals.entries()){const cell=el(j===0?'th':'td',String(v));if(j===1||j===2)cell.className=j===i+1?'positive':'negative';tr.append(cell);}body.append(tr);}matrix.append(body);result().append(matrix);
         const measures=[['Accuracy',m.accuracy],['Precision',m.precision],['Recall',m.recall],['F1',m.f1],['Specificity',m.specificity],['Balanced accuracy',m.balancedAccuracy]];
         statGrid(measures.map(([k,v])=>[k,pct(v)]));
-        section('Metrics',['Metric','Value'],[['TP',m.tp],['FP',m.fp],['FN',m.fn],['TN',m.tn],...measures],'classification');break;
+        if(chart)result().append(chart);
+        section('Export metrics',['Metric','Value'],[['TP',m.tp],['FP',m.fp],['FN',m.fn],['TN',m.tn],...measures],'classification',result(),false);break;
       }
     }
-    status('al-status',rows.length.toLocaleString()+' input rows · live');
+    status('al-status',mode==='eval'&&val('kind','probability')==='counts'?'Manual counts · live':rows.length.toLocaleString()+' input rows · live');
   }catch(e){result().replaceChildren();outputs=[];status('al-status',e.message,true);}
 }
 function load(){
   clearTimeout(timer);result().replaceChildren();outputs=[];
   try{
-    data=dataRows($('al-input').value);other=mode==='fuzzy'?dataRows($('al-other').value):null;
+    data=mode==='eval'&&val('kind','probability')==='counts'?{columns:['Actual','Probability'],rows:[]}:dataRows($('al-input').value);other=mode==='fuzzy'?dataRows($('al-other').value):null;
     if(mode==='budget'&&data.rows.length>24)throw Error('Budget limit: 24 items.');
     if(mode==='rank'&&data.rows.length>1000)throw Error('Ranking limit: 1,000 rows.');
     if(mode==='groups'&&data.rows.length>1000)throw Error('Groups limit: 1,000 participants.');
-    const s=JSON.stringify([mode,data.columns,other?.columns,mode==='pref'?uniqueChoices():null,mode==='budget'||mode==='groups'?data.rows.length:null]);
+    const s=JSON.stringify([mode,data.columns,other?.columns,mode==='pref'?uniqueChoices():null,mode==='budget'?data.rows:mode==='groups'?data.rows.length:null,mode==='eval'?labelValues():null]);
     if(s!==signature){signature=s;buildControls();}
     render();
   }catch(e){data=null;signature='';root().replaceChildren();status('al-status',e.message,true);}
@@ -223,7 +239,7 @@ function choose(next,reset=false){
   clearTimeout(timer);fileGeneration++;mode=next;data=null;signature='';fuzzyCache=null;
   if(reset||!state[mode])state[mode]={raw:samples[mode],other:fuzzySample,settings:{}};
   $('al-mode').value=mode;$('al-input').value=state[mode].raw;$('al-other').value=state[mode].other;
-  $('al-other-box').hidden=mode!=='fuzzy';$('al-description').textContent=descriptions[mode];load();
+  $('al-source').hidden=false;$('al-other-box').hidden=mode!=='fuzzy';$('al-description').textContent=descriptions[mode];load();
 }
 export function init(){
   for(const [v,t] of Object.entries(modes))$('al-mode').add(new Option(t,v));
