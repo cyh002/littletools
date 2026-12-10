@@ -377,7 +377,7 @@ ORDER BY total_spend DESC;</textarea>
   </section>
 
   <!-- 05 Decode -->
-  <section id="decode" class="lab" hidden>
+  <section id="decode" class="lab" data-no-history hidden>
     <div class="section-head">
       <div><h2>Decode</h2></div>
       <span class="tag local">in browser</span>
@@ -439,7 +439,7 @@ ORDER BY total_spend DESC;</textarea>
   </section>
 
   <!-- 08 Endpoint Lab -->
-  <section id="endpoint" class="lab" hidden>
+  <section id="endpoint" class="lab" data-no-history hidden>
     <div class="section-head"><div><h2>Endpoint Lab</h2></div><span class="tag local">direct requests</span></div>
     <div class="columns">
       <div class="panel">
@@ -937,7 +937,7 @@ ORDER BY total_spend DESC;</textarea>
     </div>
   </section>
 
-  <section id="har" class="lab" hidden>
+  <section id="har" class="lab" data-no-history hidden>
     <div class="section-head">
       <div><h2>HAR</h2></div>
       <span class="tag local">in browser</span>
@@ -1097,9 +1097,9 @@ ORDER BY total_spend DESC;</textarea>
       <div class="dx-heat-wrap"><canvas id="dx-p-heat" role="img" aria-label="Missing-value map"></canvas></div>
       <p id="dx-p-heat-note" class="muted"></p>
       <div id="dx-p-cards" class="dx-cards"></div>
-      <div class="actions"><input id="dx-p-name" class="dx-name" aria-label="Name for the Scratchpad block" value="data_clean" maxlength="40" autocomplete="off" spellcheck="false"><button id="dx-p-save" class="secondary" type="button">Save to Scratchpad</button><button id="dx-p-csv" class="secondary" type="button">Download result CSV</button></div>
+      <div class="actions"><button id="dx-p-copy" class="secondary" type="button">Copy result CSV</button><button id="dx-p-csv" class="secondary" type="button">Download result CSV</button></div>
       <p id="dx-p-status" class="status" role="status"></p>
-      <p class="muted">Result = filtered rows and selected columns with the missing-value setting applied. Saves a <code>```csv name</code> block in the Scratchpad, ready for Algorithms.</p>
+      <p class="muted">Result = filtered rows and selected columns with the missing-value setting applied. Copies also land in Scratchpad › History, ready for From Scratchpad in Algorithms.</p>
     </div>
   </section>
 
@@ -1269,6 +1269,7 @@ ORDER BY total_spend DESC;</textarea>
     <div id="scratch-tabs" class="scratch-tabs scratch-tab-bar" role="group" aria-label="Notes and to-do">
       <div id="scratch-note-tabs" class="scratch-note-strip" role="group" aria-label="Note tabs"></div>
       <button id="scratch-note-add" type="button" class="secondary small" aria-label="Add note (up to 10)" title="Add note (up to 10)">+</button>
+      <button id="scratch-history-button" data-scratch-view="history" type="button" class="secondary small" aria-pressed="false" title="Everything you copied in this tab">History <span id="scratch-history-badge" class="scratch-count" hidden>0</span></button>
       <button id="scratch-todo-button" data-scratch-view="todo" type="button" class="secondary small" aria-pressed="false">To-do</button>
     </div>
     <div id="scratch-notes-view">
@@ -1285,6 +1286,11 @@ ORDER BY total_spend DESC;</textarea>
       <form id="scratch-form" class="scratch-add-row"><label for="scratch-new" class="sr-only">New task</label><input id="scratch-new" placeholder="Add a task…" maxlength="300" autocomplete="off"><button id="scratch-add" type="submit">Add</button></form>
       <div class="panel-head"><span id="scratch-progress" class="muted"></span><button id="scratch-clear-done" class="secondary small" type="button">Clear done</button></div>
       <ul id="scratch-list" class="scratch-list"></ul>
+    </div>
+    <div id="scratch-history-view" hidden>
+      <div class="panel-head"><span id="scratch-history-count" class="muted"></span><button id="scratch-history-clear" class="secondary small" type="button">Clear history</button></div>
+      <ul id="scratch-history-list" class="scratch-history" aria-label="Copy history"></ul>
+      <p class="muted scratch-privacy">Last 20 copies · this tab only, never saved · Keep in note to save one.</p>
     </div>
     <div class="actions scratch-actions"><button id="scratch-copy" type="button" class="secondary small">Copy all</button><button id="scratch-clear" type="button" class="secondary small">Clear all</button></div>
     <label class="check scratch-remember"><input id="scratch-remember" type="checkbox"> Remember on this browser</label>

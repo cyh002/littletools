@@ -28,16 +28,23 @@ export function button(label, fn) {
 
 export const copy = (text) => navigator.clipboard.writeText(text);
 
+let copyListener = null;
+/** The Scratchpad's copy history registers here to hear every Copy press (recorded even if the clipboard refuses). */
+export function onCopy(fn) { copyListener = fn; }
+
 /** Copy text, then flash "Copied" on the button that asked for it. */
 export async function copyWithFeedback(btn, text) {
+  // Remember the real label once, so a second press during the "Copied ✓" flash neither loses nor keeps it.
+  if (!btn.dataset.copyLabel) btn.dataset.copyLabel = btn.textContent;
+  try { copyListener?.(String(text ?? ''), btn); } catch { /* history is best-effort */ }
+  clearTimeout(btn._copyTimer);
   try {
     await copy(text);
-    const label = btn.textContent;
     btn.textContent = 'Copied ✓';
-    setTimeout(() => { btn.textContent = label; }, 1200);
   } catch {
     btn.textContent = 'Copy failed';
   }
+  btn._copyTimer = setTimeout(() => { btn.textContent = btn.dataset.copyLabel; }, 1200);
 }
 
 /** Save a Blob as a file. */

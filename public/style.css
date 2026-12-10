@@ -1021,4 +1021,13 @@ button.scratch-resize:active { transform:none; box-shadow:none; }
 .dx-stats dt { color:var(--muted); }
 .dx-stats dd { margin:0 0 .2rem; overflow:hidden; text-overflow:ellipsis; }
 .dx-flags { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:.2rem; font-size:12px; color:var(--bad); }
-.actions .dx-name { width:12rem; flex:0 1 12rem; max-width:100%; margin:0; }
+
+/* Scratchpad copy history: the last copies from any tool, newest first. */
+.scratch-history { list-style:none; margin:.4rem 0; padding:0; display:flex; flex-direction:column; gap:.45rem; }
+.scratch-hist { border:1px solid var(--line); border-radius:6px; background:var(--field); padding:.45rem .55rem; display:flex; flex-direction:column; gap:.3rem; min-width:0; }
+.scratch-hist-meta { display:flex; justify-content:space-between; gap:.5rem; font:12px var(--mono); color:var(--muted); flex-wrap:wrap; }
+.scratch-hist-meta strong { color:var(--ink); font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+.scratch-hist-text { margin:0; max-height:7.5rem; overflow:auto; white-space:pre; font:12px/1.45 var(--mono); color:var(--ink); background:var(--bg); border-radius:4px; padding:.35rem .45rem; }
+.scratch-hist-actions { display:flex; gap:.35rem; }
+#scratch-history-button[aria-pressed=true] { border-color:var(--gold); color:var(--gold-text); background:var(--panel-hi); }
+.scratch-panel.sized #scratch-history-view:not([hidden]) { flex:1; min-height:0; overflow:auto; }

@@ -4,8 +4,7 @@ import {toCSV} from '../csv.js';
 import {highlight} from '../pretty-json.js?v=2';
 import {profileTable,tokenCounts,plainCSV,KINDS,DEFAULT_TOKENS} from './profile-core.js?v=1';
 import {fmt} from './sql-chart.js?v=2';
-import {bindScratchSelect,saveToScratchpad} from '../scratchpad.js?v=3';
-import {blockName} from '../scratch-blocks.js?v=1';
+import {bindScratchSelect} from '../scratchpad.js?v=4';
 
 const value=id=>$(id).value;
 const set=(id,v)=>{$(id).value=v;};
@@ -302,14 +301,10 @@ function initProfile(){
   for(const b of document.querySelectorAll('[data-p-mode]'))b.onclick=()=>{prof.mode=b.dataset.pMode;renderProfile();};
   listen('dx-p-iqr','change',()=>{prof.iqr=Number(value('dx-p-iqr'));renderProfile();});
   $('dx-p-csv').onclick=()=>{if(lastProfile)download('data-result.csv','﻿'+toCSV([outputColumns,...lastProfile.rows.map(r=>r.map(v=>v!==null&&typeof v==='object'?JSON.stringify(v):v))]),'text/csv;charset=utf-8');};
-  $('dx-p-save').onclick=()=>{
-    if(!lastProfile)return;const name=blockName(value('dx-p-name'));set('dx-p-name',name);
-    try{const r=saveToScratchpad('csv',name,plainCSV(outputColumns,lastProfile.rows));status('dx-p-status',(r.replaced?'Replaced ':'Saved ')+name+' in Scratchpad › '+r.note+' · pick it from “From Scratchpad” in Algorithms.');}
-    catch(e){status('dx-p-status',e.message,true);}
-  };
+  $('dx-p-copy').onclick=()=>{if(lastProfile)copyWithFeedback($('dx-p-copy'),plainCSV(outputColumns,lastProfile.rows));};
   bindScratchSelect($('dx-from'),b=>{
     fileGeneration++;set('dx-input',b.body);set('dx-format',b.lang);set('dx-filter','');loadData();
-    if(data){status('dx-status','Loaded '+b.label+' from Scratchpad · '+n0(data.rows.length)+' rows');if(b.name)set('dx-p-name',blockName(b.name.replace(/_clean$/,'')+'_clean'));}
+    if(data)status('dx-status','Loaded '+b.label+' from Scratchpad · '+n0(data.rows.length)+' rows');
   });
 }
 function initData(){

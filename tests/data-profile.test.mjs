@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {profileTable,tokenCounts,plainCSV,guessKind,MISSING_TOKENS} from '../public/js/labs/profile-core.js';
-import {dataBlocks,withBlock,blockName} from '../public/js/scratch-blocks.js';
+import {dataBlocks,withBlock,blockName,addHistory,guessLang,HISTORY_MAX} from '../public/js/scratch-blocks.js';
 import {validateScratch} from '../public/js/scratchpad.js';
 import {dataRows} from '../public/js/labs/quick-core.js';
 
@@ -110,4 +110,24 @@ test('Scratchpad size is validated and optional', () => {
   assert.equal(validateScratch({}).size, null);
   assert.deepEqual(validateScratch({size: {w: 100, h: 9000}}).size, {w: 320, h: 4000});
   assert.equal(validateScratch({size: {w: 'x', h: 3}}).size, null);
+});
+
+test('copy history keeps the newest 20, de-duplicates repeats and stubs oversized copies', () => {
+  let h = [];
+  h = addHistory(h, 'a,b\n1,2', 'Data explorer · Copy result CSV', 1);
+  h = addHistory(h, 'a,b\n1,2', 'Data explorer · Copy result CSV', 2);
+  assert.equal(h.length, 1);
+  assert.equal(h[0].time, 2);
+  h = addHistory(h, '', 'empty');
+  assert.equal(h.length, 1);
+  h = addHistory(h, 'x'.repeat(20001), 'SQL · Copy');
+  assert.deepEqual([h[0].tooLarge, h[0].text, h[0].size], [true, undefined, 20001]);
+  for (let i = 0; i < 30; i++) h = addHistory(h, 'v' + i, 'JSON · Copy', i);
+  assert.equal(h.length, HISTORY_MAX);
+  assert.equal(h[0].text, 'v29');
+  assert.equal(guessLang('[{"a":1}]'), 'json');
+  assert.equal(guessLang('a,b\n1,2'), 'csv');
+  assert.equal(guessLang('a\tb\n1\t2'), 'tsv');
+  assert.equal(guessLang('{not json'), 'text');
+  assert.equal(guessLang('hello'), 'text');
 });
