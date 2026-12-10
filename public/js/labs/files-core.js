@@ -4,7 +4,7 @@ export function safeName(name){
   const n=String(name).trim();if(!n||n.length>240||n==='.'||n==='..'||/[\x00-\x1f<>:"/\\|?*]/.test(n)||/[. ]$/.test(n)||/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(n))throw Error('Use a portable filename without paths or reserved characters.');return n;
 }
 export function splitPlan(name,size,method,value){
-  safeName(name);if(!Number.isSafeInteger(size)||size<0||size>MAX_BYTES)throw Error('Select a file up to 16 GiB.');
+  safeName(name);if(name.length>220)throw Error('Filename too long for numbered parts.');if(!Number.isSafeInteger(size)||size<0||size>MAX_BYTES)throw Error('Select a file up to 16 GiB.');
   if(!Number.isSafeInteger(value)||value<1)throw Error('Enter a positive whole number.');
   if(method==='count'&&(value>MAX_PARTS||value>Math.max(1,size)))throw Error('Choose 1–1,000 parts, no more than file bytes.');
   if(method!=='count'&&method!=='size')throw Error('Unknown split method.');

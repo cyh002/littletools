@@ -732,6 +732,21 @@ try {
     await page.click('#sec-clear');assert.equal(await page.locator('#sec-result').textContent(),'');
   });
 
+  await check('Files: split, join, rename, duplicates, CSV and dummy preparation',async()=>{
+    await page.goto(TOOLS+'?files-test=1#files');
+    const input=page.locator('#fi-file'),run=()=>page.click('#fi-run'),sample={name:'sample.bin',mimeType:'application/octet-stream',buffer:Buffer.from('abcdefghijk')};
+    await input.setInputFiles(sample);await page.selectOption('#fi-method','count');await page.fill('#fi-size','3');await run();
+    assert.equal(await page.locator('#fi-results .fi-output').count(),3);
+    const [dl]=await Promise.all([page.waitForEvent('download'),page.locator('#fi-results .fi-output button').first().click()]);assert.equal(dl.suggestedFilename(),'sample.bin.part0001-of-0003');assert.equal((await readFile(await dl.path())).toString(),'abcd');
+    await page.selectOption('#fi-mode','join');await input.setInputFiles([['0003','ijk'],['0001','abcd'],['0002','efgh']].map(([n,s])=>({name:'sample.bin.part'+n+'-of-0003',mimeType:'application/octet-stream',buffer:Buffer.from(s)})));await run();
+    const [joined]=await Promise.all([page.waitForEvent('download'),page.locator('#fi-results .fi-output button').click()]);assert.equal((await readFile(await joined.path())).toString(),'abcdefghijk');
+    await page.selectOption('#fi-mode','rename');await input.setInputFiles(sample);await page.fill('#fi-prefix','new-');await run();assert.match(await page.textContent('#fi-results'),/new-sample.bin/);
+    await page.selectOption('#fi-mode','duplicates');await input.setInputFiles([sample,{...sample,name:'copy.bin'}]);await run();await page.locator('#fi-results',{hasText:'1 duplicate group'}).waitFor();
+    await page.selectOption('#fi-mode','data-split');await input.setInputFiles({name:'sample.csv',mimeType:'text/csv',buffer:Buffer.from('a,b\n1,"two\nlines"\n3,4')});await page.fill('#fi-rows','1');await run();await page.locator('#fi-results .fi-output').first().waitFor();assert.equal(await page.locator('#fi-results .fi-output').count(),2);
+    const [csv]=await Promise.all([page.waitForEvent('download'),page.locator('#fi-results .fi-output button').first().click()]);assert.equal((await readFile(await csv.path())).toString(),'a,b\n1,"two\nlines"\n');
+    await page.selectOption('#fi-mode','dummy');await page.fill('#fi-dummy-size','10');await page.selectOption('#fi-dummy-unit','1');await run();assert.match(await page.textContent('#fi-results'),/10 B/);
+  });
+
   await check('No console or CSP errors across all tools', async () => {
     const real = errors.filter(e => !/favicon|status of (503|410|429) /.test(e)); // These responses are expected in the checks above.
     if (real.length) console.log(real.join('\n'));
@@ -742,7 +757,7 @@ try {
     const phone = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
     await phone.route('https://challenges.cloudflare.com/turnstile/v0/api.js*', r => r.fulfill({ contentType: 'text/javascript', body: TURNSTILE }));
     const p = await phone.newPage();
-    for (const tab of ['mock', 'webhook', 'paste', 'devices', 'prompts', 'har', 'diff', 'cron', 'hash', 'data', 'algorithms', 'decode', 'instagram', 'ip-ports', 'security']) {
+    for (const tab of ['mock', 'webhook', 'paste', 'devices', 'prompts', 'har', 'diff', 'cron', 'hash', 'data', 'algorithms', 'decode', 'instagram', 'ip-ports', 'security', 'files']) {
       await p.goto(TOOLS + '#' + tab);
       if (['mock','webhook','paste'].includes(tab)) await p.waitForFunction(t => document.querySelector('.frame-status[data-for="' + t + '"]').hidden, tab);
       const wide = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);

@@ -7,7 +7,7 @@
   <meta name="color-scheme" content="dark">
   <title>little tools · docs</title>
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=34">
+  <link rel="stylesheet" href="/style.css?v=35">
   <script type="module" src="/js/docs.js?v=2"></script>
 </head>
 <body class="docs">
@@ -52,6 +52,7 @@
     <a href="#ip-ports">U IP &amp; Ports</a>
     <a href="#instagram">I Instagram</a>
     <a href="#security">S Security</a>
+    <a href="#files">L Files</a>
     <a href="#check">Deployment check</a>
   </nav>
 
@@ -562,6 +563,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
     <p class="tip">No Instagram login, scraping, upload, persistent history or automatic account changes. Up to 100 files, 20 MiB total, 100,000 unique usernames per list. ZIPs must be extracted first. Empty HTML lists cannot be verified; use JSON. Results describe the export, not live relationships or who previously unfollowed you. Include all parts from the same all-time export; missing final files cannot be detected automatically.</p>
   </section>
 
+  <section id="files" class="doc"><h2><kbd>L</kbd> Files</h2><p><a class="try" href="/#files">Open Files →</a> Process files locally. Select a task, choose files, preview settings and download outputs or save to a folder in a compatible browser.</p><ul><li><strong>Split / join:</strong> choose maximum bytes/KiB/MiB/GiB or exact part count. Select all generated numbered parts to rejoin; automatic ordering and missing/duplicate detection. Up to 16 GiB, 1,000 parts. This verifies numbering, not content integrity; compare checksums separately.</li><li><strong>Batch rename:</strong> prefix, suffix, literal basename replacement and numbering. Extension preserved, collisions rejected, original files unchanged. Up to 500 files.</li><li><strong>Duplicates:</strong> group equal-size files by fixed 4 MiB SHA-256 chunk fingerprints. Not a conventional whole-file SHA-256. Up to 500 files / 16 GiB total. Nothing deleted.</li><li><strong>CSV/JSONL:</strong> split by record count, repeat CSV headers, preserve quoted multiline records, or merge with identical headers in the displayed/reorderable order. UTF-8, 32 MiB combined, 500 inputs, 1,000 output parts; line separators normalized to LF between records, blank JSONL lines ignored. Exports preserve original values, including spreadsheet formula-like strings; treat untrusted data cautiously.</li><li><strong>Dummy file:</strong> exact byte size, zero-filled or random, up to 16 GiB with direct disk saving. Without File System Access, downloads are limited to 128 MiB. For large files use a compatible desktop browser. Folder saves refuse existing names; cancellation may leave completed files.</li></ul><p>No files or names are uploaded or saved to a server.</p></section>
   <!-- Check -->
   <section id="security" class="doc"><h2>Security</h2><p><a class="try" href="/#security">Open Security →</a> Choose a check, fill the fields and select Check. Clear removes inputs and results. No lookup runs automatically.</p><p>For candidate passwords, the browser computes SHA-1 and sends only five hash characters to HIBP with Add-Padding; it compares the remaining hash locally. Do not enter active credentials. For email breaches use the official HIBP link. DNS uses Google Public DNS: MX, SPF, DMARC, CAA, DS and optional DKIM selector. A record being present does not mean its configuration is correct. OSV checks a public ecosystem, package name and exact installed version; e.g. npm lodash 4.17.20. Review advisory IDs at osv.dev; paginated results are marked incomplete.</p><details><summary>Privacy and limits</summary><p>Providers see the visitor IP and the indicated query; never submit internal domains or private packages. No inputs are saved. The candidate password is cleared on submission or leaving the tool. Requests have a 12-second timeout and a 2-million-character response display limit. Failed or empty results do not prove safety. No new Worker or account is required.</p></details></section>
 
@@ -569,6 +571,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
     <h2>Deployment check</h2>
     <p>Run through this after a deploy to know everything works.</p>
     <ul class="checklist">
+      <li><a href="/#files">Files</a>: split a small sample into numbered parts, join them, preview a rename, and split CSV records with a repeated header.</li>
       <li><a href="/#generate">Generate</a>: create a password, a 12-word random sentence and a 32-character string; verify lengths and selected sets.</li>
       <li>Open Scratchpad, add/rename a note tab, paste fenced JSON and Beautify, preview highlighting, add a task, switch tools, complete the task and copy the result.</li>
       <li><a href="/#regex">Regex</a>: the default text shows <b>2 matches</b>.</li>

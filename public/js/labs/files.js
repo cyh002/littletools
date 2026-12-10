@@ -11,7 +11,7 @@ const mode=()=>value('fi-mode');
 function button(text,fn){const b=el('button',text,'secondary small');b.type='button';b.onclick=fn;return b;}
 function setBusy(on){$('fi-run').disabled=on;$('fi-cancel').hidden=!on;$('fi-mode').disabled=on;$('fi-file').disabled=on;$('fi-clear').disabled=on;for(const x of $('fi-settings').querySelectorAll('input,select,button'))x.disabled=on;}
 function clearResults(){outputs=[];dummy=null;$('fi-results').replaceChildren();$('fi-actions').replaceChildren();$('fi-progress').hidden=true;}
-function setFiles(list){files=[...list];generation++;clearResults();renderSelection();message('');preview();}
+function setFiles(list){const next=[...list],limit=mode()==='join'?1000:['split','data-split'].includes(mode())?1:500;generation++;clearResults();if(next.length>limit){files=[];$('fi-file').value='';renderSelection();message('Select at most '+limit+' file(s) for this task.',true);preview();return;}files=next;renderSelection();message('');preview();}
 function renderSelection(){
   $('fi-selected').replaceChildren();
   if(!files.length){$('fi-selected').append(el('p','No files selected.','muted'));return;}
