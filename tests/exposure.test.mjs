@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  offsetMinutes, osFromUserAgent, browserFromUserAgent, osFromGpu, parseCandidates, isPrivate, consistency, uniqueness, summary, shortGpu, looksLikeDatacenter, formatBytes, shortHash,
+  offsetMinutes, osFromUserAgent, browserFromUserAgent, osFromGpu, parseCandidates, isPrivate, consistency, uniqueness, summary, shortGpu, looksLikeDatacenter, formatBytes, shortHash, sameAddress, vpnComparison,
 } from '../public/js/labs/exposure-core.js';
 
 const WIN_CHROME = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36';
@@ -34,7 +34,7 @@ test('reads browser, system and GPU family', () => {
 test('flags VPN-like mismatches and stays quiet when everything agrees', () => {
   const ok = findings(server, { timezone: 'Asia/Singapore', gpu: { renderer: RTX } });
   assert.equal(ok['Time zone matches your IP'], 'ok');
-  assert.equal(ok['Home or mobile ISP'], 'ok');
+  assert.equal(ok['No known hosting-network hint'], 'info');
   assert.equal(ok['Graphics card matches the browser’s system'], 'ok');
   const vpn = findings({ ...server, network: { organization: 'M247 Europe SRL' } }, { timezone: 'Europe/London', gpu: { renderer: 'Apple M2' }, webdriver: true });
   assert.equal(vpn['Time zone does not match your IP'], 'warn');
@@ -60,7 +60,7 @@ test('WebRTC candidates: public, local and hidden addresses; leak detection', ()
   const f = findings(server, { webrtc: c });
   assert.equal(f['WebRTC reveals another public IP'], 'warn');
   assert.equal(f['WebRTC shows your local network address'], 'warn');
-  assert.equal(findings(server, { webrtc: { public: ['203.0.113.8'], local: [], mdns: true } })['No WebRTC IP leak'], 'ok');
+  assert.equal(findings(server, { webrtc: { public: ['203.0.113.8'], local: [], mdns: true } })['No additional WebRTC public IP observed'], 'ok');
 });
 
 test('uniqueness adds typical bits and skips randomized values', () => {
@@ -84,3 +84,5 @@ test('formatting helpers', async () => {
   assert.match(await shortHash('x'), /^[0-9a-f]{12}$/);
   assert.equal(await shortHash('x'), await shortHash('x'));
 });
+
+test('VPN baseline changes and normalized IPv6 comparisons are observations, not proof',()=>{assert.equal(sameAddress('2001:0db8:0:0:0:0:0:1','2001:db8::1'),true);assert.equal(sameAddress('::ffff:cb00:7108','203.0.113.8'),true);assert.equal(vpnComparison(null,server).level,'info');assert.equal(vpnComparison(server,{ip:'198.51.100.7'}).title,'Public IP changed');assert.equal(vpnComparison(server,server).level,'warn');assert.equal(findings(server,{webrtc:{public:[],local:[],mdns:true}})['No WebRTC public address observed'],'info');});

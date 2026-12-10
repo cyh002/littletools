@@ -27,7 +27,7 @@ A small developer workbench at **https://tools.chriscyanya.com**, reached from t
 | T | Data | CSV/TSV/JSON array preview, filtering, sorting, column selection, CSV/JSON export | Browser |
 | A | Algorithms | Interactive split/sample, weighted ranking, fuzzy matching, preference allocation, exact budget selection, balanced groups, binary classification threshold explorer, availability matching, proportional allocation, expense settlement, ranked voting, Monte Carlo, outlier detection and A/B testing with sample size planning; CSV/TSV/JSON input and CSV export | Browser |
 
-| U | IP & Ports | See what any site learns from a visit (network, IP location, TLS and headers, browser fingerprint, VPN/spoofing checks, WebRTC leak test, rough uniqueness score), then check up to six TCP ports on your own IP or a configured homelab IP | Isolated Worker ([configuration](workers/ip-ports/README.md)) + browser |
+| U | IP & Ports | See what any site learns from a visit (network, IP location, TLS and headers, browser fingerprint, refreshable VPN-off baseline comparison, network/timezone heuristics, WebRTC candidate test, rough uniqueness score), then check up to six TCP ports on your own IP or a configured homelab IP | Isolated Worker ([configuration](workers/ip-ports/README.md)) + browser |
 | I | Instagram | Compare followers and following exports; non-reciprocal accounts and mutuals, search, copy and CSV export | Browser |
 
 The standalone HTTP reference moved to [LittleDumps Explorables](https://dumps.chriscyanya.com/explorables/http-status.html). Endpoint Lab retains diagnostic guidance and links directly to status explanations. The old #http hash opens Endpoint Lab; no user data is sent to the reference.
