@@ -27,7 +27,7 @@ function serverPost(url, body, headers = {}) {
 const results = [];
 async function check(name, fn) {
   try { await fn(); results.push(['ok', name]); console.log('ok   ', name); }
-  catch (e) { results.push(['FAIL', name, e]); console.log('FAIL ', name, '\n      ', e.message.split('\n')[0]); }
+  catch (e) { results.push(['FAIL', name, e]); console.log('FAIL ', name, '\n      ', e.message); }
 }
 
 const mf = await start({ sha: 'e2e-sha' });
@@ -685,7 +685,8 @@ try {
     const endpoint='**/api/ip-ports/connection';let ip='203.0.113.8',requests=0;
     await page.route(endpoint,route=>{requests++;return route.fulfill({json:{ip,request:{edge:{colo:'SIN'}}}});});
     await page.route('https://cloudflare-dns.com/dns-query?**',route=>{const q=new URL(route.request().url()).searchParams;assert.equal(route.request().headers().accept,'application/dns-json');return route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:{Status:0,Answer:[{name:q.get('name'),type:q.get('type')==='PTR'?12:1,TTL:60,data:q.get('type')==='PTR'?'host.example.':'192.0.2.1'}]}});});
-    await page.goto(TOOLS+'#ip-ports');await page.locator('#ip-address',{hasText:ip}).waitFor();
+    // Force a new document: the previous check is already on #ip-ports.
+    await page.goto(TOOLS+'?network-test=1#ip-ports');await page.locator('#ip-address',{hasText:ip}).waitFor({timeout:10000});
     await page.click('#ip-latency-run');await page.locator('#ip-latency-status',{hasText:'HTTPS timing'}).waitFor();assert.equal(requests,6);assert.match(await page.textContent('#ip-latency-result'),/5\/5/);
     await page.click('#ex-baseline');ip='198.51.100.7';await page.click('#ip-refresh');await page.locator('#ip-address',{hasText:ip}).waitFor();await page.click('#ip-latency-run');await page.locator('#ip-latency-result .ip-compare').waitFor();assert.equal(requests,12);
     await page.fill('#ip-dns-name','example.com');await page.click('#ip-dns-run');await page.locator('#ip-dns-results',{hasText:'192.0.2.1'}).waitFor();
