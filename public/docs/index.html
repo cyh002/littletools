@@ -7,7 +7,7 @@
   <meta name="color-scheme" content="dark">
   <title>little tools · docs</title>
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=34">
+  <link rel="stylesheet" href="/style.css?v=35">
   <script type="module" src="/js/docs.js?v=2"></script>
 </head>
 <body class="docs">
@@ -543,6 +543,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
     <p><a class="try" href="/#ip-ports">Open IP &amp; Ports →</a> See what any site learns from your visit, and check up to six comma-separated TCP ports on your current public IP or an address configured by the site owner. Use Refresh beside Copy to remeasure the public IP and browser report without leaving the tool. Under VPN &amp; leak checks, Set baseline with VPN off, enable VPN, then Refresh and Test WebRTC. The baseline is held only in this tab. An IP change is evidence of different web egress, not proof of VPN coverage. Network-name and timezone hints are heuristic. Cloudflare estimates location from the IP.</p>
     <p>Test IPv4 and IPv6 separately. A connection to port 22 shows that a listener accepted TCP from Cloudflare. Confirm the service and review UFW rules on the host.</p>
     <p class="tip">Port checks currently work only on your own public IP or an address the site owner configured. Other targets are refused, so the tool cannot be used to probe someone else's machine.</p>
+    <h3>Connection diagnostics</h3><p>Choose a port preset (Common, Web, Remote, Database or AI / LLM), then Check ports. Presets only fill the existing port input; restrictions still apply. Measure runs five sequential HTTPS requests to the existing connection endpoint, showing median, min/max, jitter and successful responses. Jitter is the mean absolute difference between adjacent successful samples. Measure before Set baseline, turn the VPN on, Refresh and Measure again for a comparison. A changed Cloudflare edge can affect the comparison. No ICMP, UDP or packet loss claims.</p><p>DNS lookup queries Cloudflare 1.1.1.1 over HTTPS only when you click Resolve; your entered name and ordinary connection metadata reach the resolver. Select A, AAAA, MX, TXT, CNAME, NS, SOA, CAA, SRV or PTR; PTR accepts an IPv4/IPv6 literal, and Use my IP fills the currently observed address. Answers include TTL and response status. Use ASCII/punycode domain names; this resolver lookup is not a DNS leak test.</p>
     <h3>What this site can see about you</h3>
     <p>Below the port checker, a report shows what any website can learn from one visit, in plain language: a one-line summary, a rough uniqueness score, mismatch checks and the details grouped by where they come from.</p>
     <ul>
@@ -590,7 +591,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
       <li><a href="/#data">Data</a>: Example, filter SG and export two rows.</li>
       <li><a href="/#algorithms">Algorithms</a>: example splits 10 rows into 7/3; adjust to 50% and copy five rows. Switch tasks and adjust weights, threshold, capacities, budget and group count; verify live output and export. In Availability change quorum, in Proportional change units, compare voting rules, slide Monte Carlo target and outlier threshold, and vary A/B planning lift.</li>
       <li><a href="/#decode">URL builder</a>: import an HTTP URL with duplicate parameters and edit them.</li>
-      <li><a href="/#ip-ports">IP &amp; Ports</a>: confirm the detected address, check a known port and verify the target and result. The report below shows your network and city, a uniqueness score and checks; set a baseline, switch networks and Refresh to compare IPs, then Test WebRTC to inspect candidates.</li>
+      <li><a href="/#ip-ports">IP &amp; Ports</a>: confirm the detected address, check a known port and verify the target and result. The report below shows your network and city, a uniqueness score and checks; set a baseline, switch networks and Refresh to compare IPs, then Test WebRTC to inspect candidates. Measure latency, select a port preset, and resolve a public DNS record.</li>
       <li><a href="/#instagram">Instagram</a>: Example shows one non-reciprocal account on each side and two mutuals. Switch categories and filter the sample list.</li>
       <li>The page footer shows a short commit id; <code>npm run verify</code> checks every service matches GitHub.</li>
     </ul>

@@ -1,5 +1,5 @@
 // Entry point: wires up every lab and switches between them with the URL hash (#regex, #sql, …).
-import * as ipPorts from './labs/ip-ports.js?v=3';
+import * as ipPorts from './labs/ip-ports.js?v=4';
 import * as regex from './labs/regex.js?v=3';
 import * as sql from './labs/sql.js?v=8';
 import * as json from './labs/json.js?v=8';

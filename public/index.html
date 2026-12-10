@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=34">
-  <script type="module" src="/js/app.js?v=45"></script>
+  <link rel="stylesheet" href="/style.css?v=35">
+  <script type="module" src="/js/app.js?v=46"></script>
 </head>
 <body>
 <header class="top">
@@ -1083,6 +1083,7 @@ ORDER BY total_spend DESC;</textarea>
         <form id="ip-form">
           <label for="ip-target">Target IP</label><input id="ip-target" required maxlength="45" spellcheck="false" autocomplete="off">
           <label for="ip-ports-list">TCP ports</label><input id="ip-ports-list" value="22, 80, 443" maxlength="40" required>
+          <div class="actions tight ip-presets" aria-label="Port presets"><button type="button" class="secondary small" data-ip-preset="common">Common</button><button type="button" class="secondary small" data-ip-preset="web">Web</button><button type="button" class="secondary small" data-ip-preset="remote">Remote</button><button type="button" class="secondary small" data-ip-preset="database">Database</button><button type="button" class="secondary small" data-ip-preset="ai">AI / LLM</button></div>
           <div class="actions"><button id="ip-run" disabled>Check ports</button></div>
         </form>
         <p class="muted">For now, port checks only work on your own public IP (or an address the site owner configured), so this cannot be used to probe other people's machines.</p>
@@ -1096,6 +1097,9 @@ ORDER BY total_spend DESC;</textarea>
     <div id="ex-panel" class="panel quick-space" hidden>
       <div class="panel-head ip-head"><h3>VPN &amp; leak checks</h3><div class="actions tight"><button id="ex-baseline" class="secondary small" type="button">Set baseline</button><button id="ex-baseline-clear" class="secondary small" type="button" hidden>Clear baseline</button><button id="ex-webrtc" class="secondary small" type="button">Test WebRTC</button></div></div>
       <ul id="ex-vpn-checks" class="ex-checks"></ul><p id="ex-webrtc-status" class="status" role="status"></p>
+      <div class="panel-head ip-head ex-report-head"><h3>Connection latency</h3><div class="actions tight"><button id="ip-latency-run" class="secondary small" type="button" disabled>Measure</button><button id="ip-latency-copy" class="secondary small" type="button" disabled>Copy JSON</button></div></div>
+      <p id="ip-latency-status" class="status" role="status">Five HTTPS requests to this site.</p><div id="ip-latency-result"></div>
+      <details class="context-help"><summary>Compare with VPN off/on</summary><p>Measure with VPN off, then Set baseline above. Enable the VPN, Refresh and Measure again. Jitter is the mean absolute difference between consecutive successful request timings. This measures browser-to-site HTTPS response time, not ICMP ping or UDP jitter. Failures are request failures, not packet loss.</p></details>
       <div class="panel-head ip-head ex-report-head"><h3>What this site can see about you</h3><div class="actions tight"><button id="ex-refresh" class="secondary small" type="button">Refresh</button><button id="ex-copy" class="secondary small" type="button">Copy JSON</button></div></div>
       <p id="ex-summary" class="ex-summary" role="status">Measuring…</p>
       <div class="ex-score">
@@ -1109,6 +1113,11 @@ ORDER BY total_spend DESC;</textarea>
       <details class="context-help"><summary>Raw data</summary><div id="ex-raw"></div></details>
       <details class="context-help"><summary>Limits: trackers on other sites</summary><p>A page cannot see what other sites or trackers do: browsers keep sites apart. To see which third parties a site contacts, export its network traffic (DevTools → Network → Export HAR) and drop it into <a href="#har">HAR</a>, which lists third-party domains and known trackers in your browser.</p></details>
       <p class="muted">Nothing here is saved or sent anywhere. Request details are echoed back once by the Worker; everything else is measured in this tab. Test WebRTC contacts Cloudflare's STUN server, which sees only your IP.</p>
+    </div>
+    <div class="panel quick-space">
+      <div class="panel-head ip-head"><h3>DNS lookup</h3><button id="ip-dns-copy" class="secondary small" type="button" disabled>Copy JSON</button></div>
+      <form id="ip-dns-form"><div class="row ip-dns-fields"><label for="ip-dns-name">Domain / IP<input id="ip-dns-name" maxlength="253" placeholder="example.com" spellcheck="false" autocomplete="off" required></label><label for="ip-dns-type">Record<select id="ip-dns-type"><option>A</option><option>AAAA</option><option>MX</option><option>TXT</option><option>CNAME</option><option>NS</option><option>SOA</option><option>CAA</option><option>SRV</option><option value="PTR">PTR (reverse)</option></select></label></div><div class="actions tight"><button id="ip-dns-run" type="submit">Resolve</button><button id="ip-dns-own" type="button" class="secondary small" disabled>Use my IP</button></div></form>
+      <p class="muted">Cloudflare 1.1.1.1 · sends only the entered query to the public resolver · not a DNS leak test.</p><p id="ip-dns-status" class="status" role="status"></p><div id="ip-dns-results"></div>
     </div>
   </section>
 

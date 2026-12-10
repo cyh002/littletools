@@ -936,3 +936,5 @@ body:not(.docs) main { padding-bottom:5rem; }
 @media(max-width:480px){ .scratch-panel{width:calc(100vw - 1.2rem)} .scratch-note-strip .scratch-note-tab{max-width:7rem} }
 
 .ip-head { flex-wrap:wrap; } .ip-head .actions { flex-wrap:wrap; } .ex-report-head { border-top:1px solid var(--line); padding-top:.8rem; margin-top:.8rem; } #ip-address { overflow-wrap:anywhere; } #ip-checked { font-size:11px; }
+
+.ip-presets { flex-wrap:wrap; margin:.4rem 0!important; } .ip-dns-fields { display:grid;grid-template-columns:minmax(0,1fr) minmax(0,8rem);gap:.6rem;align-items:end; } .ip-dns-fields label {min-width:0;} .ip-latency-bars {margin:.6rem 0;} .ip-compare {border-left:3px solid var(--gold);padding:.4rem .6rem;background:var(--field);overflow-wrap:anywhere;} #ip-dns-results td {overflow-wrap:anywhere;} #ip-dns-results table {table-layout:fixed;} #ip-dns-results th:nth-child(2),#ip-dns-results th:nth-child(3){width:4.5rem;} @media(max-width:480px){.ip-dns-fields{grid-template-columns:minmax(0,1fr) minmax(0,6.5rem)} #ip-dns-results th:nth-child(2),#ip-dns-results th:nth-child(3){width:3rem;}}

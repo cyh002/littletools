@@ -20,8 +20,8 @@ function renderLatency(){
     out.append(el('p','Baseline '+ms(baseline.stats.median)+' → current '+ms(stats.median)+(delta===null?'':' · '+(delta>=0?'+':'−')+ms(Math.abs(delta)))+(baseline.colo!==colo?' · Different/unknown edge; comparison includes routing changes.':''),'ip-compare'));
   }
 }
-export function resetNetwork(){if(run){run.abort();run=null;}current=null;measurement=null;$('latency-run').disabled=true;note('Refresh your public IP first.');renderLatency();}
-export function setConnection(connection){current=connection;$('latency-run').disabled=false;note('Five HTTPS requests to this site.');renderLatency();}
+export function resetNetwork(){if(run){run.abort();run=null;}current=null;measurement=null;$('dns-own').disabled=true;$('latency-run').disabled=true;note('Refresh your public IP first.');renderLatency();}
+export function setConnection(connection){current=connection;$('dns-own').disabled=dnsBusy;$('latency-run').disabled=false;note('Five HTTPS requests to this site.');renderLatency();}
 async function measure(){
   if(!current||run)return;
   const controller=new AbortController();run=controller;const expected=current;
@@ -47,7 +47,7 @@ async function measure(){
   }finally{if(run===controller){run=null;$('latency-run').disabled=!current;}}
 }
 function syncBaseline(){
-  baseline=measurement?.stats.success?structuredClone(measurement):null;renderLatency();
+  baseline=measurement?.stats.success&&current&&sameAddress(measurement.ip,current.ip)?structuredClone(measurement):null;renderLatency();
   note(baseline?'Latency saved with VPN baseline.':'VPN IP baseline saved; measure latency first to compare timings.');
 }
 function renderDNS(result){
@@ -81,5 +81,5 @@ export function initNetwork(){
   $('dns-form').onsubmit=lookup;$('dns-copy').onclick=()=>{if(dns)copyWithFeedback($('dns-copy'),JSON.stringify(dns,null,2));};
   $('dns-name').oninput=clearDNS;$('dns-type').onchange=()=>{$('dns-name').placeholder=$('dns-type').value==='PTR'?'IPv4 or IPv6 address':'example.com';clearDNS();};
   $('dns-own').onclick=()=>{if(!current)return;$('dns-type').value='PTR';$('dns-name').value=current.ip;$('dns-type').onchange();$('dns-name').focus();};
-  renderLatency();
+  $('dns-own').disabled=!current;renderLatency();
 }
