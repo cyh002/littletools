@@ -110,6 +110,16 @@ try {
     await page.getByRole('button',{name:'Generate',exact:true}).click();
     const texts=(await page.inputValue('#gen-output')).split('\n');assert.equal(texts.length,3);
     for(const s of texts){assert.equal(s.split(' ').length,17);assert.match(s,/[A-Z]\d[^A-Za-z0-9]\.$/);}
+    await page.fill('#gen-word-count','10000');await page.fill('#gen-quantity','11');
+    assert.equal(await page.locator('#gen-run').isDisabled(),true);
+    assert.match(await page.textContent('#gen-error'),/100,000 words/);
+    await page.fill('#gen-quantity','10');
+    await page.locator('#gen-run').click();
+    const large=(await page.inputValue('#gen-output')).split('\n');
+    assert.equal(large.length,10);assert.ok(large.every(s=>s.split(' ').length===10000));
+    const pendingDownload=page.waitForEvent('download');await page.click('#gen-download');
+    assert.equal((await pendingDownload).suggestedFilename(),'littletools-text.txt');
+    await page.fill('#gen-quantity','3');
     await page.selectOption('#gen-mode','characters');await page.fill('#gen-char-count','64');await page.check('#gen-char-symbols');
     await page.getByRole('button',{name:'Generate',exact:true}).click();
     for(const s of (await page.inputValue('#gen-output')).split('\n')){assert.equal(s.length,64);assert.match(s,/[a-z]/);assert.match(s,/[A-Z]/);assert.match(s,/\d/);assert.match(s,/[^a-zA-Z0-9]/);}

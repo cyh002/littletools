@@ -9,7 +9,7 @@
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css?v=32">
-  <script type="module" src="/js/app.js?v=42"></script>
+  <script type="module" src="/js/app.js?v=43"></script>
 </head>
 <body>
 <header class="top">
@@ -104,12 +104,13 @@
           </div>
         </fieldset>
         <fieldset data-gen-mode="text" hidden disabled>
-          <label for="gen-word-count">Words per result</label><input id="gen-word-count" type="number" min="1" max="100" step="1" value="12" required>
+          <label for="gen-word-count">Words per result</label><input id="gen-word-count" type="number" min="1" max="10000" step="1" value="12" required>
           <div class="flags"><label class="check"><input id="gen-text-punctuation" type="checkbox" checked> Sentence-ending punctuation</label></div>
           <details class="more"><summary>Append test characters</summary>
             <div class="flags"><label class="check"><input id="gen-text-letters" type="checkbox"> Letter</label><label class="check"><input id="gen-text-digits" type="checkbox"> Digit</label><label class="check"><input id="gen-text-symbols" type="checkbox"> Symbol</label></div>
             <p class="muted">One of each selected type is attached to the final word; word count stays the same.</p>
           </details>
+          <p id="gen-text-total" class="muted" role="status">12 / 100,000 words per batch</p>
           <p class="muted">Local grammar templates · no AI</p>
         </fieldset>
         <fieldset data-gen-mode="characters" hidden disabled>
@@ -118,7 +119,7 @@
         </fieldset>
         <label for="gen-quantity">Quantity</label>
         <input type="number" id="gen-quantity" min="1" max="100" value="1" required>
-        <div class="actions"><button type="submit">Generate</button></div>
+        <div class="actions"><button id="gen-run" type="submit">Generate</button></div>
         <p id="gen-error" class="status" role="status"></p>
       </form>
       <div class="panel">
@@ -126,6 +127,7 @@
           <label for="gen-output">Output</label>
           <div class="actions tight">
             <button type="button" id="gen-copy" class="secondary small" disabled>Copy all</button>
+            <button type="button" id="gen-download" class="secondary small" disabled>Download TXT</button>
             <button type="button" id="gen-clear" class="secondary small" disabled>Clear</button>
           </div>
         </div>
