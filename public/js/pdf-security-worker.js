@@ -1,4 +1,7 @@
 // Classic worker: the Emscripten package exposes a Module factory.
+// This Emscripten build binds console methods rather than honoring print/printErr.
+// Keep sensitive engine diagnostics inside the disposable worker.
+console.log=console.error=console.warn=console.info=console.debug=()=>{};
 importScripts('/vendor/qpdf.js');
 self.onmessage=async ({data})=>{
   // Do not forward engine diagnostics, which may contain document/password details.

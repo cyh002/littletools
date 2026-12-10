@@ -8,7 +8,7 @@ function workerRun(bytes,args,mode,signal){
     const finish=(err,result)=>{if(settled)return;settled=true;clearTimeout(timer);signal.removeEventListener('abort',abort);worker?.terminate();err?reject(err):resolve(result);};
     const abort=()=>finish(signal.reason||new DOMException('Cancelled','AbortError'));
     try{
-      worker=new Worker('/js/pdf-security-worker.js?v=1');timer=setTimeout(()=>finish(Error('PDF operation exceeded 60 seconds.')),60000);
+      worker=new Worker('/js/pdf-security-worker.js?v=2');timer=setTimeout(()=>finish(Error('PDF operation exceeded 60 seconds.')),60000);
       signal.addEventListener('abort',abort,{once:true});
       worker.onmessage=e=>{const r=e.data;if(r?.ok&&r.output instanceof ArrayBuffer)finish(null,r.output);else finish(Error(errors[r?.code]||'PDF operation failed.'));};
       worker.onerror=e=>{e.preventDefault();finish(Error('Local PDF engine unavailable.'));};
