@@ -47,6 +47,7 @@
     <a href="#cron">N Cron</a>
     <a href="#hash">B Hash</a>
     <a href="#data">T Data</a>
+    <a href="#ip-ports">U IP &amp; Ports</a>
     <a href="#instagram">I Instagram</a>
     <a href="#check">Deployment check</a>
   </nav>
@@ -508,6 +509,10 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
     <p class="tip">Unique non-empty CSV headers and rectangular rows required. Limit: 1 MiB files, one million input characters, 10,000 rows, 100 columns and 200,000 cells. Use SQL for joins and aggregations, Convert for XLSX files.</p>
   </section>
 
+  <section id="ip-ports" class="doc"><h2>IP &amp; Ports</h2>
+    <p><a class="try" href="/#ip-ports">Open IP &amp; Ports →</a> Check up to six comma-separated TCP ports on your current public IP or an address configured by the site owner. A VPN may change the detected address. Cloudflare estimates location from the IP.</p>
+    <p>Test IPv4 and IPv6 separately. A connection to port 22 shows that a listener accepted TCP from Cloudflare. Confirm the service and review UFW rules on the host.</p>
+  </section>
   <section id="instagram" class="doc">
     <div class="doc-head"><h2><kbd>I</kbd> Instagram follow diff</h2><span class="tag local">in browser</span></div>
     <p><a class="try" href="/#instagram">Open Instagram →</a> Compare two relationship lists from the same export.</p>
@@ -543,6 +548,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
       <li><a href="/#hash">Hash</a>: calculate SHA-256 of abc and verify the known digest.</li>
       <li><a href="/#data">Data</a>: Example, filter SG and export two rows.</li>
       <li><a href="/#decode">URL builder</a>: import an HTTP URL with duplicate parameters and edit them.</li>
+      <li><a href="/#ip-ports">IP &amp; Ports</a>: confirm the detected address, check a known port and verify the target and result.</li>
       <li><a href="/#instagram">Instagram</a>: Example shows one non-reciprocal account on each side and two mutuals. Switch categories and filter the sample list.</li>
       <li>The page footer shows a short commit id; <code>npm run verify</code> checks every service matches GitHub.</li>
     </ul>

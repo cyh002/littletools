@@ -540,6 +540,28 @@ try {
     assert.ok(output.every(r=>r.region==='SG'));
   });
 
+  await check('IP & Ports: detected address, results and retry after rate limiting', async () => {
+    const api = '**/api/ip-ports/';
+    await page.route(api + 'connection', route => route.fulfill({ json: { ip: '203.0.113.8', location: 'Portland, US' } }));
+    let checks = 0;
+    await page.route(api + 'check?**', route => {
+      assert.equal(route.request().method(), 'POST');
+      assert.equal(new URL(route.request().url()).searchParams.get('target'), '203.0.113.8');
+      return ++checks === 1
+        ? route.fulfill({ status: 429, json: { error: 'Try again in a minute.' } })
+        : route.fulfill({ json: { target: '203.0.113.8', rows: [{ port: 22, result: 'Timed out' }] } });
+    });
+    await page.goto(TOOLS + '#ip-ports');
+    await page.locator('#ip-address', { hasText: '203.0.113.8' }).waitFor();
+    await page.fill('#ip-ports-list', '22');
+    await page.click('#ip-run');
+    await page.locator('#ip-status', { hasText: 'Try again' }).waitFor();
+    await page.click('#ip-run');
+    await page.locator('#ip-rows td', { hasText: 'Timed out' }).waitFor();
+    await page.unroute(api + 'connection');
+    await page.unroute(api + 'check?**');
+  });
+
   await check('Instagram: multi-file exports, searchable results, HTML inert and clear', async () => {
     await page.goto(TOOLS+'#instagram');
     await page.click('#ig-sample');
@@ -583,7 +605,7 @@ try {
     const phone = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
     await phone.route('https://challenges.cloudflare.com/turnstile/v0/api.js*', r => r.fulfill({ contentType: 'text/javascript', body: TURNSTILE }));
     const p = await phone.newPage();
-    for (const tab of ['mock', 'webhook', 'paste', 'devices', 'prompts', 'har', 'diff', 'cron', 'hash', 'data', 'decode', 'instagram']) {
+    for (const tab of ['mock', 'webhook', 'paste', 'devices', 'prompts', 'har', 'diff', 'cron', 'hash', 'data', 'decode', 'instagram', 'ip-ports']) {
       await p.goto(TOOLS + '#' + tab);
       if (['mock','webhook','paste'].includes(tab)) await p.waitForFunction(t => document.querySelector('.frame-status[data-for="' + t + '"]').hidden, tab);
       const wide = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);

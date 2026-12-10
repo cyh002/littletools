@@ -9,7 +9,7 @@
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css?v=29">
-  <script type="module" src="/js/app.js?v=38"></script>
+  <script type="module" src="/js/app.js?v=39"></script>
 </head>
 <body>
 <header class="top">
@@ -49,6 +49,7 @@
     <a href="#hash" data-tab="hash"><kbd>B</kbd>Hash</a>
 
     <a href="#data" data-tab="data"><kbd>T</kbd>Data</a>
+    <a href="#ip-ports" data-tab="ip-ports"><kbd>U</kbd>IP &amp; Ports</a>
     <a href="#instagram" data-tab="instagram"><kbd>I</kbd>Instagram</a>
   </nav>
 
@@ -1019,6 +1020,29 @@ ORDER BY total_spend DESC;</textarea>
         <div id="dx-table"></div>
         <div class="actions"><button id="dx-prev" class="secondary small" type="button" disabled>Previous</button><span id="dx-page" class="muted"></span><button id="dx-next" class="secondary small" type="button" disabled>Next</button></div>
         <div class="actions"><button id="dx-copy" class="secondary" type="button" disabled>Copy JSON</button><button id="dx-csv" class="secondary" type="button" disabled>Download CSV</button><button id="dx-json" class="secondary" type="button" disabled>Download JSON</button></div><p class="muted">Exports use filtered rows and selected columns; CSV escapes formula-like cells.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="ip-ports" class="lab" hidden>
+    <div class="section-head"><h2>IP &amp; Ports</h2></div>
+    <div class="columns">
+      <div class="panel">
+        <div class="panel-head"><h3>Your public IP</h3><button class="secondary small" type="button" id="ip-copy" hidden>Copy</button></div>
+        <p><code id="ip-address" role="status"></code></p>
+        <p id="ip-location" class="muted"></p>
+        <button type="button" id="ip-retry" class="secondary" hidden>Retry</button>
+      </div>
+      <div class="panel">
+        <form id="ip-form">
+          <label for="ip-target">Target IP</label><input id="ip-target" required maxlength="45" spellcheck="false" autocomplete="off">
+          <label for="ip-ports-list">TCP ports</label><input id="ip-ports-list" value="22, 80, 443" maxlength="40" required>
+          <div class="actions"><button id="ip-run" disabled>Check ports</button></div>
+        </form>
+        <p id="ip-status" class="status" role="status"></p>
+        <div id="ip-results" hidden><table><thead><tr><th>TCP port</th><th>Result</th></tr></thead><tbody id="ip-rows"></tbody></table>
+          <details class="context-help"><summary>Interpret results</summary><p>Connected means the port accepted a TCP connection. Refused means the connection was rejected. A timeout can indicate filtering or a routing issue. Check unavailable means the probe could not produce a result.</p></details>
+        </div>
       </div>
     </div>
   </section>
