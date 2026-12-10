@@ -11,7 +11,7 @@ import * as calc from './labs/calc.js?v=3';
 import * as vram from './labs/vram.js?v=11';
 import * as cost from './labs/cost.js?v=2';
 import * as devices from './labs/devices.js?v=2';
-import * as convert from './labs/convert.js?v=3';
+import * as convert from './labs/convert.js?v=4';
 import * as prompts from './labs/prompts.js?v=1';
 import * as har from './labs/har.js?v=2';
 

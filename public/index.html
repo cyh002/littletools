@@ -9,7 +9,7 @@
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css?v=36">
-  <script type="module" src="/js/app.js?v=54"></script>
+  <script type="module" src="/js/app.js?v=55"></script>
 </head>
 <body>
 <header class="top">
@@ -785,7 +785,6 @@ ORDER BY total_spend DESC;</textarea>
     </div>
     <div class="co-modes cv-modes" role="radiogroup" aria-label="Converter">
       <label><input type="radio" name="cv-mode" value="image" checked> Images</label>
-      <label><input type="radio" name="cv-mode" value="pdf"> Images → PDF</label>
       <label><input type="radio" name="cv-mode" value="sheet"> Spreadsheet</label>
       <label><input type="radio" name="cv-mode" value="md"> Markdown</label>
     </div>
@@ -795,32 +794,23 @@ ORDER BY total_spend DESC;</textarea>
         <label class="cv-drop" for="cv-img-files"><strong>Drop images or click</strong><span class="muted">PNG · JPG · WebP · GIF · BMP · SVG · HEIC · AVIF</span></label>
         <input type="file" id="cv-img-files" class="cv-file" multiple accept="image/*,.heic,.heif,.svg">
         <div class="row">
-          <div><label for="cv-img-format">Save as</label><select id="cv-img-format"><option value="image/png">PNG</option><option value="image/jpeg" selected>JPG</option><option value="image/webp">WebP</option></select></div>
-          <div><label for="cv-img-width">Max width <span class="muted">px</span></label><input id="cv-img-width" type="number" min="1" step="1" inputmode="numeric" placeholder="original"></div>
+          <div><label for="cv-img-format">Save as</label><select id="cv-img-format"><option value="image/png">PNG</option><option value="image/jpeg" selected>JPG</option><option value="image/webp">WebP</option><option value="application/pdf">One PDF</option></select></div>
+          <div data-cv-raster><label for="cv-img-width">Max width <span class="muted">px</span></label><input id="cv-img-width" type="number" min="1" step="1" inputmode="numeric" placeholder="original"></div>
+          <div data-cv-pdf hidden><label for="cv-pdf-size">Page size</label><select id="cv-pdf-size"><option value="fit">Same as image</option><option value="a4">A4</option><option value="letter">US Letter</option></select></div>
         </div>
         <div class="row">
           <div data-cv-lossy><label for="cv-img-quality">Quality <span id="cv-img-quality-out" class="muted">85</span></label><input id="cv-img-quality" type="range" min="10" max="100" value="85"></div>
           <div data-cv-jpg><label for="cv-img-bg">Fill transparency</label><input id="cv-img-bg" type="color" value="#ffffff"></div>
         </div>
-        <div class="actions"><button id="cv-img-zip" type="button" disabled>Download all (.zip)</button><button id="cv-img-clear" class="secondary" type="button">Clear</button></div>
+        <label data-cv-pdf hidden class="check"><input id="cv-pdf-margin" type="checkbox"> Margin</label>
+        <div class="actions">
+          <button id="cv-img-zip" data-cv-raster type="button" disabled>Download all (.zip)</button>
+          <button id="cv-pdf-make" data-cv-pdf type="button" hidden disabled>Download PDF</button>
+          <button id="cv-img-clear" class="secondary" type="button">Clear</button>
+        </div>
         <p class="status" id="cv-img-status" role="status"></p>
       </div>
       <div class="panel"><div id="cv-img-out" class="cv-list"></div></div>
-    </div>
-
-    <div class="columns" data-cv="pdf" hidden>
-      <div class="panel">
-        <label class="cv-drop" for="cv-pdf-files"><strong>Drop images or click</strong><span class="muted">one page each · reorder on the right</span></label>
-        <input type="file" id="cv-pdf-files" class="cv-file" multiple accept="image/*,.heic,.heif,.svg">
-        <div class="row">
-          <div><label for="cv-pdf-size">Page size</label><select id="cv-pdf-size"><option value="fit">Same as image</option><option value="a4">A4</option><option value="letter">US Letter</option></select></div>
-          <div><label for="cv-pdf-quality">Quality <span id="cv-pdf-quality-out" class="muted">85</span></label><input id="cv-pdf-quality" type="range" min="10" max="100" value="85"></div>
-        </div>
-        <label class="check"><input id="cv-pdf-margin" type="checkbox"> Margin</label>
-        <div class="actions"><button id="cv-pdf-make" type="button" disabled>Download PDF</button><button id="cv-pdf-clear" class="secondary" type="button">Clear</button></div>
-        <p class="status" id="cv-pdf-status" role="status"></p>
-      </div>
-      <div class="panel"><div id="cv-pdf-out" class="cv-list"></div></div>
     </div>
 
     <div class="columns" data-cv="sheet" hidden>

@@ -127,6 +127,29 @@ try {
     await page.getByRole('button',{name:'Generate',exact:true}).click();assert.match(await page.textContent('#gen-error'),/Choose at least one/);
   });
 
+  await check('Convert: reuse and reorder images across PDF and raster exports', async () => {
+    await page.goto(TOOLS + '#convert');
+    const image = (name, width, height) => ({
+      name, mimeType: 'image/svg+xml',
+      buffer: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="red"/></svg>`),
+    });
+    await page.locator('#cv-img-files').setInputFiles([image('wide.svg', 80, 40), image('tall.svg', 40, 80)]);
+    await page.getByText('2 converted', { exact: false }).waitFor();
+    const format = page.locator('#cv-img-format');
+    await format.selectOption('application/pdf');
+    await page.getByRole('button', { name: 'Move up' }).nth(1).click();
+    const [download] = await Promise.all([page.waitForEvent('download'), page.click('#cv-pdf-make')]);
+    const { PDFDocument } = await import('pdf-lib');
+    const doc = await PDFDocument.load(await readFile(await download.path()));
+    assert.deepEqual(doc.getPages().map(p => [p.getWidth(), p.getHeight()]), [[30, 60], [60, 30]]);
+    await format.selectOption('image/png');
+    await page.getByText('2 converted', { exact: false }).waitFor();
+    assert.deepEqual(await page.locator('#cv-img-out strong').allTextContents(), ['tall.png', 'wide.png']);
+    await page.click('#cv-img-clear');
+    await format.selectOption('application/pdf');
+    assert.equal(await page.locator('#cv-pdf-make').isDisabled(), true);
+  });
+
   await check('Scratchpad: non-modal navigation, tasks, clipboard and opt-in persistence', async () => {
     await page.goto(TOOLS+'#generate');
     await page.click('#scratch-toggle');await page.fill('#scratch-notes','Synthetic endpoint note');

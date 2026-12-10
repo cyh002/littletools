@@ -86,20 +86,9 @@ function thumb(src, max = 72) {
   return c;
 }
 
-/** Read files one at a time (big photos are heavy), reporting progress. */
-async function readAll(files, statusId, onEach) {
-  const list = [...files].slice(0, MAX_FILES);
-  let failed = 0;
-  for (const [i, file] of list.entries()) {
-    status(statusId, `Reading ${i + 1} of ${list.length}…`);
-    try { await onEach(file, await decodeImage(file)); } catch (e) { failed++; onEach(file, null, e); }
-  }
-  return { count: list.length, failed, skipped: files.length - list.length };
-}
-
 // ---------- images ----------
 
-let images = []; // { file, src, name, blob?, error? }
+let images = [];
 let imgRun = 0;
 
 function imgOptions() {
@@ -110,19 +99,36 @@ function imgOptions() {
 async function convertImages() {
   const run = ++imgRun;
   const o = imgOptions();
+  const asPdf = o.type === 'application/pdf';
+  document.querySelectorAll('[data-cv-pdf]').forEach(control => { control.hidden = !asPdf; });
+  document.querySelectorAll('[data-cv-raster]').forEach(control => { control.hidden = asPdf; });
   document.querySelector('[data-cv-lossy]').hidden = o.type === 'image/png';
   document.querySelector('[data-cv-jpg]').hidden = o.type !== 'image/jpeg';
+  $('cv-img-zip').disabled = true;
+  $('cv-pdf-make').disabled = true;
+  $('cv-img-out').replaceChildren();
+
+  const pending = images.filter(item => item.loading).length;
+  if (pending) return status('cv-img-status', `Reading images · ${images.length - pending} / ${images.length}`);
+  if (asPdf) return renderPages();
+
   const names = uniqueNames(images.map((it) => renameExt(it.file.name, EXT[o.type])));
+  if (images.length) status('cv-img-status', 'Converting images…');
   for (const [i, it] of images.entries()) {
     it.name = names[i];
     if (!it.src) continue;
     try {
       const { width, height } = it.src.vector && o.maxWidth ? { width: o.maxWidth, height: Math.max(1, Math.round((it.src.height * o.maxWidth) / it.src.width)) } : fitWidth(it.src.width, it.src.height, o.maxWidth);
+      const blob = await encode(draw(it.src, width, height, o.fill), o.type, o.quality);
+      if (run !== imgRun) return;
       it.size = [width, height];
-      it.blob = await encode(draw(it.src, width, height, o.fill), o.type, o.quality);
+      it.blob = blob;
       it.error = null;
-    } catch (e) { it.blob = null; it.error = e.message; }
-    if (run !== imgRun) return; // options changed mid-way; the newer run takes over
+    } catch (e) {
+      if (run !== imgRun) return;
+      it.blob = null;
+      it.error = e.message;
+    }
   }
   renderImages();
 }
@@ -159,76 +165,83 @@ function renderImages() {
 
 async function addImages(files) {
   if (!files?.length) return;
-  const room = MAX_FILES - images.length;
-  if (room <= 0) return status('cv-img-status', `Up to ${MAX_FILES} images at a time. Clear first.`, true);
-  const { skipped } = await readAll([...files].slice(0, room), 'cv-img-status', (file, src, err) => {
-    images.push({ file, src, thumb: src ? thumb(src) : null, error: err?.message });
-  });
+  const list = images;
+  const room = MAX_FILES - list.length;
+  if (!room) return status('cv-img-status', `Up to ${MAX_FILES} images at a time.`, true);
+  const batch = Array.from(files).slice(0, room).map(file => ({ file, loading: true }));
+  const truncated = files.length > room;
+  list.push(...batch);
+  convertImages();
+  for (const [i, item] of batch.entries()) {
+    status('cv-img-status', `Reading ${i + 1} of ${batch.length}…`);
+    try {
+      item.src = await decodeImage(item.file);
+      if (images !== list) return;
+      item.thumb = thumb(item.src);
+    } catch (e) {
+      item.src = null;
+      item.error = e.message;
+    }
+    if (images !== list) return;
+    item.loading = false;
+  }
   await convertImages();
-  if (skipped || files.length > room) status('cv-img-status', `Only the first ${MAX_FILES} images were added.`, true);
+  if (images === list && truncated) status('cv-img-status', `Only the first ${MAX_FILES} images were added.`, true);
 }
 
 async function zipImages() {
+  const run = imgRun;
   const ok = images.filter((it) => it.blob);
   const files = await Promise.all(ok.map(async (it) => ({ name: it.name, bytes: new Uint8Array(await it.blob.arrayBuffer()) })));
+  if (run !== imgRun) return;
   saveBlob('images.zip', new Blob([zip(files)], { type: 'application/zip' }));
 }
 
 // ---------- images → PDF ----------
 
-let pages = []; // { file, src, thumb, error }
-
 function renderPages() {
-  const out = $('cv-pdf-out');
-  out.replaceChildren(...pages.map((p, i) => {
+  const out = $('cv-img-out');
+  out.replaceChildren(...images.map((p, i) => {
     const row = el('div', undefined, 'cv-item');
     row.append(el('span', String(i + 1), 'cv-num'), p.thumb || el('div', '?', 'cv-thumb cv-none'));
     const info = el('div', undefined, 'cv-info');
-    info.append(el('strong', p.file.name), p.error ? el('span', p.error, 'cv-err') : el('span', `${p.src.width} × ${p.src.height}`, 'muted'));
+    info.append(el('strong', p.file.name), !p.src ? el('span', p.error, 'cv-err') : el('span', `${p.src.width} × ${p.src.height}`, 'muted'));
     const ctl = el('div', undefined, 'actions tight');
     const btn = (label, title, fn, disabled) => { const b = el('button', label, 'secondary small'); b.type = 'button'; b.title = title; b.setAttribute('aria-label', title); b.disabled = disabled; b.onclick = fn; return b; };
-    const move = (d) => { [pages[i], pages[i + d]] = [pages[i + d], pages[i]]; renderPages(); };
-    ctl.append(btn('↑', 'Move up', () => move(-1), i === 0), btn('↓', 'Move down', () => move(1), i === pages.length - 1), btn('✕', 'Remove', () => { pages.splice(i, 1); renderPages(); }));
+    const move = (d) => { [images[i], images[i + d]] = [images[i + d], images[i]]; convertImages(); };
+    ctl.append(btn('↑', 'Move up', () => move(-1), i === 0), btn('↓', 'Move down', () => move(1), i === images.length - 1), btn('✕', 'Remove', () => { images.splice(i, 1); convertImages(); }));
     row.append(info, ctl);
     return row;
   }));
-  const ok = pages.filter((p) => p.src).length;
+  const ok = images.filter((p) => p.src).length;
   $('cv-pdf-make').disabled = !ok;
-  status('cv-pdf-status', pages.length ? `${ok} page${ok === 1 ? '' : 's'}` + (pages.length > ok ? ` · ${pages.length - ok} unreadable (skipped)` : '') : '');
-}
-
-async function addPages(files) {
-  if (!files?.length) return;
-  const room = MAX_FILES - pages.length;
-  if (room <= 0) return status('cv-pdf-status', `Up to ${MAX_FILES} pages. Remove some first.`, true);
-  await readAll([...files].slice(0, room), 'cv-pdf-status', (file, src, err) => {
-    pages.push({ file, src, thumb: src ? thumb(src) : null, error: err?.message });
-  });
-  renderPages();
+  status('cv-img-status', images.length ? `${ok} page${ok === 1 ? '' : 's'}` + (images.length > ok ? ` · ${images.length - ok} unreadable (skipped)` : '') : '');
 }
 
 async function makePdf() {
-  const ok = pages.filter((p) => p.src);
+  const run = ++imgRun;
+  const ok = images.filter((p) => p.src);
   const size = $('cv-pdf-size').value;
   const margin = $('cv-pdf-margin').checked ? 24 : 0;
-  const quality = Number($('cv-pdf-quality').value) / 100;
+  const quality = Number($('cv-img-quality').value) / 100;
   $('cv-pdf-make').disabled = true;
   try {
     const out = [];
     for (const [i, p] of ok.entries()) {
-      status('cv-pdf-status', `Page ${i + 1} of ${ok.length}…`);
+      status('cv-img-status', `Page ${i + 1} of ${ok.length}…`);
       const { width, height } = p.src;
       const jpeg = new Uint8Array(await (await encode(draw(p.src, width, height, '#ffffff'), 'image/jpeg', quality)).arrayBuffer());
+      if (run !== imgRun) return;
       out.push({ jpeg, width, height, layout: pageLayout(width, height, size, margin) });
     }
     const base = ok.length === 1 ? ok[0].file.name : 'images.pdf';
     const bytes = pdf(out, base);
     saveBlob(renameExt(base, 'pdf'), new Blob([bytes], { type: 'application/pdf' }));
-    status('cv-pdf-status', `${ok.length} page${ok.length === 1 ? '' : 's'} · ${humanBytes(bytes.length)}`);
+    status('cv-img-status', `${ok.length} page${ok.length === 1 ? '' : 's'} · ${humanBytes(bytes.length)}`);
   } catch (e) {
-    status('cv-pdf-status', e.message, true);
+    if (run === imgRun) status('cv-img-status', e.message, true);
   } finally {
-    $('cv-pdf-make').disabled = false;
+    if (run === imgRun) $('cv-pdf-make').disabled = false;
   }
 }
 
@@ -416,14 +429,8 @@ export function init() {
   $('cv-img-quality').addEventListener('input', () => { $('cv-img-quality-out').textContent = $('cv-img-quality').value; });
   $('cv-img-quality').addEventListener('change', convertImages);
   $('cv-img-zip').onclick = zipImages;
-  $('cv-img-clear').onclick = () => { images = []; imgRun++; renderImages(); };
-
-  // PDF
-  fileInput('cv-pdf-files', addPages);
-  dropZone(q('[data-cv="pdf"]'), addPages);
-  $('cv-pdf-quality').addEventListener('input', () => { $('cv-pdf-quality-out').textContent = $('cv-pdf-quality').value; });
+  $('cv-img-clear').onclick = () => { images = []; convertImages(); };
   $('cv-pdf-make').onclick = makePdf;
-  $('cv-pdf-clear').onclick = () => { pages = []; renderPages(); };
 
   // Spreadsheet
   fileInput('cv-sheet-file', (f) => openSheetFile(f[0]));
