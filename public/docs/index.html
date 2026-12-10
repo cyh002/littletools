@@ -7,7 +7,7 @@
   <meta name="color-scheme" content="dark">
   <title>little tools · docs</title>
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=32">
+  <link rel="stylesheet" href="/style.css?v=33">
   <script type="module" src="/js/docs.js?v=2"></script>
 </head>
 <body class="docs">
@@ -72,7 +72,7 @@
     <p class="tip"><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>, <kbd>V</kbd>, <kbd>C</kbd>, <kbd>D</kbd>, <kbd>X</kbd>, <kbd>P</kbd>, <kbd>H</kbd>, <kbd>M</kbd>, <kbd>F</kbd>, <kbd>N</kbd>, <kbd>B</kbd>, <kbd>T</kbd>, <kbd>A</kbd>, <kbd>I</kbd> switch tools · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> runs SQL or formats JSON.</p>
   </section>
 
-  <section id="scratchpad" class="doc"><h2>Scratchpad</h2><p>Open the floating Scratchpad from any tool. Switch between Notes and To-do, edit tasks, check off completed items, and copy everything as plain text with a Markdown checklist. The panel is non-modal: switch tools without losing your notes or closing it.</p><details><summary>Storage and limits</summary><p>Tab memory by default; reload or closing the tab loses unsaved notes. Explicitly enable Remember on this browser to save locally (not encrypted, not synced). Unchecking removes the saved copy. Clear all requires confirmation. Up to 20,000 note characters and 100 tasks of 300 characters each. No network requests. Use synthetic, non-sensitive content only.</p></details></section>
+  <section id="scratchpad" class="doc"><h2>Scratchpad</h2><p>Open the floating Scratchpad from any tool. The first note is Notes. Select + to add a tab (up to ten), Rename to change its title, or Delete to remove it after confirmation. Edit raw Markdown, select Preview for syntax-highlighted code fences such as <code>&#96;&#96;&#96;sql</code>, <code>&#96;&#96;&#96;json</code>, <code>&#96;&#96;&#96;yaml</code> and <code>&#96;&#96;&#96;python</code>, and Beautify to explicitly format supported closed code fences. Copy copies the current note; Copy all includes every nonempty note and the to-do checklist. To-do remains separate. The panel is non-modal: switch tools without losing your notes or closing it.</p><details><summary>Storage and limits</summary><p>Tab memory by default; reload or closing the tab loses unsaved notes. Explicitly enable Remember on this browser to save locally (not encrypted, not synced). Unchecking removes the saved copy. Clear all requires confirmation. Up to ten notes of 20,000 characters each and 100 tasks of 300 characters each. Existing saved single-note data migrates automatically. Preview renders text safely; no HTML or code execution, links/images are shown as text. Beautify handles top-level closed fences for SQL (generic or dialect such as sqlite/postgresql/mysql), JSON, JSONC, YAML, Python, JavaScript, TypeScript, HTML, CSS/SCSS and Markdown. Invalid or unsupported blocks are left unchanged; formatting is explicit and does not alter surrounding prose. Formatters load from the same site on demand; note content is never transmitted. Use synthetic, non-sensitive content only.</p></details></section>
 
   <!-- Generate -->
   <section id="generate" class="doc">
@@ -567,7 +567,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
     <p>Run through this after a deploy to know everything works.</p>
     <ul class="checklist">
       <li><a href="/#generate">Generate</a>: create a password, a 12-word random sentence and a 32-character string; verify lengths and selected sets.</li>
-      <li>Open Scratchpad, write a note, add a task, switch tools, complete the task and copy the result.</li>
+      <li>Open Scratchpad, add/rename a note tab, paste fenced JSON and Beautify, preview highlighting, add a task, switch tools, complete the task and copy the result.</li>
       <li><a href="/#regex">Regex</a>: the default text shows <b>2 matches</b>.</li>
       <li><a href="/#sql">SQL</a>: status says <b>Done in … ms</b> and 5 rows appear. (If it says the engine failed to load, the build step didn't run.)</li>
       <li><a href="/#json">JSON</a>: the right side is formatted and says <b>17 keys</b>.</li>

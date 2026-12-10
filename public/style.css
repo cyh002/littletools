@@ -903,3 +903,34 @@ table.hr-kv { width: 100%; border-collapse: collapse; font: 12px var(--mono); }
 .scratch-panel .status,.scratch-privacy { margin:.15rem 0; font-size:11px; }
 body:not(.docs) main { padding-bottom:5rem; }
 @media(max-width:480px){ .scratch-dock{right:max(.6rem,env(safe-area-inset-right));bottom:max(.6rem,env(safe-area-inset-bottom));max-width:calc(100vw - 1.2rem)} .scratch-panel{width:calc(100vw - 1.2rem);max-height:60dvh} }
+
+/* Note tabs and code preview: no overlay-wide editor framework, raw text remains the source. */
+.scratch-panel { width:min(460px,calc(100vw - 2rem)); }
+.scratch-tab-bar { align-items:center; gap:.3rem; min-width:0; }
+.scratch-tab-bar > button { flex:0 0 auto; padding:.3rem .5rem; }
+.scratch-note-strip { display:flex; flex:1 1 auto; min-width:0; gap:.25rem; overflow-x:auto; scrollbar-width:thin; padding:.15rem 0; }
+.scratch-note-strip .scratch-note-tab { flex:0 0 auto; max-width:8.5rem; text-overflow:ellipsis; overflow:hidden; white-space:nowrap; padding:.3rem .55rem; }
+.scratch-tab-bar #scratch-todo-button { border-left-color:var(--gold); }
+.scratch-note-toolbar,.scratch-name-row { display:flex; align-items:center; gap:.35rem; flex-wrap:wrap; margin:.4rem 0; }
+.scratch-edit-switch { display:flex; gap:.2rem; margin-right:auto; }
+.scratch-edit-switch button[aria-pressed=true] { color:var(--gold-text); border-color:var(--gold); background:var(--panel-hi); }
+.scratch-name-row { justify-content:flex-end; }
+.scratch-name-row input { min-width:0; flex:1 1 6rem; font-size:12px; padding:.3rem .5rem; }
+#scratch-notes { min-height:8rem; height:clamp(8rem,25dvh,14rem); max-height:45dvh; font:13px/1.5 var(--mono); resize:vertical; margin:0; }
+.scratch-preview { min-height:8rem; max-height:40dvh; overflow:auto; border:1px solid var(--line); border-radius:6px; padding:.65rem; background:var(--field); font-size:13px; overflow-wrap:anywhere; }
+.scratch-preview p { white-space:pre-wrap; }
+.scratch-preview h1,.scratch-preview h2,.scratch-preview h3,.scratch-preview h4,.scratch-preview h5,.scratch-preview h6 { font:700 15px/1.4 var(--mono); margin:.5rem 0; }
+.scratch-preview pre { margin:0; min-width:0; max-width:100%; overflow-x:auto; white-space:pre; padding:.6rem; background:var(--bg); font:12px/1.5 var(--mono); }
+.scratch-code { border:1px solid var(--line); border-radius:5px; margin:.5rem 0; overflow:hidden; min-width:0; }
+.scratch-code-head { display:flex; justify-content:space-between; align-items:center; gap:.5rem; padding:.25rem .5rem; background:var(--panel-hi); font:11px var(--mono); }
+.scratch-code .hljs-keyword,.scratch-code .hljs-selector-tag,.scratch-code .hljs-literal { color:#e9b7ec; }
+.scratch-code .hljs-string,.scratch-code .hljs-addition,.scratch-code .hljs-regexp { color:#b8d995; }
+.scratch-code .hljs-number,.scratch-code .hljs-symbol,.scratch-code .hljs-bullet { color:#f1bd82; }
+.scratch-code .hljs-comment,.scratch-code .hljs-quote { color:#a3a39a; font-style:italic; }
+.scratch-code .hljs-title,.scratch-code .hljs-built_in,.scratch-code .hljs-type,.scratch-code .hljs-function { color:#91c8e4; }
+.scratch-code .hljs-attr,.scratch-code .hljs-attribute,.scratch-code .hljs-property,.scratch-code .hljs-variable { color:#91c8e4; }
+.scratch-code .hljs-meta,.scratch-code .hljs-name,.scratch-code .hljs-tag { color:#d7c28f; }
+.scratch-code .hljs-deletion { color:#e8946b; }
+.scratch-preview table { width:100%; table-layout:fixed; }
+.scratch-preview blockquote { margin:.5rem 0; padding-left:.6rem; border-left:2px solid var(--line-hi); }
+@media(max-width:480px){ .scratch-panel{width:calc(100vw - 1.2rem)} .scratch-note-strip .scratch-note-tab{max-width:7rem} }

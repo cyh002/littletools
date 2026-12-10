@@ -57,7 +57,9 @@ export function init(){
   function finishRename(save=true){
     if(!renaming)return;
     if(save&&nameInput.value.trim()){renaming.name=nameInput.value.trim().slice(0,MAX_NAME);persist();}
-    renaming=null;nameInput.hidden=true;$('scratch-note-rename').hidden=false;renderTabs();
+    const i=state.noteTabs.indexOf(renaming),button=noteStrip.querySelector('[data-note-index="'+i+'"]');
+    if(button){button.textContent=renaming.name;button.title=renaming.name;}
+    renaming=null;nameInput.hidden=true;$('scratch-note-rename').hidden=false;
   }
   function startRename(){renaming=current();nameInput.value=renaming.name;nameInput.hidden=false;$('scratch-note-rename').hidden=true;nameInput.focus();nameInput.select();}
   nameInput.onkeydown=e=>{if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();e.stopPropagation();finishRename(e.key==='Enter');$('scratch-note-rename').focus();}};
@@ -67,8 +69,7 @@ export function init(){
     state.noteTabs.forEach((note,i)=>{
       const b=el('button',note.name,'secondary small scratch-note-tab');b.type='button';b.title=note.name;b.dataset.noteIndex=String(i);
       b.setAttribute('aria-pressed',String(view==='notes'&&i===state.activeNote));
-      b.onclick=()=>{finishRename();state.activeNote=i;setView('notes');persist();};
-      b.ondblclick=()=>{if(i===state.activeNote)startRename();};
+      b.onclick=()=>{finishRename();state.activeNote=i;setView('notes');persist();noteStrip.querySelector('[data-note-index="'+i+'"]')?.focus();};
       noteStrip.append(b);
     });
     const selected=noteStrip.querySelector('[aria-pressed="true"]');selected?.scrollIntoView({block:'nearest',inline:'nearest'});
