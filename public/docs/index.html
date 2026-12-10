@@ -140,6 +140,12 @@
         <p class="expect">You should see: 5 rows, <code>SG</code> at the top with total spend <code>385</code>.</p>
       </li>
       <li>
+        <h3>Generate a test table</h3>
+        <p>Choose <b>Add table</b>. Edit the columns or use <b>Paste SQL</b> to apply a single <code>CREATE TABLE</code>. Set the row count and choose <b>Generate rows</b>. The preview shows the first five rows. Copy or download the full CSV, download an Excel workbook, or use <b>Open in query editor</b> to query exactly those rows. Choose a fresh table name when adding to the database.</p>
+        <details><summary>Types, sample values and limits</summary><p>Use integer sequences or ranges, decimal and real ranges, comma-separated text choices, ISO date ranges, or 0 and 1 for booleans. Integer primary keys and column-level NOT NULL are supported in pasted SQL. Each generation allows 1–10,000 rows and up to 32 columns within 1 MB of CSV. Spreadsheet-sensitive text receives a leading apostrophe in CSV. Excel retains the original text.</p></details>
+        <p class="expect">Generate 100 rows with the default settings, open them in the query editor, and run <code>SELECT COUNT(*) FROM sample_orders;</code>. The result should be 100.</p>
+      </li>
+      <li>
         <h3>Read the schema</h3>
         <p>The <b>Schema</b> box above the editor lists every table with its columns, types and keys: <b>PK</b> is the primary key, and <b>→ customers.id</b> is a foreign key you can join on. Click a table or column name to type it into the query at the cursor. <b>Profile</b> writes and runs a query that counts NULLs and distinct values and shows the min, max and average of each column, which is a quick first look at a new CSV.</p>
         <p class="expect">Clicking <b>Profile</b> on <code>customers</code> should show 5 rows, one per column, with <code>spend</code> averaging <code>121.25</code>.</p>

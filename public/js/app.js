@@ -2,7 +2,7 @@
 import * as security from './labs/security.js?v=1';
 import * as ipPorts from './labs/ip-ports.js?v=3';
 import * as regex from './labs/regex.js?v=3';
-import * as sql from './labs/sql.js?v=8';
+import * as sql from './labs/sql.js?v=9';
 import * as json from './labs/json.js?v=9';
 import * as decode from './labs/decode.js?v=5';
 import * as endpoint from './labs/endpoint.js?v=7';
