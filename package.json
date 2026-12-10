@@ -14,8 +14,10 @@
   "dependencies": {
     "@highlightjs/cdn-assets": "11.12.0",
     "@wasm-fmt/ruff_fmt": "0.15.20",
+    "@zip.js/zip.js": "2.25.1",
     "libheif-js": "1.23.5",
     "marked": "18.2.0",
+    "pdf-lib": "1.17.1",
     "prettier": "3.10.2",
     "sql-formatter": "15.10.0",
     "sql.js": "1.13.0",
