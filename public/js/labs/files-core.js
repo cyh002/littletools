@@ -1,5 +1,5 @@
 const MiB=1048576;
-export const MAX_PARTS=1000, FALLBACK_LIMIT=128*MiB, DATA_LIMIT=32*MiB, MAX_BYTES=16*1024*MiB;
+export const MAX_RECORDS=250000, MAX_PARTS=1000, FALLBACK_LIMIT=128*MiB, DATA_LIMIT=32*MiB, MAX_BYTES=16*1024*MiB;
 export function safeName(name){
   const n=String(name).trim();if(!n||n.length>240||n==='.'||n==='..'||/[\x00-\x1f<>:"/\\|?*]/.test(n)||/[. ]$/.test(n)||/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(n))throw Error('Use a portable filename without paths or reserved characters.');return n;
 }
@@ -44,18 +44,18 @@ export function csvRecords(text){
   const records=[];let start=0,state='start',fields=1;
   for(let i=0;i<text.length;i++){const c=text[i];
     if(state==='quoted'){if(c==='"'){if(text[i+1]==='"')i++;else state='closed';}continue;}
-    if(c==='\r'||c==='\n'){const end=i;if(c==='\r'&&text[i+1]==='\n')i++;records.push({raw:text.slice(start,end),fields});start=i+1;state='start';fields=1;continue;}
+    if(c==='\r'||c==='\n'){const end=i;if(c==='\r'&&text[i+1]==='\n')i++;if(records.length>=MAX_RECORDS+1)throw Error('Maximum 250,000 data records.');records.push({raw:text.slice(start,end),fields});start=i+1;state='start';fields=1;continue;}
     if(c===','){fields++;state='start';continue;}
     if(state==='closed')throw Error('Unexpected character after closing CSV quote.');
     if(c==='"'){if(state!=='start')throw Error('Unexpected CSV quote.');state='quoted';}else state='unquoted';
   }
   if(state==='quoted')throw Error('Unclosed CSV quote.');
-  if(start<text.length)records.push({raw:text.slice(start),fields});return records;
+  if(start<text.length){if(records.length>=MAX_RECORDS+1)throw Error('Maximum 250,000 data records.');records.push({raw:text.slice(start),fields});}return records;
 }
 export function dataRecords(text,format){
   if(format==='csv'){const records=csvRecords(text);if(!records.length||!records[0].raw)throw Error('CSV header required.');const h=records.shift();if(records.some(r=>r.fields!==h.fields))throw Error('CSV row has a different number of fields than the header.');return {header:h.raw,rows:records.map(r=>r.raw)};}
   if(format!=='jsonl')throw Error('Unknown record format.');
-  const rows=text.split(/\r\n|\n|\r/).filter(s=>s.trim());for(const r of rows){try{JSON.parse(r);}catch{throw Error('Invalid JSONL record.');}}return {header:null,rows};
+  const rows=[];for(const m of text.matchAll(/[^\r\n]+/g)){const r=m[0];if(!r.trim())continue;if(rows.length>=MAX_RECORDS)throw Error('Maximum 250,000 data records.');try{JSON.parse(r);}catch{throw Error('Invalid JSONL record.');}rows.push(r);}return {header:null,rows};
 }
 export function dataParts(text,format,rowsPerPart){
   if(!Number.isSafeInteger(rowsPerPart)||rowsPerPart<1)throw Error('Rows per part must be a positive integer.');
@@ -63,7 +63,7 @@ export function dataParts(text,format,rowsPerPart){
   return Array.from({length:n},(_,i)=>{const r=rows.slice(i*rowsPerPart,(i+1)*rowsPerPart);return {rows:r.length,text:[...(header===null?[]:[header]),...r].join('\n')+((r.length||header!==null)?'\n':'')};});
 }
 export function mergeData(texts,format){
-  if(!texts.length)throw Error('Select input files.');const parsed=texts.map(s=>dataRecords(s,format)),header=parsed[0].header;
+  if(!texts.length)throw Error('Select input files.');let count=0;const parsed=texts.map(s=>{const p=dataRecords(s,format);count+=p.rows.length;if(count>MAX_RECORDS)throw Error('Maximum 250,000 data records.');return p;}),header=parsed[0].header;
   if(parsed.some(p=>p.header!==header))throw Error('CSV headers must match exactly, including order.');
   const rows=parsed.flatMap(p=>p.rows);return {rows:rows.length,text:[...(header===null?[]:[header]),...rows].join('\n')+((rows.length||header!==null)?'\n':'')};
 }
