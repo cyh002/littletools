@@ -1074,7 +1074,7 @@ ORDER BY total_spend DESC;</textarea>
         <div class="panel-head"><label for="dx-input">CSV, TSV or JSON array</label><button id="dx-sample" class="secondary small" type="button">Example</button></div>
         <textarea id="dx-input" rows="10" spellcheck="false" placeholder="name,qty&#10;Widget,3"></textarea>
         <label class="cv-drop" for="dx-file"><strong>Drop data or click</strong><span class="muted">CSV · TSV · JSON · 1 MiB</span></label><input id="dx-file" type="file" class="cv-file" accept=".csv,.tsv,.json,.txt,text/csv,application/json,text/plain">
-        <div class="actions"><select id="dx-format" class="compact" aria-label="Input format"><option value="auto">Auto</option><option value="csv">CSV</option><option value="tsv">TSV</option><option value="json">JSON</option></select><button id="dx-load" type="button">Load</button><button id="dx-clear" class="secondary" type="button">Clear</button></div><p id="dx-status" class="status" role="status"></p>
+        <div class="actions"><select id="dx-format" class="compact" aria-label="Input format"><option value="auto">Auto</option><option value="csv">CSV</option><option value="tsv">TSV</option><option value="json">JSON</option></select><button id="dx-load" type="button">Load</button><button id="dx-clear" class="secondary" type="button">Clear</button></div><select id="dx-from" aria-label="Load a data block from the Scratchpad"></select><p id="dx-status" class="status" role="status"></p>
       </div>
       <div class="panel"><div class="panel-head"><h3>Preview</h3><span id="dx-count" class="muted" role="status"></span></div>
         <div class="quick-toolbar"><input id="dx-filter" type="search" aria-label="Filter rows" placeholder="Filter rows"><select id="dx-column" aria-label="Filter column"><option value="-1">All columns</option></select></div>
@@ -1084,6 +1084,22 @@ ORDER BY total_spend DESC;</textarea>
         <div class="actions"><button id="dx-prev" class="secondary small" type="button" disabled>Previous</button><span id="dx-page" class="muted"></span><button id="dx-next" class="secondary small" type="button" disabled>Next</button></div>
         <div class="actions"><button id="dx-copy" class="secondary" type="button" disabled>Copy JSON</button><button id="dx-csv" class="secondary" type="button" disabled>Download CSV</button><button id="dx-json" class="secondary" type="button" disabled>Download JSON</button></div><p class="muted">Exports use filtered rows and selected columns; CSV escapes formula-like cells.</p>
       </div>
+    </div>
+    <div id="dx-profile" class="panel dx-profile" hidden>
+      <div class="panel-head"><h3>Profile</h3><span id="dx-p-scope" class="muted"></span></div>
+      <div id="dx-p-summary" class="dx-summary" role="status"></div>
+      <div class="dx-controls">
+        <div><span class="dx-label" id="dx-p-mode-label">Missing values</span><div class="dx-seg" role="group" aria-labelledby="dx-p-mode-label"><button type="button" class="secondary small" data-p-mode="asis" aria-pressed="true">As-is</button><button type="button" class="secondary small" data-p-mode="drop" aria-pressed="false">Drop rows</button><button type="button" class="secondary small" data-p-mode="fill" aria-pressed="false">Fill</button></div></div>
+        <div><label class="dx-label" for="dx-p-iqr">Outliers</label><select id="dx-p-iqr" class="compact"><option value="1.5">1.5× IQR</option><option value="3">3× IQR</option></select></div>
+        <details class="context-help dx-tokens"><summary>Counts as missing</summary><div id="dx-p-tokens" class="flags"></div><p class="muted">Untick a value that is real data, such as NA for Namibia. Fill uses the median for numbers and the most common value otherwise.</p></details>
+      </div>
+      <div class="dx-heat-head"><h4>Missing-value map</h4><span class="dx-legend"><i class="dx-key present"></i>value <i class="dx-key missing"></i>missing <i class="dx-key filled"></i>filled</span></div>
+      <div class="dx-heat-wrap"><canvas id="dx-p-heat" role="img" aria-label="Missing-value map"></canvas></div>
+      <p id="dx-p-heat-note" class="muted"></p>
+      <div id="dx-p-cards" class="dx-cards"></div>
+      <div class="actions"><input id="dx-p-name" class="dx-name" aria-label="Name for the Scratchpad block" value="data_clean" maxlength="40" autocomplete="off" spellcheck="false"><button id="dx-p-save" class="secondary" type="button">Save to Scratchpad</button><button id="dx-p-csv" class="secondary" type="button">Download result CSV</button></div>
+      <p id="dx-p-status" class="status" role="status"></p>
+      <p class="muted">Result = filtered rows and selected columns with the missing-value setting applied. Saves a <code>```csv name</code> block in the Scratchpad, ready for Algorithms.</p>
     </div>
   </section>
 
@@ -1130,6 +1146,7 @@ ORDER BY total_spend DESC;</textarea>
       <div class="panel">
         <label for="al-mode">Task</label><select id="al-mode"></select>
         <div id="al-source"><div class="panel-head al-input-head"><label for="al-input">CSV, TSV or JSON array</label><div class="actions tight"><button id="al-example" class="secondary small" type="button">Example</button><button id="al-clear" class="secondary small" type="button">Clear</button></div></div>
+        <select id="al-from" aria-label="Load a data block from the Scratchpad"></select>
         <textarea id="al-input" rows="8" spellcheck="false" autocomplete="off" placeholder="Paste data with headers"></textarea>
         <label class="cv-drop" for="al-file"><strong>Open data file</strong><span class="muted">CSV · TSV · JSON · 1 MiB</span></label><input id="al-file" class="cv-file" type="file" accept=".csv,.tsv,.json,.txt,text/csv,application/json,text/plain">
         <div id="al-other-box" hidden><label for="al-other">List B · paste with headers</label><textarea id="al-other" rows="6" spellcheck="false" autocomplete="off"></textarea></div>
@@ -1247,6 +1264,7 @@ ORDER BY total_spend DESC;</textarea>
 <div class="scratch-dock">
   <button id="scratch-toggle" class="scratch-toggle secondary" type="button" aria-expanded="false" aria-controls="scratch-panel"><span aria-hidden="true">✎</span> Scratchpad <span id="scratch-count" class="scratch-count" hidden></span></button>
   <aside id="scratch-panel" class="panel scratch-panel" aria-labelledby="scratch-title" data-capture-keys hidden>
+    <button id="scratch-resize" type="button" class="scratch-resize" aria-label="Resize scratchpad: drag, or use arrow keys. Double-click to reset." title="Drag to resize · double-click to reset"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 12L12 2M2 7L7 2"/></svg></button>
     <div class="panel-head"><h2 id="scratch-title">Scratchpad</h2><button id="scratch-close" type="button" class="secondary small" aria-label="Close scratchpad">×</button></div>
     <div id="scratch-tabs" class="scratch-tabs scratch-tab-bar" role="group" aria-label="Notes and to-do">
       <div id="scratch-note-tabs" class="scratch-note-strip" role="group" aria-label="Note tabs"></div>
