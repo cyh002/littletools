@@ -20,13 +20,13 @@ A small developer workbench at **https://tools.chriscyanya.com**, reached from t
 | X | Convert | Images between PNG, JPG and WebP (reads HEIC, SVG, AVIF), images to one PDF, spreadsheets between XLSX, CSV, TSV and JSON, Markdown to HTML | Browser (SheetJS, marked, libheif WASM; vendored) |
 | P | Prompts | Save each version of a prompt and diff any two: timeline of versions sized by tokens, word or line diff, ignore whitespace, the unsaved draft compared live, secret warning on save, JSON export and import. Kept in localStorage | Browser |
 | M | Mock MCP | Troubleshooting workspace: temporary MCP endpoint, auth and transport controls, color-coded tool schemas/responses, raw configuration, fault injection, live traffic filters and 12 optional examples | `littletools-mcp` Worker, embedded |
-| H | HAR | Drop a browser network export: requests by status (click to filter), a timeline you drag to zoom, calls grouped by route with p50/p95, a plain-language likely cause per error (empty 401, expired token, CORS, blocked by an extension), decoded bearer claims and request IDs. Copy any request as curl, Python or a ticket block, and download a redacted HAR. Nothing is uploaded or saved | Browser |
+| H | HAR | Drop a browser network export: requests by status (click to filter), a timeline you drag to zoom, calls grouped by route with p50/p95, a plain-language likely cause per error (empty 401, expired token, CORS, blocked by an extension), decoded bearer claims and request IDs. Copy any request as curl, Python or a ticket block, and download a redacted HAR. Third parties and known trackers contacted, with cookies they set. Nothing is uploaded or saved | Browser |
 | F | Diff | Disposable text or JSON comparison; line/word modes, JSON key-order normalization, highlighted changes | Browser |
 | N | Cron | Five-field UTC cron playground with presets, field breakdown and next ten runs in UTC and browser local time | Browser |
 | B | Hash | SHA-256/384/512 or legacy SHA-1 for text and files, optional checksum verification | Browser (Web Crypto) |
 | T | Data | CSV/TSV/JSON array preview, filtering, sorting, column selection, CSV/JSON export | Browser |
 
-| U | IP & Ports | View your public IP and approximate location, then check up to six TCP ports on your connection or a configured homelab IP | Isolated Worker ([configuration](workers/ip-ports/README.md)) |
+| U | IP & Ports | See what any site learns from a visit (network, IP location, TLS and headers, browser fingerprint, VPN/spoofing checks, WebRTC leak test, rough uniqueness score), then check up to six TCP ports on your own IP or a configured homelab IP | Isolated Worker ([configuration](workers/ip-ports/README.md)) + browser |
 | I | Instagram | Compare followers and following exports; non-reciprocal accounts and mutuals, search, copy and CSV export | Browser |
 
 The standalone HTTP reference moved to [LittleDumps Explorables](https://dumps.chriscyanya.com/explorables/http-status.html). Endpoint Lab retains diagnostic guidance and links directly to status explanations. The old #http hash opens Endpoint Lab; no user data is sent to the reference.

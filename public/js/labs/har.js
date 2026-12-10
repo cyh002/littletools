@@ -3,8 +3,8 @@ import { $, el, status, copyWithFeedback, download } from '../ui.js?v=2';
 import { jsonPre } from '../pretty-json.js?v=1';
 import {
   parseHar, groupRoutes, lanes, isError, CLASSES, findSecrets, redactHar, mask, hint, bearerInfo, requestIds,
-  scrubText, toCurl, toPython, toTicket, duration, bytes, sampleHar,
-} from './har-core.js?v=1';
+  scrubText, toCurl, toPython, toTicket, duration, bytes, sampleHar, thirdParties,
+} from './har-core.js?v=2';
 
 const LABEL = { '2xx': '2xx ok', '3xx': '3xx redirect', '4xx': '4xx client', '5xx': '5xx server', fail: 'no response' };
 const SVG = 'http://www.w3.org/2000/svg';
@@ -42,7 +42,27 @@ function render() {
   renderList();
   renderDetail();
   renderSecrets();
+  renderThirdParties();
   renderChips();
+}
+
+function renderThirdParties() {
+  const t = thirdParties(data.entries);
+  $('hr-third-count').textContent = t.sites.length + (t.sites.length === 1 ? ' site' : ' sites');
+  $('hr-third-summary').textContent = t.sites.length
+    ? (t.first ? 'Page site: ' + t.first + '. ' : '') + t.trackers + ' known tracker' + (t.trackers === 1 ? '' : 's') + ', ' + t.cookies + ' cookie' + (t.cookies === 1 ? '' : 's') + ' set by other sites.'
+    : 'No other sites were contacted' + (t.first ? ' besides ' + t.first : '') + '.';
+  $('hr-third').replaceChildren(...t.sites.map(s => {
+    const tr = el('tr', '', state.only?.label === s.site ? 'on' : '');
+    tr.tabIndex = 0;
+    tr.title = s.hosts.join(', ');
+    const known = s.trackers.map(k => k.company + ' (' + k.category.toLowerCase() + ')').join(', ');
+    tr.append(el('td', s.site), el('td', known || '–', known ? 'warn' : 'muted'), el('td', String(s.requests), 'num'), el('td', String(s.cookies), 'num'), el('td', bytes(s.bytes), 'num'));
+    const pick = () => { state.only = state.only?.label === s.site ? null : { label: s.site, set: s.entries }; state.apiOnly = state.only ? false : state.apiOnly; $('hr-api').checked = state.apiOnly; render(); };
+    tr.onclick = pick;
+    tr.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } };
+    return tr;
+  }));
 }
 
 function stat(value, label, cls = '') {

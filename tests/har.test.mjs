@@ -115,3 +115,30 @@ test('copy as curl, Python and ticket never carry secrets', () => {
   assert.equal(mask('abcdefghijkl'), 'abcd…kl (12)');
   assert.equal(mask('Bearer abcdefghijkl'), 'Bearer abcd…kl (12)');
 });
+
+test('third parties: grouped by site, known trackers and cookies, first party excluded', async () => {
+  const { thirdParties, siteOf, trackerFor } = await import('../public/js/labs/har-core.js');
+  assert.equal(siteOf('www.shop.example.co.uk'), 'example.co.uk');
+  assert.equal(siteOf('cdn.example.com.sg:443'), 'example.com.sg');
+  assert.equal(siteOf('localhost:8787'), 'localhost');
+  assert.equal(trackerFor('www.facebook.com', '/tr/').company, 'Meta');
+  assert.equal(trackerFor('www.facebook.com', '/profile'), null);
+  assert.equal(trackerFor('region1.google-analytics.com', '/g/collect').category, 'Analytics');
+  const entry = (url, type = 'script', cookies = 0) => ({
+    startedDateTime: '2026-12-10T00:00:00.000Z', time: 10, _resourceType: type,
+    request: { method: 'GET', url, headers: [] },
+    response: { status: 200, headers: Array.from({ length: cookies }, () => ({ name: 'Set-Cookie', value: 'id=1' })), content: { size: 100, mimeType: 'text/plain' } },
+  });
+  const { entries } = parseHar({ log: { entries: [
+    entry('https://www.shop.example/', 'document'), entry('https://static.shop.example/app.js'),
+    entry('https://www.googletagmanager.com/gtag/js?id=G-1'), entry('https://region1.google-analytics.com/g/collect', 'ping', 1),
+    entry('https://www.facebook.com/tr/?id=1', 'image', 2), entry('https://fonts.gstatic.com/s/inter.woff2', 'font'),
+  ] } });
+  const t = thirdParties(entries);
+  assert.equal(t.first, 'shop.example');
+  assert.deepEqual(t.sites.map(s => s.site).sort(), ['facebook.com', 'google-analytics.com', 'googletagmanager.com', 'gstatic.com']);
+  assert.equal(t.trackers, 3);
+  assert.equal(t.cookies, 3);
+  assert.equal(t.sites.at(-1).site, 'gstatic.com');
+  assert.deepEqual(t.sites.find(s => s.site === 'facebook.com').trackers, [{ company: 'Meta', category: 'Advertising' }]);
+});
