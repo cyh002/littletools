@@ -1,4 +1,5 @@
 import { copyWithFeedback } from '../ui.js?v=2';
+import * as exposure from './exposure.js?v=1';
 
 const api = '/api/ip-ports/';
 const el = id => document.getElementById('ip-' + id);
@@ -18,13 +19,15 @@ export async function show() {
   el('address').textContent = 'Checking…';
   el('retry').hidden = true;
   try {
-    const { ip, location } = await request('connection');
+    const connection = await request('connection');
+    const { ip, location } = connection;
     el('address').textContent = ip;
     el('location').textContent = location ? 'Approximate location · ' + location : '';
     el('target').value = ip;
     el('run').disabled = false;
     el('copy').hidden = false;
     loaded = true;
+    exposure.start(connection);
   } catch {
     el('address').textContent = 'Public IP unavailable';
     el('retry').hidden = false;
@@ -34,6 +37,7 @@ export async function show() {
 }
 
 export function init() {
+  exposure.init();
   el('copy').onclick = () => copyWithFeedback(el('copy'), el('address').textContent);
   el('retry').onclick = show;
   el('form').onsubmit = async event => {

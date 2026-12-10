@@ -808,3 +808,29 @@ table.hr-kv { width: 100%; border-collapse: collapse; font: 12px var(--mono); }
 @media(max-width:480px){.ig-categories{gap:.3rem}.ig-categories button{padding:.45rem .35rem}.ig-categories strong{font-size:1.2rem}}
 
 #ip-address { overflow-wrap: anywhere; }
+
+/* IP & Ports: what this site can see */
+.ex-summary { font-size: 15px; color: var(--ink); line-height: 1.5; margin: .2rem 0 .8rem; }
+.ex-score { margin: 0 0 .6rem; }
+.ex-score strong { font: 700 26px var(--mono); color: var(--gold-text); }
+.ex-meter { flex: none; width: 100%; margin: .35rem 0; }
+.ex-checks { list-style: none; padding: 0; margin: .4rem 0 .8rem; display: grid; gap: .45rem; }
+.ex-check { display: grid; gap: .15rem; padding: .45rem .65rem; border-left: 3px solid var(--line-hi); background: var(--field); border-radius: 4px; font-size: 13px; }
+.ex-check.ok { border-left-color: var(--ok); } .ex-check.ok b { color: var(--ok); }
+.ex-check.warn { border-left-color: var(--bad); } .ex-check.warn b { color: var(--bad); }
+.ex-check.info { border-left-color: var(--steel); }
+.ex-check span { font-size: 12px; }
+.ex-group { border-top: 1px solid var(--line); padding: .55rem 0; }
+.ex-group > summary { cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: .6rem; font-weight: 600; font-size: 14px; }
+.ex-group[open] > summary { margin-bottom: .5rem; }
+.ex-rows { display: grid; grid-template-columns: minmax(8rem, 13rem) minmax(0, 1fr); gap: .45rem 1rem; font-size: 13px; }
+.ex-label { color: var(--muted); }
+.ex-value { display: grid; gap: .1rem; min-width: 0; }
+.ex-value code { overflow-wrap: anywhere; color: var(--ink); }
+.ex-value span { font-size: 12px; }
+.ex-bait { position: absolute; left: -9999px; top: 0; width: 1px; height: 10px; }
+#ex-raw pre { max-height: 360px; overflow: auto; }
+@media (max-width: 560px) { .ex-rows { grid-template-columns: minmax(0, 1fr); gap: .1rem; } .ex-value { margin-bottom: .45rem; } }
+#hr-third tr { cursor: pointer; }
+#hr-third tr.on, #hr-third tr:focus-visible { background: var(--panel-hi); outline: none; }
+#hr-third td.warn { color: var(--gold-text); }

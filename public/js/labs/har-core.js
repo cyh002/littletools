@@ -393,3 +393,85 @@ export function sampleHar() {
     },
   };
 }
+
+// ---------- Third parties and trackers ----------
+
+// Well-known tracking and third-party services, matched by host suffix (and path prefix where a shared host is used).
+// [host suffix, company, category, path prefix]
+export const TRACKERS = [
+  ['google-analytics.com', 'Google', 'Analytics'], ['analytics.google.com', 'Google', 'Analytics'], ['googletagmanager.com', 'Google', 'Tag manager'],
+  ['doubleclick.net', 'Google', 'Advertising'], ['googlesyndication.com', 'Google', 'Advertising'], ['googleadservices.com', 'Google', 'Advertising'], ['adservice.google.com', 'Google', 'Advertising'],
+  ['connect.facebook.net', 'Meta', 'Advertising'], ['facebook.com', 'Meta', 'Advertising', '/tr'],
+  ['analytics.tiktok.com', 'TikTok', 'Advertising'], ['px.ads.linkedin.com', 'LinkedIn', 'Advertising'], ['snap.licdn.com', 'LinkedIn', 'Advertising'],
+  ['ads-twitter.com', 'X (Twitter)', 'Advertising'], ['analytics.twitter.com', 'X (Twitter)', 'Advertising'], ['static.ads-twitter.com', 'X (Twitter)', 'Advertising'],
+  ['bat.bing.com', 'Microsoft', 'Advertising'], ['clarity.ms', 'Microsoft Clarity', 'Session recording'],
+  ['ct.pinterest.com', 'Pinterest', 'Advertising'], ['sc-static.net', 'Snap', 'Advertising'], ['tr.snapchat.com', 'Snap', 'Advertising'],
+  ['alb.reddit.com', 'Reddit', 'Advertising'], ['redditstatic.com', 'Reddit', 'Advertising', '/ads'], ['q.quora.com', 'Quora', 'Advertising'],
+  ['amazon-adsystem.com', 'Amazon', 'Advertising'], ['criteo.com', 'Criteo', 'Advertising'], ['criteo.net', 'Criteo', 'Advertising'],
+  ['taboola.com', 'Taboola', 'Advertising'], ['outbrain.com', 'Outbrain', 'Advertising'], ['adnxs.com', 'Xandr (Microsoft)', 'Advertising'],
+  ['rubiconproject.com', 'Magnite', 'Advertising'], ['pubmatic.com', 'PubMatic', 'Advertising'], ['openx.net', 'OpenX', 'Advertising'],
+  ['adsrvr.org', 'The Trade Desk', 'Advertising'], ['adroll.com', 'AdRoll', 'Advertising'], ['casalemedia.com', 'Index Exchange', 'Advertising'],
+  ['moatads.com', 'Oracle Moat', 'Ad verification'], ['doubleverify.com', 'DoubleVerify', 'Ad verification'], ['adsafeprotected.com', 'Integral Ad Science', 'Ad verification'],
+  ['demdex.net', 'Adobe', 'Advertising'], ['omtrdc.net', 'Adobe', 'Analytics'], ['everesttech.net', 'Adobe', 'Advertising'],
+  ['bluekai.com', 'Oracle', 'Data broker'], ['krxd.net', 'Salesforce', 'Data broker'], ['scorecardresearch.com', 'Comscore', 'Analytics'], ['quantserve.com', 'Quantcast', 'Advertising'],
+  ['hotjar.com', 'Hotjar', 'Session recording'], ['hotjar.io', 'Hotjar', 'Session recording'], ['fullstory.com', 'FullStory', 'Session recording'],
+  ['mouseflow.com', 'Mouseflow', 'Session recording'], ['crazyegg.com', 'Crazy Egg', 'Session recording'], ['smartlook.com', 'Smartlook', 'Session recording'], ['logrocket.io', 'LogRocket', 'Session recording'],
+  ['segment.io', 'Segment', 'Analytics'], ['segment.com', 'Segment', 'Analytics'], ['mixpanel.com', 'Mixpanel', 'Analytics'], ['amplitude.com', 'Amplitude', 'Analytics'],
+  ['heapanalytics.com', 'Heap', 'Analytics'], ['heap.io', 'Heap', 'Analytics'], ['posthog.com', 'PostHog', 'Analytics'], ['chartbeat.com', 'Chartbeat', 'Analytics'], ['chartbeat.net', 'Chartbeat', 'Analytics'],
+  ['plausible.io', 'Plausible', 'Analytics'], ['cloudflareinsights.com', 'Cloudflare Web Analytics', 'Analytics'], ['mc.yandex.ru', 'Yandex', 'Analytics'], ['hm.baidu.com', 'Baidu', 'Analytics'],
+  ['optimizely.com', 'Optimizely', 'A/B testing'], ['hs-analytics.net', 'HubSpot', 'Marketing'], ['hs-scripts.com', 'HubSpot', 'Marketing'], ['hsforms.com', 'HubSpot', 'Marketing'],
+  ['pardot.com', 'Salesforce', 'Marketing'], ['marketo.net', 'Adobe Marketo', 'Marketing'], ['mktoresp.com', 'Adobe Marketo', 'Marketing'], ['tiqcdn.com', 'Tealium', 'Tag manager'],
+  ['branch.io', 'Branch', 'Attribution'], ['appsflyer.com', 'AppsFlyer', 'Attribution'], ['adjust.com', 'Adjust', 'Attribution'],
+  ['nr-data.net', 'New Relic', 'Monitoring'], ['browser-intake-datadoghq.com', 'Datadog', 'Monitoring'], ['sentry.io', 'Sentry', 'Monitoring'],
+  ['cookielaw.org', 'OneTrust', 'Consent'], ['onetrust.com', 'OneTrust', 'Consent'], ['cookiebot.com', 'Cookiebot', 'Consent'], ['consensu.org', 'IAB consent', 'Consent'],
+  ['intercom.io', 'Intercom', 'Support widget'], ['intercomcdn.com', 'Intercom', 'Support widget'], ['zdassets.com', 'Zendesk', 'Support widget'], ['drift.com', 'Drift', 'Support widget'],
+];
+
+// Public suffixes with two labels, enough to group common sites by registrable domain without a full suffix list.
+const TWO_LABEL = /\.(co|com|net|org|gov|edu|ac|or|ne|go)\.[a-z]{2}$|\.(com\.au|com\.sg|com\.my|com\.br|co\.uk|co\.jp|co\.kr|co\.nz|co\.in|com\.cn|com\.hk|com\.tw)$/i;
+
+/** Registrable site of a host, e.g. www.shop.example.co.uk → example.co.uk. IPs and localhost stay as they are. */
+export function siteOf(host = '') {
+  const h = host.toLowerCase().replace(/:\d+$/, '').replace(/^\[|\]$/g, '');
+  if (!h.includes('.') || /^[\d.]+$/.test(h) || h.includes(':')) return h;
+  const parts = h.split('.');
+  return parts.slice(TWO_LABEL.test(h) ? -3 : -2).join('.');
+}
+
+/** Known tracker for a URL, or null. */
+export function trackerFor(host = '', path = '/') {
+  const h = host.toLowerCase().replace(/:\d+$/, '');
+  for (const [suffix, company, category, prefix] of TRACKERS) {
+    if ((h === suffix || h.endsWith('.' + suffix)) && (!prefix || path.startsWith(prefix))) return { company, category };
+  }
+  return null;
+}
+
+/** The site the capture is about: the first document request, else the most requested site. */
+export function firstPartySite(entries) {
+  const doc = entries.find(e => e.type === 'document' && e.host);
+  if (doc) return siteOf(doc.host);
+  const counts = new Map();
+  for (const e of entries) if (e.host) counts.set(siteOf(e.host), (counts.get(siteOf(e.host)) || 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+}
+
+/** Every third-party site contacted, with request count, bytes, cookies it set and any known tracker match. */
+export function thirdParties(entries) {
+  const first = firstPartySite(entries);
+  const sites = new Map();
+  for (const e of entries) {
+    if (!e.host) continue;
+    const site = siteOf(e.host);
+    if (site === first) continue;
+    if (!sites.has(site)) sites.set(site, { site, hosts: new Set(), requests: 0, bytes: 0, cookies: 0, trackers: new Map(), entries: new Set() });
+    const s = sites.get(site);
+    s.hosts.add(e.host); s.requests++; s.bytes += e.size; s.entries.add(e);
+    s.cookies += Math.max(e.resHeaders.filter(h => h.name.toLowerCase() === 'set-cookie').length, e.raw?.response?.cookies?.length || 0);
+    const t = trackerFor(e.host, e.path);
+    if (t) s.trackers.set(t.company + ' · ' + t.category, t);
+  }
+  const list = [...sites.values()].map(s => ({ ...s, hosts: [...s.hosts].sort(), trackers: [...s.trackers.values()] }));
+  list.sort((a, b) => (b.trackers.length > 0) - (a.trackers.length > 0) || b.requests - a.requests);
+  return { first, sites: list, trackers: list.filter(s => s.trackers.length).length, cookies: list.reduce((n, s) => n + s.cookies, 0) };
+}

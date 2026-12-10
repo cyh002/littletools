@@ -1,5 +1,5 @@
 // Entry point: wires up every lab and switches between them with the URL hash (#regex, #sql, …).
-import * as ipPorts from './labs/ip-ports.js?v=1';
+import * as ipPorts from './labs/ip-ports.js?v=2';
 import * as regex from './labs/regex.js?v=3';
 import * as sql from './labs/sql.js?v=8';
 import * as json from './labs/json.js?v=8';
@@ -12,7 +12,7 @@ import * as cost from './labs/cost.js?v=2';
 import * as devices from './labs/devices.js?v=2';
 import * as convert from './labs/convert.js?v=3';
 import * as prompts from './labs/prompts.js?v=1';
-import * as har from './labs/har.js?v=1';
+import * as har from './labs/har.js?v=2';
 
 import * as quick from './labs/quick.js?v=2';
 import * as instagram from './labs/instagram.js?v=1';

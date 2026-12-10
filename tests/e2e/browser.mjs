@@ -458,6 +458,7 @@ try {
     await page.click('#hr-sample');
     await page.locator('#hr-summary', { hasText: '6errors' }).waitFor();
     assert.match(await page.textContent('.hr-hint'), /Not found/);
+    assert.match(await page.textContent('#hr-third-summary'), /No other sites were contacted besides example\.test/);
     await page.click('.hr-seg.hr-4xx');
     assert.equal(await page.locator('#hr-list .hr-row').count(), 4);
     await page.click('#hr-reset');
@@ -542,7 +543,8 @@ try {
 
   await check('IP & Ports: detected address, results and retry after rate limiting', async () => {
     const api = '**/api/ip-ports/';
-    await page.route(api + 'connection', route => route.fulfill({ json: { ip: '203.0.113.8', location: 'Portland, US' } }));
+    const request = { network: { asn: 64500, organization: 'Example Broadband' }, place: { city: 'Portland', postalCode: '97201', country: 'US', timezone: 'America/Los_Angeles' }, edge: { colo: 'PDX', rttMs: 9, httpProtocol: 'HTTP/2' }, headers: { 'user-agent': 'Mozilla/5.0 test' } };
+    await page.route(api + 'connection', route => route.fulfill({ json: { ip: '203.0.113.8', location: 'Portland, US', request } }));
     let checks = 0;
     await page.route(api + 'check?**', route => {
       assert.equal(route.request().method(), 'POST');
@@ -558,6 +560,11 @@ try {
     await page.locator('#ip-status', { hasText: 'Try again' }).waitFor();
     await page.click('#ip-run');
     await page.locator('#ip-rows td', { hasText: 'Timed out' }).waitFor();
+    await page.locator('#ex-summary', { hasText: 'Example Broadband (AS64500)' }).waitFor();
+    await page.locator('#ex-checks li').first().waitFor();
+    await page.locator('#ex-bits', { hasText: /^\d+$/ }).waitFor();
+    await page.locator('#ex-groups', { hasText: 'Canvas ID' }).waitFor();
+    assert.match(await page.textContent('#ex-groups'), /97201/);
     await page.unroute(api + 'connection');
     await page.unroute(api + 'check?**');
   });

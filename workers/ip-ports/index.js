@@ -1,5 +1,5 @@
 import { connect } from 'cloudflare:sockets';
-import { checkPort, parsePorts } from './core.js';
+import { checkPort, describeRequest, parsePorts } from './core.js';
 
 function reply(data, status = 200) {
   return Response.json(data, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
@@ -14,7 +14,7 @@ export default {
     if (!ip || request.headers.has('CF-Worker')) return reply({ error: 'Direct connection required.' }, 403);
     if (request.method === 'GET' && url.pathname === root + 'connection') {
       const { city, country } = request.cf || {};
-      return reply({ ip, location: [city, country].filter(Boolean).join(', ') });
+      return reply({ ip, location: [city, country].filter(Boolean).join(', '), request: describeRequest(request.cf, request.headers) });
     }
     if (url.pathname !== root + 'check') return reply({}, 404);
     if (request.method !== 'POST' || request.headers.get('Origin') !== url.origin) return reply({}, 403);

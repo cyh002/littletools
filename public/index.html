@@ -922,6 +922,15 @@ ORDER BY total_spend DESC;</textarea>
         </div>
       </div>
 
+      <div class="panel hr-routes-panel">
+        <div class="panel-head"><h3>Third parties &amp; trackers</h3><span id="hr-third-count" class="muted"></span></div>
+        <p id="hr-third-summary" class="muted"></p>
+        <div class="table-wrap hr-routes-wrap">
+          <table class="hr-routes"><thead><tr><th>Site</th><th>Known as</th><th class="num">Requests</th><th class="num">Cookies set</th><th class="num">Size</th></tr></thead><tbody id="hr-third"></tbody></table>
+        </div>
+        <p class="muted">Matched in your browser against a built-in list of common ad, analytics and session-recording services. Unlisted sites can still track you; click a row to filter its requests.</p>
+      </div>
+
       <div class="columns hr-columns">
         <div class="panel">
           <div class="panel-head"><h3>Requests</h3><span id="hr-list-count" class="muted"></span></div>
@@ -1039,11 +1048,29 @@ ORDER BY total_spend DESC;</textarea>
           <label for="ip-ports-list">TCP ports</label><input id="ip-ports-list" value="22, 80, 443" maxlength="40" required>
           <div class="actions"><button id="ip-run" disabled>Check ports</button></div>
         </form>
+        <p class="muted">For now, port checks only work on your own public IP (or an address the site owner configured), so this cannot be used to probe other people's machines.</p>
         <p id="ip-status" class="status" role="status"></p>
         <div id="ip-results" hidden><table><thead><tr><th>TCP port</th><th>Result</th></tr></thead><tbody id="ip-rows"></tbody></table>
           <details class="context-help"><summary>Interpret results</summary><p>Connected means the port accepted a TCP connection. Refused means the connection was rejected. A timeout can indicate filtering or a routing issue. Check unavailable means the probe could not produce a result.</p></details>
         </div>
       </div>
+    </div>
+
+    <div id="ex-panel" class="panel quick-space" hidden>
+      <div class="panel-head"><h3>What this site can see about you</h3><div class="actions tight"><button id="ex-webrtc" class="secondary small" type="button">Test WebRTC</button><button id="ex-copy" class="secondary small" type="button">Copy JSON</button></div></div>
+      <p id="ex-summary" class="ex-summary" role="status">Measuring…</p>
+      <div class="ex-score">
+        <div><strong id="ex-bits">–</strong> <span class="muted">identifying bits (rough)</span></div>
+        <div id="ex-meter" class="dev-meter-bar ex-meter" aria-hidden="true"></div>
+        <p id="ex-verdict"></p>
+        <details class="context-help"><summary>How this is estimated</summary><p>Each attribute is given a typical value from published fingerprinting studies (Panopticlick, AmIUnique), and the values are added up. Nothing is compared against other visitors, because nothing is stored. Values that change on every read are not counted.</p><p id="ex-parts" class="mono"></p></details>
+      </div>
+      <ul id="ex-checks" class="ex-checks"></ul>
+      <p id="ex-webrtc-status" class="status" role="status"></p>
+      <div id="ex-groups"></div>
+      <details class="context-help"><summary>Raw data</summary><div id="ex-raw"></div></details>
+      <details class="context-help"><summary>Limits: trackers on other sites</summary><p>A page cannot see what other sites or trackers do: browsers keep sites apart. To see which third parties a site contacts, export its network traffic (DevTools → Network → Export HAR) and drop it into <a href="#har">HAR</a>, which lists third-party domains and known trackers in your browser.</p></details>
+      <p class="muted">Nothing here is saved or sent anywhere. Request details are echoed back once by the Worker; everything else is measured in this tab. Test WebRTC contacts Cloudflare's STUN server, which sees only your IP.</p>
     </div>
   </section>
 
