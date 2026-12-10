@@ -7,6 +7,8 @@ A parking lot for possible additions. Nothing here is approved or scheduled. Eac
 | 1 | [Secret and identifier patterns in Regex](#1-secret-and-identifier-patterns-in-regex) | Regex (2), existing **Start from** menu | 74.5 | Consider; small extension, no new tab |
 | 2 | [Text cleaner and word frequency](#2-text-cleaner-and-word-frequency) | New tab (suggested key `W`) | 77 | Consider |
 | 3 | [Colour picker and palette library](#3-colour-picker-and-palette-library) | New tab (suggested key `K`) | 67.5 | Only if kept small |
+| 4a | [Backup schedule timeline](#4a-backup-schedule-timeline) | Cron (N), new **Timeline** mode | 76 | Consider |
+| 4b | [Retention and storage growth](#4b-retention-and-storage-growth) | Cron (N), **Retention** section below the timeline | 74 | Consider; build after 4a |
 
 ---
 
@@ -68,7 +70,7 @@ A parking lot for possible additions. Nothing here is approved or scheduled. Eac
 
 **Use case.** (a) Paste AI-drafted text and strip the obvious tells, such as em dashes and curly quotes, before sending it. (b) Paste a meeting or call transcript and see which filler words come up most ("like", "basically", "um", "you know") to review how you speak. (c) Quick word, character, sentence and reading-time counts with a limit warning, for things like LinkedIn posts or form fields.
 
-**Current workaround.** wordcounter.net or convertcase.net (ad-heavy, one transform at a time), find-and-replace in an editor, or asking an AI and checking whether it changed other words too. Filler-word review is usually not done at all.
+**Current workaround.** Succinter, wordcounter.net or convertcase.net (one transform at a time, often ad-heavy), find-and-replace in an editor, or asking an AI and checking whether it changed other words too. Filler-word review is usually not done at all.
 
 **What already exists.** Diff compares two texts. Cost estimates tokens. Scratchpad holds notes. None of them clean, count or rank words.
 
@@ -136,6 +138,90 @@ A parking lot for possible additions. Nothing here is approved or scheduled. Eac
 | Implementation simplicity | 15% | 7 |
 | Reliability and reproducibility | 5% | 9 |
 | **Total** | | **67.5** |
+
+---
+
+## 4. Backup schedules: timeline and retention
+
+One homelab backup chain usually runs on three or four schedulers, and nothing shows them together. An example chain:
+
+1. Proxmox VE backup job (vzdump) → Proxmox Backup Server datastore
+2. PBS prune, garbage collection and verify jobs on that datastore
+3. PBS sync job, or a second backup job, copying to another datastore or a TrueNAS share
+4. TrueNAS periodic snapshots and scrubs on the pool
+5. TrueNAS Cloud Sync or rclone pushing to OneDrive, then pruning old copies there
+
+The two questions it should answer: **"Do these jobs collide, and does each one start after the one it depends on has finished?"** and **"With these keep rules, how many copies and how much storage will I have in a month or a year?"**
+
+Two parts that share the Cron tab, because the schedule produces the copies and the retention rules decide how many survive. Build 4a first. 4b reuses its schedule parser.
+
+### 4a. Backup schedule timeline
+
+**Use case.** Moving the TrueNAS cloud sync to 03:00 and checking that it no longer starts while the 02:00 PVE backup is still writing. Or making sure PBS garbage collection doesn't run during verify.
+
+**Current workaround.** Each product has its own preview. PVE has a schedule simulator in its backup screen, PBS shows the next run per job, and TrueNAS shows each task's cron fields. You compare them in your head, and collisions only show up later as slow jobs or failed task logs.
+
+**What already exists.** Cron (N) parses one five-field UTC expression and lists the next ten runs. It has no multiple jobs, durations, time zones or systemd-style calendar events.
+
+**Format note.** Proxmox VE and PBS schedules are **not cron**. Both use systemd-style calendar events (`[WEEKDAY] [[YEARS-]MONTHS-DAYS] [HOURS:MINUTES]`, for example `mon..fri 02:30`, `sat *-1..7 15:00`, `*:0/15`) evaluated in the server's local time zone. TrueNAS tasks use five-field cron. The parser needs both, and each job needs a time zone. Support a documented subset of calendar events, and reject anything outside it with a clear message rather than guessing. Check results against `systemd-analyze calendar` or the PVE schedule simulator.
+
+**Layout.**
+1. **Jobs table**, one row per job: name, system (PVE / PBS / TrueNAS / other, which only sets the colour and default format), schedule, format (cron or calendar event, auto-detected), time zone, expected duration, and an optional "runs after" job.
+2. **Timeline**: a 24-hour or 7-day swim-lane view with one lane per job and bars sized by duration. Zoom to 1 day / 1 week / 1 month.
+3. **Flags** listed under the timeline, with a click jumping to the spot:
+   - Overlap: two bars on the same lane group or storage target at the same time
+   - Dependency broken: a job starts before the job it runs after is expected to finish (with a buffer slider)
+   - Gap: a downstream copy can go more than N hours without a fresh upstream backup
+   - Heavy-job pile-up: more than K jobs running at once
+4. **Presets**: "PVE → PBS → TrueNAS → OneDrive" and "PBS maintenance (prune, GC, verify)", loaded with editable example times.
+5. Share link (jobs encoded in the URL hash, like Regex) and JSON export and import.
+
+**Constraints.** Browser-only. Durations are your estimates, not measured, so label the timeline as a plan. Bound the horizon (for example 31 days, at most 50 jobs) so expanding `*:0/5` schedules stays cheap. Calendar-event parsing is the risky part. Use table-driven tests against `systemd-analyze calendar` output, including ranges, steps, weekday lists and month-day ranges.
+
+**Score.**
+
+| Criterion | Weight | Rating |
+|---|---:|---:|
+| Practical utility and frequency | 20% | 7 |
+| Existing friction and abandonment | 25% | 7 |
+| On-the-fly configurability advantage | 35% | 9 |
+| Implementation simplicity | 15% | 6 |
+| Reliability and reproducibility | 5% | 8 |
+| **Total** | | **76** |
+
+### 4b. Retention and storage growth
+
+**Use case.** Choosing keep rules (for example last 4, hourly 24, daily 7, weekly 4, monthly 6) per tier, then seeing on a graph how many copies exist and how much space they take each day for the next year. Checking whether OneDrive's quota or the TrueNAS pool fills up, and when.
+
+**Current workaround.** The official PBS prune simulator shows which backups a set of keep rules retains, but it covers one schedule, counts copies only, and has no storage size or multi-tier chain. People usually do the storage maths by hand or find out when a pool fills up.
+
+**Layout.**
+1. **Tiers**, one row each: name (PBS datastore, TrueNAS snapshots, OneDrive), source schedule (picked from 4a's jobs), and keep rules in PBS terms (`keep-last`, `keep-hourly`, `keep-daily`, `keep-weekly`, `keep-monthly`, `keep-yearly`) or a simple "keep for N days" for TrueNAS-style snapshot lifetimes.
+2. **Data model**, per tier:
+   - Source size and daily change rate (%)
+   - Storage type: **full copies** (plain vzdump archives, files on OneDrive) where every copy costs its whole compressed size, or **incremental / deduplicated** (PBS chunks, ZFS snapshots) where each copy costs roughly the data that changed
+   - Compression ratio
+   - Optional capacity or quota line
+3. **Charts** over a horizon slider (1 week to 2 years):
+   - Copies retained over time, as a step chart per tier
+   - Storage used over time, stacked by tier, with the capacity line and a "full on" date
+   - A calendar strip showing which copies survive, colour-coded by the rule that kept each one (PBS semantics: a copy is kept if any rule keeps it)
+4. **Summary**: steady-state copy count, peak storage, and the oldest restore point available per tier.
+
+**Constraints.** Storage figures are estimates and must say so. Deduplication, compression and change rate vary a lot, and PBS frees space only after garbage collection, not at prune time. Show the formula in an expandable reference section. Match PBS prune semantics exactly for copy counts, and test against the official prune simulator for the same inputs. No connection to the user's servers. Everything is typed in.
+
+**Score.**
+
+| Criterion | Weight | Rating |
+|---|---:|---:|
+| Practical utility and frequency | 20% | 7 |
+| Existing friction and abandonment | 25% | 6 |
+| On-the-fly configurability advantage | 35% | 9 |
+| Implementation simplicity | 15% | 7 |
+| Reliability and reproducibility | 5% | 6 |
+| **Total** | | **74** |
+
+**Complexity check.** 4a and 4b together approach the ceiling set by SQL, Endpoint Lab and VRAM. Keep the controls collapsed by tier, ship 4a alone first, and drop the calendar strip in 4b if the tab gets crowded.
 
 ---
 
