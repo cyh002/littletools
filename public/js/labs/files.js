@@ -9,10 +9,10 @@ const single=['split','data-split','pdf-pages','zip-extract','encrypt','decrypt'
 const extended=['pdf-merge','pdf-pages','zip-create','zip-extract','inspect','encrypt','decrypt','pdf-rotate','pdf-delete',...QPDF_MODES];
 const human=n=>n>=1024*M?(n/(1024*M)).toFixed(2)+' GiB':n>=M?(n/M).toFixed(2)+' MiB':n>=K?(n/K).toFixed(2)+' KiB':n+' B';
 import {initDisk,diskAvailable,downloadLimit,checkSpace,prepareDisk,hasTemporary,clearTemporary} from './files-disk.js?v=1';
-let diskReady=false;
-const directorySupported=()=>typeof window.showDirectoryPicker==='function';
+let diskReady=false,temporaryDownload=null;
 let files=[],job=null,generation=0,outputs=[],dummy=null;
 function temporaryStatus(){ $('fi-temp').hidden=!hasTemporary(); }
+function deliver(name,blob,large=false){if(large)temporaryDownload={name,blob};saveBlob(name,blob);temporaryStatus();}
 function diskLabel(){ $('fi-capability').textContent=diskReady?(diskAvailable()?'Large local downloads: up to 2 GiB input, subject to available disk space. Temporary archive stays on this device until cleared.':'Large downloads unavailable here. Input/download limit 128 MiB (including archive overhead).'):'Checking local download support…'; }
 const value=id=>$(id).value;
 const message=(s,error=false)=>status('fi-status',s,error);
@@ -41,7 +41,7 @@ function fieldVisibility(){
 }
 function renameOptions(){return {prefix:value('fi-prefix'),suffix:value('fi-suffix'),find:value('fi-find'),replace:value('fi-replace'),number:$('fi-number').checked,start:$('fi-start').valueAsNumber};}
 function assertDownloadCapacity(bytes){if(bytes>downloadLimit())throw Error('This browser can download at most '+human(downloadLimit())+'. Choose a smaller input.');}
-function getPlan(){if(files.length!==1)throw Error('Choose one file.');const method=value('fi-method'),n=$('fi-size').valueAsNumber;const parts=splitPlan(files[0].name,files[0].size,method,method==='count'?n:n*Number(value('fi-unit')));assertDownloadCapacity(files[0].size);const plan=zipPlan(parts.map(p=>({name:p.name,blob:{size:p.bytes}})),{originalName:files[0].name,originalBytes:files[0].size});if(!diskAvailable()&&plan.estimated>FALLBACK_LIMIT)throw Error('The complete ZIP exceeds this browser’s 128 MiB download limit. Choose a smaller input.');return parts;}
+function getPlan(){if(files.length!==1)throw Error('Choose one file.');const method=value('fi-method'),n=$('fi-size').valueAsNumber;const parts=splitPlan(files[0].name,files[0].size,method,method==='count'?n:n*Number(value('fi-unit')));assertDownloadCapacity(files[0].size);const plan=zipPlan(parts.map(p=>({name:p.name,blob:{size:p.bytes}})),{originalFiles:[{name:files[0].name,bytes:files[0].size}],originalName:files[0].name,originalBytes:files[0].size});if(!diskAvailable()&&plan.estimated>FALLBACK_LIMIT)throw Error('The complete ZIP exceeds this browser’s 128 MiB download limit. Choose a smaller input.');return parts;}
 function summary(text){$('fi-summary').textContent=text;}
 function preview(){
   if(job)return;fieldVisibility();summary('');
@@ -49,13 +49,14 @@ function preview(){
     if(mode()==='split'&&files.length){const p=getPlan();summary(p.length+' part(s) · '+human(p[0].bytes)+' first · '+human(p.at(-1).bytes)+' final');}
     if(mode()==='join'&&files.length){const p=joinPlan(files);assertDownloadCapacity(p.bytes);summary(p.name+' · '+human(p.bytes)+' · '+p.files.length+' ordered parts');}
     if(mode()==='rename'&&files.length){const p=renamePlan(files,renameOptions());assertDownloadCapacity(files.reduce((n,f)=>n+f.size,0));summary(p.length+' output names · original files unchanged');}
+    if(mode()==='duplicates'&&files.reduce((n,f)=>n+f.size,0)>MAX_BYTES)throw Error('Maximum duplicate scan: 2 GiB combined.');
+    if((mode().startsWith('pdf-')||mode().startsWith('data-')||['zip-create','zip-extract','encrypt'].includes(mode()))&&files.reduce((n,f)=>n+f.size,0)>DATA_LIMIT)throw Error('This task accepts up to 32 MiB combined.');
     if(mode()==='dummy'){const n=dummySize();summary(human(n)+' · '+(diskAvailable()?'disk-backed download available':'browser download up to 128 MiB'));}
   }catch(e){summary(e.message);$('fi-run').disabled=true;return;}
   $('fi-run').disabled=!diskReady;
 }
 function dummySize(){const n=$('fi-dummy-size').valueAsNumber*Number(value('fi-dummy-unit'));if(!Number.isSafeInteger(n)||n<1||n>MAX_BYTES)throw Error('Choose 1 byte to 2 GiB.');assertDownloadCapacity(n);return n;}
 function progress(done,total){$('fi-progress').hidden=false;$('fi-progress').max=Math.max(total,1);$('fi-progress').value=done;}
-async function writeBlob(blob,handle,signal){const writer=await handle.createWritable();try{for(let pos=0;pos<blob.size;pos+=4*M){signal.throwIfAborted();await writer.write(blob.slice(pos,pos+4*M));}signal.throwIfAborted();await writer.close();}catch(e){await writer.abort().catch(()=>{});throw e;}}
 async function saveOutput(item){
   if(job)return;
   // A sliced or joined File/Blob already refers to existing bytes. Large output uses the
@@ -64,7 +65,7 @@ async function saveOutput(item){
   const controller=new AbortController();job=controller;setBusy(true);
   try{const file=await prepareDisk(item.blob.size,async writer=>{
     for(let pos=0;pos<item.blob.size;pos+=4*M){controller.signal.throwIfAborted();const part=item.blob.slice(pos,pos+4*M);await writer.write(part);progress(pos+part.size,item.blob.size);}
-  },{signal:controller.signal});saveBlob(item.name,file);temporaryStatus();message('Download started. Clear temporary storage only after the browser finishes.');}
+  },{signal:controller.signal});deliver(item.name,file,true);message('Download started. Clear temporary storage only after the browser finishes.');}
   catch(e){message(e.name==='AbortError'?'Cancelled.':e.message,true);}finally{job=null;setBusy(false);preview();}
 }
 function renderOutputs(items,description){
@@ -72,8 +73,6 @@ function renderOutputs(items,description){
   const list=el('div',undefined,'fi-output-list');
   for(const item of items){const r=el('div',undefined,'fi-output'),text=el('div');text.append(el('strong',item.name),el('div',(item.source?item.source+' → ':'')+human(item.blob.size)+(item.rows!==undefined?' · '+item.rows+' records':''),'muted'));r.append(text,button('Download',()=>saveOutput(item)));list.append(r);}root.append(list);
   if(items.length>1||['split','rename','data-split'].includes(mode()))$('fi-actions').append(button('Download all as ZIP',saveZip));
-  if(items.length>1&&directorySupported())$('fi-actions').append(button('Save all to folder…',saveAll));
-  if(items.length>1&&!directorySupported())root.append(el('p','Download a ZIP or individual files. Folder saving is unavailable in this browser.','muted'));
 }
 async function saveZip(){
   if(job||!outputs.length)return;
@@ -94,20 +93,10 @@ async function saveZip(){
       blob=await writeZip(plan,zip,new zip.BlobWriter('application/zip'),{signal:controller.signal,progress});
       if(blob.size>ZIP_LIMIT)throw Error('ZIP exceeds the browser download limit.');
     }
-    controller.signal.throwIfAborted();saveBlob(name,blob);temporaryStatus();
+    controller.signal.throwIfAborted();deliver(name,blob,large);
     message('Download started: '+name+' · '+human(blob.size)+(large?'. Clear temporary storage only after it finishes.':'.'));
   }catch(e){message(e.name==='AbortError'?'ZIP cancelled.':e.message,true);}
   finally{job=null;setBusy(false);preview();}
-}
-async function saveAll(){
-  if(job||!outputs.length)return;let dir;try{dir=await window.showDirectoryPicker({mode:'readwrite'});}catch(e){if(e.name!=='AbortError')message(e.message,true);return;}
-  const controller=new AbortController();job=controller;setBusy(true);
-  try{
-    // Refuse existing names before creating any files, so an ordinary save never overwrites.
-    const existing=new Set();for await(const entry of dir.values())existing.add(entry.name.normalize('NFC').toLowerCase());const conflict=outputs.find(x=>existing.has(x.name.normalize('NFC').toLowerCase()));if(conflict)throw Error('Folder already contains '+conflict.name+'. Choose an empty folder.');
-    let done=0;for(const item of outputs){controller.signal.throwIfAborted();const handle=await dir.getFileHandle(item.name,{create:true});await writeBlob(item.blob,handle,controller.signal);progress(++done,outputs.length);}
-    message('Saved '+done+' files.');
-  }catch(e){message(e.name==='AbortError'?'Cancelled. Completed files may remain in the folder.':e.message,true);}finally{job=null;setBusy(false);}
 }
 async function decodeFiles(){
   if(!files.length||files.length>500||files.reduce((n,f)=>n+f.size,0)>DATA_LIMIT)throw Error('Choose up to 500 files, 32 MiB combined.');
@@ -126,14 +115,14 @@ async function saveDummy(){
     let blob;
     if(bytes>FALLBACK_LIMIT)blob=await prepareDisk(bytes,writer=>generate(block=>writer.write(block)),{signal:controller.signal});
     else{const chunks=[];await generate(async block=>{chunks.push(block);await new Promise(r=>setTimeout(r,0));});blob=new Blob(chunks);}
-    controller.signal.throwIfAborted();saveBlob(name,blob);temporaryStatus();message('Download started: '+human(bytes)+'.');
+    controller.signal.throwIfAborted();deliver(name,blob,bytes>FALLBACK_LIMIT);message('Download started: '+human(bytes)+'.');
   }catch(e){message(e.name==='AbortError'?'Cancelled.':e.message,true);}finally{job=null;setBusy(false);preview();}
 }
 async function run(){
   if(job||!diskReady)return;clearResults();const controller=new AbortController();job=controller;setBusy(true);message('Working…');
   try{
-    const m=mode();if(m==='split'){const plan=getPlan(),f=files[0];await checkSpace(f.size+8*M);renderOutputs(plan.map(p=>({name:p.name,blob:f.slice(p.start,p.end)})),plan.length+' numbered parts. Keep every part to rejoin.');}
-    else if(m==='join'){const p=joinPlan(files);assertDownloadCapacity(p.bytes);await checkSpace(p.bytes);renderOutputs([{name:p.name,blob:new Blob(p.files)}],'All numbered parts present. Size/order verified; not a cryptographic integrity check.');}
+    const m=mode();if(m==='split'){const plan=getPlan(),f=files[0];const estimate=zipPlan(plan.map(p=>({name:p.name,blob:{size:p.bytes}})),{originalFiles:[{name:f.name,bytes:f.size}],originalName:f.name,originalBytes:f.size}).estimated;await checkSpace(estimate);renderOutputs(plan.map(p=>({name:p.name,blob:f.slice(p.start,p.end)})),plan.length+' numbered parts. Keep every part to rejoin.');}
+    else if(m==='join'){const p=joinPlan(files);assertDownloadCapacity(p.bytes);await checkSpace(p.bytes);renderOutputs([{name:p.name,blob:new Blob(p.files)}],'All numbered parts present and sorted. Original size and content are not verified without an independent checksum.');}
     else if(m==='rename'){if(!files.length)throw Error('Select files.');assertDownloadCapacity(files.reduce((n,f)=>n+f.size,0));const plan=renamePlan(files,renameOptions());const archive=zipPlan(plan.map(p=>({name:p.name,blob:p.file})),{operation:'rename'});if(!diskAvailable()&&archive.estimated>FALLBACK_LIMIT)throw Error('Renamed ZIP exceeds this browser’s download limit.');await checkSpace(archive.estimated);renderOutputs(plan.map(p=>({name:p.name,blob:p.file,source:p.file.name})),'Renamed copies only — original files are untouched.');}
     else if(m==='duplicates'){if(!files.length)throw Error('Select files.');const groups=await duplicateGroups(files,{signal:controller.signal,progress});const root=$('fi-results');root.append(el('p',groups.length+' duplicate group(s). No files deleted.','muted'));for(const g of groups){const box=el('div',undefined,'al-group');box.append(el('strong',g.length+' matching files · '+human(g[0].size)+' each'));for(const f of g)box.append(el('div',f.name,'fi-file-name'));root.append(box);}if(groups.length)$('fi-actions').append(button('Download report',()=>download('duplicates.json',JSON.stringify(groups.map(g=>g.map(f=>({name:f.name,size:f.size}))),null,2),'application/json')));}
     else if(m==='data-split'||m==='data-merge'){
@@ -158,7 +147,8 @@ export function init(){
   const drop=$('fi-drop');drop.ondragover=e=>{e.preventDefault();};drop.ondrop=e=>{e.preventDefault();if(!job)setFiles(e.dataTransfer.files);};
   $('fi-settings').oninput=()=>{if(job)return;generation++;clearResults();preview();};
   $('fi-run').onclick=run;$('fi-cancel').onclick=()=>job?.abort();$('fi-clear').onclick=()=>{clearPasswords();$('fi-file').value='';setFiles([]);};
-  $('fi-temp-clear').onclick=async()=>{if(job||!hasTemporary())return;if(!confirm('Has your browser finished downloading? Clearing early can interrupt the download.'))return;try{await clearTemporary();temporaryStatus();message('Temporary download cleared.');}catch(e){message(e.message,true);}};
+  $('fi-temp-retry').onclick=()=>{if(!job&&temporaryDownload)saveBlob(temporaryDownload.name,temporaryDownload.blob);};
+  $('fi-temp-clear').onclick=async()=>{if(job||!hasTemporary())return;if(!confirm('Has your browser finished downloading? Clearing early can interrupt the download.'))return;try{await clearTemporary();temporaryDownload=null;temporaryStatus();message('Temporary download cleared.');}catch(e){message(e.message,true);}};
   fieldVisibility();diskLabel();preview();
 }
 export function show(){if(diskReady)return;initDisk().then(()=>{diskReady=true;diskLabel();preview();});}
