@@ -1,5 +1,6 @@
 import {parsePages,validateInputs,flatZipNames,inspectFile,encryptFile,decryptFile,DOCUMENT_LIMIT,ZIP_OUTPUT_LIMIT,PAGE_LIMIT,ARCHIVE_LIMIT} from './files-extra-core.js?v=1';
 import {safeName} from './files-core.js?v=1';
+import {selectionForEdit} from './pdf-security-core.js?v=1';
 const pdf=()=>import('/vendor/pdf-lib.mjs');
 const zip=async()=>{if(typeof CompressionStream!=='function'||typeof DecompressionStream!=='function')throw Error('ZIP requires browser compression stream support.');const {default:z}=await import('/vendor/zip-native.mjs');z.configure({useWebWorkers:false});return z;};
 const out=(name,bytes,type)=>({name,blob:new Blob([bytes],{type})});
@@ -26,6 +27,20 @@ export async function extraFiles(mode,files,settings,{signal,progress}){
     validateInputs(files,50);const lib=await pdf(),target=await lib.PDFDocument.create();let pages=0;
     for(let i=0;i<files.length;i++){signal.throwIfAborted();const d=await pdfInput(lib,files[i]);pages+=d.getPageCount();if(pages>PAGE_LIMIT)throw Error('Maximum 500 total pages.');for(const p of await target.copyPages(d,d.getPageIndices()))target.addPage(p);progress(i+1,files.length);}
     signal.throwIfAborted();const b=await target.save();if(b.length>ZIP_OUTPUT_LIMIT)throw Error('PDF output exceeds 64 MiB.');return {items:[out('merged.pdf',b,'application/pdf')],description:pages+' pages in displayed file order.'};
+  }
+  if(mode==='pdf-rotate'||mode==='pdf-delete'){
+    if(files.length!==1)throw Error('Select one PDF.');validateInputs(files,1);
+    if(mode==='pdf-delete'&&!String(settings.editPages).trim())throw Error('Enter pages to delete.');
+    const lib=await pdf(),d=await pdfInput(lib,files[0]),count=d.getPageCount();
+    const indices=selectionForEdit(parsePages(settings.editPages,count),count,mode==='pdf-delete'?'delete':'rotate');
+    if(mode==='pdf-delete')for(const i of [...indices].sort((a,b)=>b-a))d.removePage(i);
+    else{
+      if(![90,180,270].includes(settings.rotation))throw Error('Invalid rotation angle.');
+      for(const i of indices){const p=d.getPage(i);p.setRotation(lib.degrees((p.getRotation().angle+settings.rotation)%360));}
+    }
+    signal.throwIfAborted();const bytes=await d.save();if(bytes.length>ZIP_OUTPUT_LIMIT)throw Error('PDF output exceeds 64 MiB.');
+    const base=files[0].name.replace(/\.pdf$/i,'').slice(0,180)||'document';
+    return {items:[out(safeName(base+(mode==='pdf-delete'?'-pages-removed':'-rotated')+'.pdf'),bytes,'application/pdf')],description:indices.length+' page(s) '+(mode==='pdf-delete'?'removed.':'rotated clockwise.')+' Original file unchanged; not a sanitizer.'};
   }
   if(mode==='pdf-pages'){
     if(files.length!==1)throw Error('Select one PDF.');validateInputs(files,1);

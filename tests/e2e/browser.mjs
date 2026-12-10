@@ -785,6 +785,23 @@ try {
     await page.fill('#fi-password','a long test password');await run();d=await getDownload();assert.equal(d.name,'test.txt');assert.equal(d.buffer.toString(),'hello file');
   });
 
+  await check('Files: PDF AES-256 protect, change password, unlock, rotate, delete and optimize',async()=>{
+    await page.goto(TOOLS+'?pdf-security-test=1#files');
+    const {PDFDocument}=await import('pdf-lib'),src=await PDFDocument.create();src.addPage([100,200]);src.addPage([200,300]);src.addPage([300,400]);
+    const plain={name:'test.pdf',mimeType:'application/pdf',buffer:Buffer.from(await src.save({useObjectStreams:false}))};
+    const input=page.locator('#fi-file'),run=()=>page.click('#fi-run');
+    const get=async()=>{const b=page.locator('#fi-results .fi-output button').first();await b.waitFor({timeout:30000});const [dl]=await Promise.all([page.waitForEvent('download'),b.click()]);return {name:dl.suggestedFilename(),mimeType:'application/pdf',buffer:await readFile(await dl.path())};};
+    const choose=async(m,f)=>{await page.selectOption('#fi-mode',m);await input.setInputFiles(f);};
+    const pw='test password 123!',next='changed password 456!';
+    await choose('pdf-protect',plain);await page.fill('#fi-pdf-new-password',pw);await page.fill('#fi-pdf-confirm',pw);await run();const protectedFile=await get();assert.equal(protectedFile.name,'test-protected.pdf');await assert.rejects(PDFDocument.load(protectedFile.buffer));assert.equal(await page.inputValue('#fi-pdf-new-password'),'');
+    await choose('pdf-unlock',protectedFile);await page.fill('#fi-pdf-old-password','wrong');await run();await page.locator('#fi-status',{hasText:'PDF operation failed'}).waitFor({timeout:30000});assert.equal(await page.locator('#fi-results .fi-output').count(),0);
+    await choose('pdf-password',protectedFile);await page.fill('#fi-pdf-old-password',pw);await page.fill('#fi-pdf-new-password',next);await page.fill('#fi-pdf-confirm',next);await run();const changed=await get();
+    await choose('pdf-unlock',changed);await page.fill('#fi-pdf-old-password',next);await run();const unlocked=await get();assert.equal((await PDFDocument.load(unlocked.buffer)).getPageCount(),3);
+    await choose('pdf-rotate',plain);await page.fill('#fi-pdf-edit-pages','2');await run();assert.deepEqual((await PDFDocument.load((await get()).buffer)).getPages().map(p=>p.getRotation().angle),[0,90,0]);
+    await choose('pdf-delete',plain);await page.fill('#fi-pdf-edit-pages','2');await run();assert.deepEqual((await PDFDocument.load((await get()).buffer)).getPages().map(p=>p.getWidth()),[100,300]);
+    await choose('pdf-compress',plain);await run();const compressed=await get();assert.ok(compressed.buffer.length<=plain.buffer.length);assert.equal((await PDFDocument.load(compressed.buffer)).getPageCount(),3);
+  });
+
   await check('No console or CSP errors across all tools', async () => {
     const real = errors.filter(e => !/favicon|status of (503|410|429) /.test(e)); // These responses are expected in the checks above.
     if (real.length) console.log(real.join('\n'));
