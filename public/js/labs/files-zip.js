@@ -1,4 +1,4 @@
-import {safeName,MAX_BYTES} from './files-core.js?v=1';
+import {safeName,MAX_BYTES} from './files-core.js?v=2';
 const M=1048576;
 export const ZIP_LIMIT=128*M, ZIP_ENTRIES=1001;
 // Portable flat names; case-insensitive collisions rejected before any write.
@@ -11,7 +11,7 @@ export function zipPlan(items,manifest=null){
     return {name,blob:x.blob};
   });
   const bytes=entries.reduce((n,x)=>n+x.blob.size,0);
-  if(bytes>MAX_BYTES)throw Error('ZIP input exceeds 16 GiB.');
+  if(bytes>MAX_BYTES)throw Error('ZIP input exceeds 2 GiB.');
   if(manifest){
     let name='littletools-manifest.json',n=1;
     while(seen.has(name.toLowerCase()))name='littletools-manifest-'+(n++)+'.json';

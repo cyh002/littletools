@@ -750,23 +750,7 @@ try {
     assert.equal(await page.getByRole('button',{name:'Download all as ZIP'}).isVisible(),true);
     const [csv]=await Promise.all([page.waitForEvent('download'),page.locator('#fi-results .fi-output button').first().click()]);assert.equal((await readFile(await csv.path())).toString(),'a,b\n1,"two\nlines"\n');
     await page.selectOption('#fi-mode','dummy');await page.fill('#fi-dummy-size','10');await page.selectOption('#fi-dummy-unit','1');await run();assert.match(await page.textContent('#fi-results'),/10 B/);
-    await page.evaluate(()=>Object.defineProperty(window,'showSaveFilePicker',{value:undefined,configurable:true}));
     const [dummy]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Save dummy file…'}).click()]);assert.deepEqual(await readFile(await dummy.path()),Buffer.alloc(10));
-  });
-
-  await check('Files: large ZIP streams to a writable sink',async()=>{
-    await page.goto(TOOLS+'?files-zip-stream=1#files');
-    await page.evaluate(()=>{
-      window.zipStreamTest={bytes:0,closed:false,first:[]};
-      Object.defineProperty(window,'showSaveFilePicker',{configurable:true,value:async opts=>{
-        window.zipStreamTest.name=opts.suggestedName;
-        return {createWritable:async()=>new WritableStream({write(chunk){if(!window.zipStreamTest.bytes)window.zipStreamTest.first=Array.from(chunk.slice(0,4));window.zipStreamTest.bytes+=chunk.byteLength;},close(){window.zipStreamTest.closed=true;}})};
-      }});
-      const block=new Uint8Array(1048576),f=new File(Array(129).fill(block),'large.bin'),dt=new DataTransfer();dt.items.add(f);const input=document.querySelector('#fi-file');input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}));
-    });
-    await page.selectOption('#fi-method','count');await page.fill('#fi-size','3');await page.click('#fi-run');await page.getByRole('button',{name:'Download all as ZIP'}).click();
-    await page.locator('#fi-status',{hasText:'Saved large.bin.parts.zip.'}).waitFor({timeout:60000});
-    const r=await page.evaluate(()=>window.zipStreamTest);assert.equal(r.name,'large.bin.parts.zip');assert.ok(r.closed);assert.ok(r.bytes>129*1048576);assert.deepEqual(r.first,[80,75,3,4]);
   });
 
   await check('Files: PDF selection, ZIP roundtrip, signature and password encryption',async()=>{

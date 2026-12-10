@@ -1,10 +1,10 @@
 const MiB=1048576;
-export const MAX_RECORDS=250000, MAX_PARTS=1000, FALLBACK_LIMIT=128*MiB, DATA_LIMIT=32*MiB, MAX_BYTES=16*1024*MiB;
+export const MAX_RECORDS=250000, MAX_PARTS=1000, FALLBACK_LIMIT=128*MiB, DATA_LIMIT=32*MiB, MAX_BYTES=2*1024*MiB;
 export function safeName(name){
   const n=String(name).trim();if(!n||n.length>240||n==='.'||n==='..'||/[\x00-\x1f<>:"/\\|?*]/.test(n)||/[. ]$/.test(n)||/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(n))throw Error('Use a portable filename without paths or reserved characters.');return n;
 }
 export function splitPlan(name,size,method,value){
-  safeName(name);if(name.length>220)throw Error('Filename too long for numbered parts.');if(!Number.isSafeInteger(size)||size<0||size>MAX_BYTES)throw Error('Select a file up to 16 GiB.');
+  safeName(name);if(name.length>220)throw Error('Filename too long for numbered parts.');if(!Number.isSafeInteger(size)||size<0||size>MAX_BYTES)throw Error('Select a file up to 2 GiB.');
   if(!Number.isSafeInteger(value)||value<1)throw Error('Enter a positive whole number.');
   if(method==='count'&&(value>MAX_PARTS||value>Math.max(1,size)))throw Error('Choose 1–1,000 parts, no more than file bytes.');
   if(method!=='count'&&method!=='size')throw Error('Unknown split method.');
@@ -18,7 +18,7 @@ export function joinPlan(files){
   const {name,total}=parsed[0];safeName(name);
   if(total<1||total>MAX_PARTS||parsed.length!==total||parsed.some(x=>x.name!==name||x.total!==total))throw Error('Missing parts or mixed file sets.');
   parsed.sort((a,b)=>a.index-b.index);if(parsed.some((x,i)=>x.index!==i+1))throw Error('Duplicate or missing part number.');
-  const bytes=parsed.reduce((n,x)=>n+x.file.size,0);if(bytes>MAX_BYTES)throw Error('Maximum joined size is 16 GiB.');return {name,bytes,files:parsed.map(x=>x.file)};
+  const bytes=parsed.reduce((n,x)=>n+x.file.size,0);if(bytes>MAX_BYTES)throw Error('Maximum joined size is 2 GiB.');return {name,bytes,files:parsed.map(x=>x.file)};
 }
 export function renamePlan(files,{prefix='',suffix='',find='',replace='',number=false,start=1}={}){
   if(files.length>500)throw Error('Maximum 500 files.');if(!Number.isSafeInteger(start)||start<0||start>999999)throw Error('Invalid numbering start.');
@@ -33,7 +33,7 @@ export async function fingerprint(file,{signal,subtle=globalThis.crypto.subtle,p
   signal?.throwIfAborted();const combined=new Uint8Array(hashes.length*32);hashes.forEach((x,i)=>combined.set(x,i*32));return [...new Uint8Array(await subtle.digest('SHA-256',combined))].map(x=>x.toString(16).padStart(2,'0')).join('');
 }
 export async function duplicateGroups(files,options={}){
-  if(files.length>500||files.reduce((n,f)=>n+f.size,0)>MAX_BYTES)throw Error('Maximum 500 files / 16 GiB combined.');
+  if(files.length>500||files.reduce((n,f)=>n+f.size,0)>MAX_BYTES)throw Error('Maximum 500 files / 2 GiB combined.');
   const sizes=new Map(),groups=new Map();for(const f of files){if(!sizes.has(f.size))sizes.set(f.size,[]);sizes.get(f.size).push(f);}
   const candidates=[...sizes.values()].filter(g=>g.length>1).flat(),total=candidates.reduce((n,f)=>n+f.size,0);let done=0;
   for(const f of candidates){options.signal?.throwIfAborted();const hash=await fingerprint(f,{...options,progress:n=>options.progress?.(done+n,total)});done+=f.size;const key=f.size+':'+hash;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(f);}

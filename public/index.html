@@ -9,7 +9,7 @@
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css?v=36">
-  <script type="module" src="/js/app.js?v=51"></script>
+  <script type="module" src="/js/app.js?v=52"></script>
 </head>
 <body>
 <header class="top">
@@ -1058,6 +1058,7 @@ ORDER BY total_spend DESC;</textarea>
     <div class="columns">
       <div class="panel">
         <label for="fi-mode">Task</label><select id="fi-mode"><option value="split">Split large file</option><option value="join">Join numbered parts</option><option value="rename">Batch rename</option><option value="duplicates">Find duplicate files</option><option value="data-split">Split CSV / JSONL records</option><option value="data-merge">Merge CSV / JSONL records</option><option value="dummy">Generate dummy file</option><optgroup label="Documents &amp; archives"><option value="pdf-merge">Merge PDFs</option><option value="pdf-pages">PDF extract / split / reorder</option><option value="pdf-rotate">Rotate PDF pages</option><option value="pdf-delete">Delete PDF pages</option><option value="pdf-compress">Optimize / compress PDF (lossless)</option><option value="pdf-protect">Password-protect PDF (AES-256)</option><option value="pdf-unlock">Unlock PDF (known password)</option><option value="pdf-password">Change PDF password</option><option value="zip-create">Compress to ZIP</option><option value="zip-extract">Extract ZIP</option></optgroup><optgroup label="Inspection &amp; privacy"><option value="inspect">File signature &amp; metadata</option><option value="encrypt">Password-encrypt file</option><option value="decrypt">Decrypt LittleTools file</option></optgroup></select>
+        <p id="fi-capability" class="muted" role="status">Checking local download support…</p>
         <div id="fi-file-box"><label class="cv-drop" id="fi-drop" for="fi-file"><strong>Drop files or choose</strong><span class="muted">Local files · never uploaded</span></label><input type="file" id="fi-file" class="cv-file"><div id="fi-selected"></div><button id="fi-clear" type="button" class="secondary small">Clear files</button></div>
         <div id="fi-settings">
           <div data-fi-mode="split"><label for="fi-method">Split by</label><select id="fi-method"><option value="size">Maximum part size</option><option value="count">Number of parts</option></select><label for="fi-size" id="fi-size-label">Part size</label><div class="row"><input type="number" id="fi-size" min="1" step="1" value="25"><select id="fi-unit" aria-label="Part size unit"><option value="1024">KiB</option><option value="1048576" selected>MiB</option><option value="1073741824">GiB</option><option value="1">Bytes</option></select></div></div>
@@ -1083,7 +1084,8 @@ ORDER BY total_spend DESC;</textarea>
       </div>
       <div class="panel">
         <div class="panel-head"><h3>Results</h3><div id="fi-actions" class="actions tight"></div></div><progress id="fi-progress" max="1" value="0" hidden aria-label="File operation progress"></progress><div id="fi-results"></div>
-        <details class="context-help"><summary>Local files and limits</summary><p>Raw split/join supports up to 16 GiB and 1,000 parts. Keep numbered filenames. Save large files directly to disk in a compatible browser; individual downloads and in-memory ZIP downloads are capped at 128 MiB. Download all as ZIP packages outputs without compression, with a JSON filename/size manifest and CRC-32 integrity checks. Larger ZIPs stream to disk in compatible browsers. Extract large archives using your operating system, then select only numbered parts to join. Duplicate detection uses fixed-size SHA-256 chunk fingerprints; it is not a standard whole-file checksum. Renaming makes copies, never modifies originals. No uploads or stored history.</p></details>
+        <div id="fi-temp" hidden><p class="muted">A large download is temporarily stored on this device. When the browser download finishes, clear it to free space. Abandoned temporary files expire after a day and are removed when Files is reopened.</p><button id="fi-temp-clear" type="button" class="secondary small">Clear temporary download</button></div>
+        <details class="context-help"><summary>Local files and limits</summary><p>Raw split/join supports up to 2 GiB and 1,000 parts when local disk-backed downloads are available; otherwise the complete download must fit within 128 MiB. Keep numbered filenames. Download all as ZIP packages outputs without compression, with a JSON filename/size manifest and CRC-32 integrity checks. Larger ZIPs are prepared in temporary browser storage and downloaded as real files, subject to quota. Extract large archives using your operating system, then select only numbered parts to join. Duplicate detection uses fixed-size SHA-256 chunk fingerprints; it is not a standard whole-file checksum. Renaming makes copies, never modifies originals. No uploads; temporary local downloads can be cleared.</p></details>
       </div>
     </div>
   </section>
