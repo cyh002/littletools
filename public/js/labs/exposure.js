@@ -2,10 +2,10 @@
 // The request half comes from the IP & Ports Worker; the browser half is measured here. Nothing is stored or uploaded.
 import { el, copyWithFeedback } from '../ui.js?v=2';
 import { jsonPre } from '../pretty-json.js?v=2';
-import { FONTS, consistency, uniqueness, summary, parseCandidates, formatBytes, shortHash, shortGpu, browserFromUserAgent, osFromUserAgent } from './exposure-core.js?v=1';
+import { FONTS, consistency, uniqueness, summary, parseCandidates, formatBytes, shortHash, shortGpu, browserFromUserAgent, osFromUserAgent, vpnComparison, sameAddress } from './exposure-core.js?v=2';
 
 const $ = id => document.getElementById('ex-' + id);
-let server = null, client = null, started = false;
+let server = null, client = null, baseline = null, generation = 0;
 
 const safe = async (fn, fallback) => { try { return await fn(); } catch { return fallback; } };
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -125,6 +125,7 @@ async function collect() {
 async function webrtc() {
   const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }] });
   const lines = [];
+  try {
   pc.onicecandidate = e => { if (e.candidate?.candidate) lines.push(e.candidate.candidate); };
   pc.createDataChannel('probe');
   await pc.setLocalDescription(await pc.createOffer());
@@ -132,8 +133,8 @@ async function webrtc() {
     new Promise(resolve => { pc.onicegatheringstatechange = () => pc.iceGatheringState === 'complete' && resolve(); }),
     wait(4000),
   ]);
-  pc.close();
   return parseCandidates(lines);
+  } finally { pc.close(); }
 }
 
 // ---------- Rendering ----------
@@ -179,11 +180,20 @@ function render() {
   $('parts').textContent = u.parts.map(([label, bits]) => label + ' ' + bits).join(' · ');
 
   const checks = $('checks');
-  checks.replaceChildren(...consistency(sv, c).map(f => {
+  const findings=consistency(sv,c),vpn=[],other=[];
+  for(const f of findings)(/^(Time zone|Datacenter or VPN|No known hosting|WebRTC|No WebRTC|No additional WebRTC)/.test(f.title)?vpn:other).push(f);
+  if(!c.webrtc)vpn.push({level:'info',title:'WebRTC not tested',detail:'Run the WebRTC test to compare observed candidate addresses.'});
+  if(baseline&&server?.ip&&c.webrtc?.public.some(a=>sameAddress(a,baseline.ip))&&!sameAddress(baseline.ip,server.ip))vpn.push({level:'warn',title:'WebRTC exposes baseline IP',detail:'A candidate matches the address saved before switching networks. Investigate a possible VPN bypass.'});
+  const finding=f=>{
     const li = el('li', '', 'ex-check ' + f.level);
     li.append(el('b', (f.level === 'ok' ? '✓ ' : f.level === 'warn' ? '! ' : 'i ') + f.title), el('span', f.detail, 'muted'));
     return li;
-  }));
+  };
+  $('vpn-checks').replaceChildren(...[vpnComparison(baseline,server),...vpn].map(finding));
+  $('baseline').disabled=!server?.ip;
+  $('baseline').textContent=baseline?'Replace baseline':'Set baseline';
+  $('baseline-clear').hidden=!baseline;
+  checks.replaceChildren(...other.map(finding));
 
   const coords = Number.isFinite(p.latitude) ? p.latitude + ', ' + p.longitude : undefined;
   const tls = [edge.ja4 && 'JA4 ' + edge.ja4, edge.ja3 && 'JA3 ' + edge.ja3, edge.tlsExtensionsSha1 && 'extensions ' + edge.tlsExtensionsSha1.slice(0, 12), edge.tlsCiphersSha1 && 'ciphers ' + edge.tlsCiphersSha1.slice(0, 12), edge.tlsHelloLength && 'hello ' + edge.tlsHelloLength + ' bytes'].filter(Boolean).join(' · ');
@@ -249,33 +259,35 @@ function render() {
   $('raw').replaceChildren(jsonPre(JSON.stringify(report(), null, 2)));
 }
 
-const report = () => ({ ip: server?.ip, request: server?.request, browser: client });
+const report = () => ({ ip: server?.ip, request: server?.request, browser: client, baseline: baseline||undefined });
 
-/** Start measuring once the connection data has arrived. Safe to call again with fresh data. */
-export async function start(connection) {
-  server = connection;
-  $('panel').hidden = false;
-  render();
-  if (started) return;
-  started = true;
-  client = await safe(collect, {});
-  render();
+// A refresh invalidates pending ICE/collection results so they cannot be attributed to a new IP.
+export function reset(){
+  generation++;server=null;client=null;
+  $('panel').hidden=true;$('webrtc').disabled=true;$('webrtc-status').textContent='';
 }
-
-export function init() {
-  $('copy').onclick = () => copyWithFeedback($('copy'), JSON.stringify(report(), null, 2));
-  $('webrtc').onclick = async () => {
-    $('webrtc').disabled = true;
-    $('webrtc-status').textContent = 'Asking Cloudflare’s STUN server what address you appear from…';
-    try {
-      if (!window.RTCPeerConnection) throw Error('WebRTC is disabled or unavailable in this browser.');
-      client = { ...(client || {}), webrtc: await webrtc() };
-      $('webrtc-status').textContent = 'WebRTC tested.';
-      render();
-    } catch (error) {
-      $('webrtc-status').textContent = error.message || 'WebRTC test failed.';
-    } finally {
-      $('webrtc').disabled = false;
-    }
+export async function start(connection){
+  const token=++generation;server=connection;client=null;
+  $('panel').hidden=false;$('webrtc').disabled=true;$('webrtc-status').textContent='';
+  render();
+  const measured=await safe(collect,{});
+  if(token!==generation)return;
+  client=measured;
+  render();$('webrtc').disabled=false;
+}
+export function init(){
+  $('copy').onclick=()=>copyWithFeedback($('copy'),JSON.stringify(report(),null,2));
+  $('baseline').onclick=()=>{if(!server?.ip)return;baseline={ip:server.ip,network:server.request?.network,place:server.request?.place,checkedAt:new Date().toISOString()};render();};
+  $('baseline-clear').onclick=()=>{baseline=null;render();};
+  $('webrtc').onclick=async()=>{
+    if(!server?.ip||$('webrtc').disabled)return;
+    const token=generation;
+    $('webrtc').disabled=true;$('webrtc-status').textContent='Asking Cloudflare’s STUN server what address you appear from…';
+    try{
+      if(!window.RTCPeerConnection)throw Error('WebRTC is disabled or unavailable in this browser.');
+      const result=await webrtc();if(token!==generation)return;
+      client={...(client||{}),webrtc:result};$('webrtc-status').textContent='WebRTC tested.';render();
+    }catch(error){if(token===generation)$('webrtc-status').textContent=error.message||'WebRTC test failed.';}
+    finally{if(token===generation)$('webrtc').disabled=false;}
   };
 }

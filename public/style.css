@@ -934,3 +934,5 @@ body:not(.docs) main { padding-bottom:5rem; }
 .scratch-preview table { width:100%; table-layout:fixed; }
 .scratch-preview blockquote { margin:.5rem 0; padding-left:.6rem; border-left:2px solid var(--line-hi); }
 @media(max-width:480px){ .scratch-panel{width:calc(100vw - 1.2rem)} .scratch-note-strip .scratch-note-tab{max-width:7rem} }
+
+.ip-head { flex-wrap:wrap; } .ip-head .actions { flex-wrap:wrap; } .ex-report-head { border-top:1px solid var(--line); padding-top:.8rem; margin-top:.8rem; } #ip-address { overflow-wrap:anywhere; } #ip-checked { font-size:11px; }

@@ -75,7 +75,19 @@ export function isPrivate(address = '') {
 }
 
 /** Same address, ignoring IPv6 case and IPv4-mapped prefixes. */
-export const sameAddress = (a = '', b = '') => a.toLowerCase().replace(/^::ffff:/, '') === b.toLowerCase().replace(/^::ffff:/, '');
+export function sameAddress(a='',b=''){
+  function normalize(v){
+    v=v.toLowerCase().replace(/^::ffff:(?=\d+\.)/,'');
+    if(!v.includes(':'))return v;
+    try {const h=new URL('http://['+v+']/').hostname.slice(1,-1);const mapped=/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(h);if(mapped){const x=parseInt(mapped[1],16),y=parseInt(mapped[2],16);return [x>>8,x&255,y>>8,y&255].join('.');}return h;}catch{return v;}
+  }
+  return normalize(a)===normalize(b);
+}
+export function vpnComparison(baseline,current){
+  if(!baseline?.ip||!current?.ip)return {level:'info',title:'No baseline comparison',detail:'With VPN off, set a baseline. Turn it on, then Refresh.'};
+  const changed=!sameAddress(baseline.ip,current.ip);
+  return {level:changed?'ok':'warn',title:changed?'Public IP changed':'Public IP unchanged',detail:baseline.ip+' → '+current.ip+(changed?' · browser egress changed; not proof of a VPN.':' · no address change observed; check VPN or split tunneling.')};
+}
 
 /**
  * Checks where what the network says and what the browser says disagree.
@@ -89,12 +101,13 @@ export function consistency(server = {}, client = {}, now = new Date()) {
   if (ipZone && browserZone) {
     const a = offsetMinutes(ipZone, now), b = offsetMinutes(browserZone, now);
     if (a !== null && b !== null && a !== b) out.push({ level: 'warn', title: 'Time zone does not match your IP', detail: 'Your IP is in ' + ipZone + ' but your device clock uses ' + browserZone + '. Sites read this as a VPN, proxy or travel.' });
-    else out.push({ level: 'ok', title: 'Time zone matches your IP', detail: 'Device clock (' + browserZone + ') agrees with the IP location (' + ipZone + ').' });
+    else if(a!==null&&b!==null) out.push({ level: 'ok', title: 'Time zone matches your IP', detail: 'Device clock and IP location have the same UTC offset now; this does not establish location or VPN status.' });
+    else out.push({level:'info',title:'Time zone comparison unavailable',detail:'A reported time zone could not be interpreted.'});
   }
   const org = server.network?.organization;
   if (org) out.push(looksLikeDatacenter(org)
     ? { level: 'warn', title: 'Datacenter or VPN network', detail: org + ' looks like a hosting, cloud or VPN provider rather than a home or mobile ISP. Many sites add friction (captchas, blocks) for these.' }
-    : { level: 'ok', title: 'Home or mobile ISP', detail: org + ' looks like a consumer network.' });
+    : { level: 'info', title: 'No known hosting-network hint', detail: org + ' did not match the local name heuristic. VPN status is unknown.' });
   const uaOs = osFromUserAgent(ua), gpuOs = osFromGpu(client.gpu?.renderer);
   if (uaOs && gpuOs) {
     const fits = gpuOs === uaOs || (gpuOs === 'Apple' && (uaOs === 'macOS' || uaOs === 'iOS')) || (gpuOs === 'Linux' && (uaOs === 'ChromeOS' || uaOs === 'Android'));
@@ -111,8 +124,8 @@ export function consistency(server = {}, client = {}, now = new Date()) {
   if (client.webrtc) {
     const leaked = client.webrtc.public.filter(a => server.ip && !sameAddress(a, server.ip));
     out.push(leaked.length
-      ? { level: 'warn', title: 'WebRTC reveals another public IP', detail: 'Sites can see ' + leaked.join(', ') + ' in addition to ' + server.ip + '. If you use a VPN, this is your real address leaking around it.' }
-      : { level: 'ok', title: 'No WebRTC IP leak', detail: client.webrtc.public.length ? 'WebRTC shows the same public IP as your connection.' : 'WebRTC did not reveal a public address.' });
+      ? { level: 'warn', title: 'WebRTC reveals another public IP', detail: 'Sites can see ' + leaked.join(', ') + ' in addition to ' + server.ip + '. This may be another network route or address family; compare with your VPN-off baseline to investigate.' }
+      : client.webrtc.public.length && server.ip ? { level: 'ok', title: 'No additional WebRTC public IP observed', detail: 'Observed WebRTC public IP matches the web request. This is not a comprehensive leak test.' } : {level:'info',title:'No WebRTC public address observed',detail:'No public candidate was returned; blocked, unavailable or incomplete testing is possible.'});
     if (client.webrtc.local.length) out.push({ level: 'warn', title: 'WebRTC shows your local network address', detail: client.webrtc.local.join(', ') + ' is visible to sites; modern browsers usually hide it.' });
   }
   return out;

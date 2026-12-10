@@ -648,7 +648,8 @@ try {
   await check('IP & Ports: detected address, results and retry after rate limiting', async () => {
     const api = '**/api/ip-ports/';
     const request = { network: { asn: 64500, organization: 'Example Broadband' }, place: { city: 'Portland', postalCode: '97201', country: 'US', timezone: 'America/Los_Angeles' }, edge: { colo: 'PDX', rttMs: 9, httpProtocol: 'HTTP/2' }, headers: { 'user-agent': 'Mozilla/5.0 test' } };
-    await page.route(api + 'connection', route => route.fulfill({ json: { ip: '203.0.113.8', location: 'Portland, US', request } }));
+    let connections=0;
+    await page.route(api + 'connection', route => route.fulfill({ json: ++connections===1?{ ip: '203.0.113.8', location: 'Portland, US', request }:{ip:'198.51.100.7',location:'Singapore, SG',request:{...request,network:{asn:64501,organization:'M247 Europe'}}} }));
     let checks = 0;
     await page.route(api + 'check?**', route => {
       assert.equal(route.request().method(), 'POST');
@@ -669,6 +670,12 @@ try {
     await page.locator('#ex-bits', { hasText: /^\d+$/ }).waitFor();
     await page.locator('#ex-groups', { hasText: 'Canvas ID' }).waitFor();
     assert.match(await page.textContent('#ex-groups'), /97201/);
+    await page.click('#ex-baseline');await page.locator('#ex-vpn-checks',{hasText:'Public IP unchanged'}).waitFor();
+    await page.click('#ip-refresh');await page.locator('#ip-address',{hasText:'198.51.100.7'}).waitFor();
+    await page.locator('#ex-vpn-checks',{hasText:'Public IP changed'}).waitFor();
+    assert.equal(await page.inputValue('#ip-target'),'198.51.100.7');assert.equal(await page.locator('#ip-results').isVisible(),false);
+    assert.match(await page.textContent('#ex-vpn-checks'),/Datacenter or VPN network/);
+    await page.click('#ex-baseline-clear');assert.match(await page.textContent('#ex-vpn-checks'),/No baseline comparison/);
     await page.unroute(api + 'connection');
     await page.unroute(api + 'check?**');
   });

@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=33">
-  <script type="module" src="/js/app.js?v=44"></script>
+  <link rel="stylesheet" href="/style.css?v=34">
+  <script type="module" src="/js/app.js?v=45"></script>
 </head>
 <body>
 <header class="top">
@@ -1074,9 +1074,9 @@ ORDER BY total_spend DESC;</textarea>
     <div class="section-head"><h2>IP &amp; Ports</h2></div>
     <div class="columns">
       <div class="panel">
-        <div class="panel-head"><h3>Your public IP</h3><button class="secondary small" type="button" id="ip-copy" hidden>Copy</button></div>
+        <div class="panel-head ip-head"><h3>Your public IP</h3><div class="actions tight"><button class="secondary small" type="button" id="ip-refresh">Refresh</button><button class="secondary small" type="button" id="ip-copy" hidden>Copy</button></div></div>
         <p><code id="ip-address" role="status"></code></p>
-        <p id="ip-location" class="muted"></p>
+        <p id="ip-location" class="muted"></p><p id="ip-checked" class="muted"></p>
         <button type="button" id="ip-retry" class="secondary" hidden>Retry</button>
       </div>
       <div class="panel">
@@ -1094,7 +1094,9 @@ ORDER BY total_spend DESC;</textarea>
     </div>
 
     <div id="ex-panel" class="panel quick-space" hidden>
-      <div class="panel-head"><h3>What this site can see about you</h3><div class="actions tight"><button id="ex-webrtc" class="secondary small" type="button">Test WebRTC</button><button id="ex-copy" class="secondary small" type="button">Copy JSON</button></div></div>
+      <div class="panel-head ip-head"><h3>VPN &amp; leak checks</h3><div class="actions tight"><button id="ex-baseline" class="secondary small" type="button">Set baseline</button><button id="ex-baseline-clear" class="secondary small" type="button" hidden>Clear baseline</button><button id="ex-webrtc" class="secondary small" type="button">Test WebRTC</button></div></div>
+      <ul id="ex-vpn-checks" class="ex-checks"></ul><p id="ex-webrtc-status" class="status" role="status"></p>
+      <div class="panel-head ip-head ex-report-head"><h3>What this site can see about you</h3><div class="actions tight"><button id="ex-refresh" class="secondary small" type="button">Refresh</button><button id="ex-copy" class="secondary small" type="button">Copy JSON</button></div></div>
       <p id="ex-summary" class="ex-summary" role="status">Measuring…</p>
       <div class="ex-score">
         <div><strong id="ex-bits">–</strong> <span class="muted">identifying bits (rough)</span></div>
@@ -1103,7 +1105,6 @@ ORDER BY total_spend DESC;</textarea>
         <details class="context-help"><summary>How this is estimated</summary><p>Each attribute is given a typical value from published fingerprinting studies (Panopticlick, AmIUnique), and the values are added up. Nothing is compared against other visitors, because nothing is stored. Values that change on every read are not counted.</p><p id="ex-parts" class="mono"></p></details>
       </div>
       <ul id="ex-checks" class="ex-checks"></ul>
-      <p id="ex-webrtc-status" class="status" role="status"></p>
       <div id="ex-groups"></div>
       <details class="context-help"><summary>Raw data</summary><div id="ex-raw"></div></details>
       <details class="context-help"><summary>Limits: trackers on other sites</summary><p>A page cannot see what other sites or trackers do: browsers keep sites apart. To see which third parties a site contacts, export its network traffic (DevTools → Network → Export HAR) and drop it into <a href="#har">HAR</a>, which lists third-party domains and known trackers in your browser.</p></details>
