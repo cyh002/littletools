@@ -541,6 +541,28 @@ try {
     assert.ok(output.every(r=>r.region==='SG'));
   });
 
+  await check('Algorithms: live split, interactive classification and task switching', async () => {
+    await page.goto(TOOLS+'#algorithms');
+    await page.locator('#al-results .al-tile',{hasText:'Dataset A'}).waitFor();
+    assert.match(await page.textContent('#al-results'),/Dataset A7/);
+    await page.locator('#al-controls input[type=range]').fill('50');
+    assert.match(await page.textContent('#al-results'),/Dataset A5/);
+    await page.locator('#al-results button',{hasText:'Copy CSV'}).first().click();
+    assert.equal((await page.evaluate(()=>navigator.clipboard.readText())).split('\r\n').length,6);
+    for(const mode of ['rank','fuzzy','pref','budget','groups','eval']){
+      await page.selectOption('#al-mode',mode);
+      assert.ok(await page.locator('#al-results table').count(),mode+' has results');
+    }
+    const before=await page.textContent('#al-results .al-matrix');
+    await page.locator('#al-controls input[type=range]').fill('80');
+    assert.notEqual(await page.textContent('#al-results .al-matrix'),before);
+    await page.selectOption('#al-mode','split');
+    assert.equal(await page.locator('#al-controls input[type=range]').inputValue(),'50');
+    await page.fill('#al-input','a,b\n1');
+    await page.locator('#al-status[data-error="true"]').waitFor();
+    assert.equal(await page.locator('#al-results table').count(),0);
+  });
+
   await check('IP & Ports: detected address, results and retry after rate limiting', async () => {
     const api = '**/api/ip-ports/';
     const request = { network: { asn: 64500, organization: 'Example Broadband' }, place: { city: 'Portland', postalCode: '97201', country: 'US', timezone: 'America/Los_Angeles' }, edge: { colo: 'PDX', rttMs: 9, httpProtocol: 'HTTP/2' }, headers: { 'user-agent': 'Mozilla/5.0 test' } };
@@ -612,7 +634,7 @@ try {
     const phone = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
     await phone.route('https://challenges.cloudflare.com/turnstile/v0/api.js*', r => r.fulfill({ contentType: 'text/javascript', body: TURNSTILE }));
     const p = await phone.newPage();
-    for (const tab of ['mock', 'webhook', 'paste', 'devices', 'prompts', 'har', 'diff', 'cron', 'hash', 'data', 'decode', 'instagram', 'ip-ports']) {
+    for (const tab of ['mock', 'webhook', 'paste', 'devices', 'prompts', 'har', 'diff', 'cron', 'hash', 'data', 'algorithms', 'decode', 'instagram', 'ip-ports']) {
       await p.goto(TOOLS + '#' + tab);
       if (['mock','webhook','paste'].includes(tab)) await p.waitForFunction(t => document.querySelector('.frame-status[data-for="' + t + '"]').hidden, tab);
       const wide = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);

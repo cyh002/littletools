@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=29">
-  <script type="module" src="/js/app.js?v=39"></script>
+  <link rel="stylesheet" href="/style.css?v=30">
+  <script type="module" src="/js/app.js?v=40"></script>
 </head>
 <body>
 <header class="top">
@@ -49,6 +49,7 @@
     <a href="#hash" data-tab="hash"><kbd>B</kbd>Hash</a>
 
     <a href="#data" data-tab="data"><kbd>T</kbd>Data</a>
+    <a href="#algorithms" data-tab="algorithms"><kbd>A</kbd>Algorithms</a>
     <a href="#ip-ports" data-tab="ip-ports"><kbd>U</kbd>IP &amp; Ports</a>
     <a href="#instagram" data-tab="instagram"><kbd>I</kbd>Instagram</a>
   </nav>
@@ -1029,6 +1030,25 @@ ORDER BY total_spend DESC;</textarea>
         <div id="dx-table"></div>
         <div class="actions"><button id="dx-prev" class="secondary small" type="button" disabled>Previous</button><span id="dx-page" class="muted"></span><button id="dx-next" class="secondary small" type="button" disabled>Next</button></div>
         <div class="actions"><button id="dx-copy" class="secondary" type="button" disabled>Copy JSON</button><button id="dx-csv" class="secondary" type="button" disabled>Download CSV</button><button id="dx-json" class="secondary" type="button" disabled>Download JSON</button></div><p class="muted">Exports use filtered rows and selected columns; CSV escapes formula-like cells.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="algorithms" class="lab" hidden>
+    <div class="section-head"><h2>Algorithms</h2><span class="tag local">in browser</span></div>
+    <div class="columns">
+      <div class="panel">
+        <label for="al-mode">Task</label><select id="al-mode"></select>
+        <div class="panel-head al-input-head"><label for="al-input">CSV, TSV or JSON array</label><div class="actions tight"><button id="al-example" class="secondary small" type="button">Example</button><button id="al-clear" class="secondary small" type="button">Clear</button></div></div>
+        <textarea id="al-input" rows="8" spellcheck="false" autocomplete="off" placeholder="Paste data with headers"></textarea>
+        <label class="cv-drop" for="al-file"><strong>Open data file</strong><span class="muted">CSV · TSV · JSON · 1 MiB</span></label><input id="al-file" class="cv-file" type="file" accept=".csv,.tsv,.json,.txt,text/csv,application/json,text/plain">
+        <div id="al-other-box" hidden><label for="al-other">List B · paste with headers</label><textarea id="al-other" rows="6" spellcheck="false" autocomplete="off"></textarea></div>
+        <div id="al-controls"></div><p id="al-status" class="status" role="status"></p>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Results</h3><span class="pill ok">Live</span></div>
+        <p id="al-description" class="muted"></p>
+        <div id="al-results"></div>
       </div>
     </div>
   </section>

@@ -15,10 +15,11 @@ import * as prompts from './labs/prompts.js?v=1';
 import * as har from './labs/har.js?v=2';
 
 import * as quick from './labs/quick.js?v=2';
+import * as algorithms from './labs/algorithms.js?v=1';
 import * as instagram from './labs/instagram.js?v=1';
 import {jsonEditor} from './pretty-json.js?v=2';
 
-const LABS = ['generate', 'regex', 'sql', 'json', 'decode', 'mock', 'webhook', 'endpoint', 'paste', 'calc', 'vram', 'cost', 'devices', 'convert', 'prompts', 'har', 'mcp', 'diff', 'cron', 'hash', 'data', 'instagram', 'ip-ports'];
+const LABS = ['generate', 'regex', 'sql', 'json', 'decode', 'mock', 'webhook', 'endpoint', 'paste', 'calc', 'vram', 'cost', 'devices', 'convert', 'prompts', 'har', 'mcp', 'diff', 'cron', 'hash', 'data', 'algorithms', 'instagram', 'ip-ports'];
 
 // Mock API, Webhooks and Transfer run on their own isolated origins and are embedded here.
 // A frame may only tell us its height; anything else is ignored.
@@ -70,14 +71,14 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'p' || e.key === 'P') { location.hash = 'prompts'; return; }
   if (e.key === 'h' || e.key === 'H') { location.hash = 'har'; return; }
   if (e.key === 'm' || e.key === 'M') { location.hash = 'mcp'; return; }
-  const quickKeys={f:'diff',n:'cron',b:'hash',t:'data',i:'instagram',u:'ip-ports'};
+  const quickKeys={f:'diff',n:'cron',b:'hash',t:'data',a:'algorithms',i:'instagram',u:'ip-ports'};
   if (Object.hasOwn(quickKeys,e.key.toLowerCase())) { location.hash=quickKeys[e.key.toLowerCase()]; return; }
   if (!/^\d$/.test(e.key)) return;
   const n = e.key === '0' ? 10 : Number(e.key);
   if (n >= 1 && n <= LABS.length) location.hash = LABS[n - 1];
 });
 
-for (const lab of [ipPorts, regex, sql, json, decode, endpoint, generate, calc, vram, cost, devices, convert, prompts, har, quick, instagram]) lab.init();
+for (const lab of [ipPorts, regex, sql, json, decode, endpoint, generate, calc, vram, cost, devices, convert, prompts, har, quick, algorithms, instagram]) lab.init();
 for (const id of ['vr-ai-json','vr-config','co-ai-json']) jsonEditor(document.getElementById(id));
 window.addEventListener('hashchange', show);
 show();

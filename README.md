@@ -1,6 +1,6 @@
 # LittleTools
 
-A small developer workbench at **https://tools.chriscyanya.com**, reached from the Tools key on link.chriscyanya.com. Twenty-three tool tabs, no accounts, nothing for visitors to configure, no tracking.
+A small developer workbench at **https://tools.chriscyanya.com**, reached from the Tools key on link.chriscyanya.com. Twenty-four tool tabs, no accounts, nothing for visitors to configure, no tracking.
 
 | Key | Tool | What it does | Runs on |
 |---|---|---|---|
@@ -25,6 +25,7 @@ A small developer workbench at **https://tools.chriscyanya.com**, reached from t
 | N | Cron | Five-field UTC cron playground with presets, field breakdown and next ten runs in UTC and browser local time | Browser |
 | B | Hash | SHA-256/384/512 or legacy SHA-1 for text and files, optional checksum verification | Browser (Web Crypto) |
 | T | Data | CSV/TSV/JSON array preview, filtering, sorting, column selection, CSV/JSON export | Browser |
+| A | Algorithms | Interactive split/sample, weighted ranking, fuzzy matching, preference allocation, exact budget selection, balanced groups and binary classification threshold explorer; CSV/TSV/JSON input and CSV export | Browser |
 
 | U | IP & Ports | See what any site learns from a visit (network, IP location, TLS and headers, browser fingerprint, VPN/spoofing checks, WebRTC leak test, rough uniqueness score), then check up to six TCP ports on your own IP or a configured homelab IP | Isolated Worker ([configuration](workers/ip-ports/README.md)) + browser |
 | I | Instagram | Compare followers and following exports; non-reciprocal accounts and mutuals, search, copy and CSV export | Browser |
@@ -36,6 +37,8 @@ How to use each tool: https://tools.chriscyanya.com/docs (source: `public/docs/`
 Quick utilities are browser-only and do not persist inputs or require new services. Diff limits: 200,000 total input characters, 400,000 normalized JSON characters; bounded diff search. Cron uses UTC, five fields and an eight-year search horizon. Hash files up to 50 MiB, text up to one million characters. Data Explorer accepts files up to 1 MiB, input up to one million characters, 10,000 rows, 100 columns and 200,000 cells; CSV exports escape formula-like cells. The URL builder never sends requests.
 
 Instagram comparison accepts named followers/following JSON or HTML files from an extracted export, including numbered parts, or pasted usernames/profile URLs. Up to 100 files, 20 MiB combined, 100,000 unique accounts per list. No account access, scraping, uploads, persistent history or automatic unfollows. Use all parts from one all-time export; results reflect that snapshot, not unfollow history.
+
+Algorithms uses the existing Data parser and CSV export, with no new dependencies or services. Inputs remain in tab memory. General Data limits apply; ranking and groups cap at 1,000 rows, fuzzy matching at 200 values per list (128 characters each and bounded comparison work), preferences at 100 people / 30 choices, budget at 24 items, classification is binary. See the public guide for algorithms and assumptions.
 
 ## Layout
 

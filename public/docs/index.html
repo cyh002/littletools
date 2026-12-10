@@ -7,7 +7,7 @@
   <meta name="color-scheme" content="dark">
   <title>little tools · docs</title>
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=29">
+  <link rel="stylesheet" href="/style.css?v=30">
   <script type="module" src="/js/docs.js?v=2"></script>
 </head>
 <body class="docs">
@@ -47,6 +47,7 @@
     <a href="#cron">N Cron</a>
     <a href="#hash">B Hash</a>
     <a href="#data">T Data</a>
+    <a href="#algorithms">A Algorithms</a>
     <a href="#ip-ports">U IP &amp; Ports</a>
     <a href="#instagram">I Instagram</a>
     <a href="#check">Deployment check</a>
@@ -57,8 +58,8 @@
     <h2>Start here</h2>
     <div class="split">
       <div class="card ok-edge">
-        <p class="kicker">18 tools · in your browser</p>
-        <h3>Generate, Regex, SQL, JSON, Decode, Endpoint, Calc, VRAM, Cost, Devices, Convert, Prompts, HAR, Diff, Cron, Hash, Data, Instagram</h3>
+        <p class="kicker">19 tools · in your browser</p>
+        <h3>Generate, Regex, SQL, JSON, Decode, Endpoint, Calc, VRAM, Cost, Devices, Convert, Prompts, HAR, Diff, Cron, Hash, Data, Algorithms, Instagram</h3>
         <p>Most data stays in the browser. Endpoint Lab sends requests to the chosen endpoint. Prompts and optional feedback use local storage. Share links may contain your input.</p>
       </div>
       <div class="card steel-edge">
@@ -67,7 +68,7 @@
         <p>These tools connect to their own Cloudflare Workers.</p>
       </div>
     </div>
-    <p class="tip"><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>, <kbd>V</kbd>, <kbd>C</kbd>, <kbd>D</kbd>, <kbd>X</kbd>, <kbd>P</kbd>, <kbd>H</kbd>, <kbd>M</kbd>, <kbd>F</kbd>, <kbd>N</kbd>, <kbd>B</kbd>, <kbd>T</kbd>, <kbd>I</kbd> switch tools · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> runs SQL or formats JSON.</p>
+    <p class="tip"><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>, <kbd>V</kbd>, <kbd>C</kbd>, <kbd>D</kbd>, <kbd>X</kbd>, <kbd>P</kbd>, <kbd>H</kbd>, <kbd>M</kbd>, <kbd>F</kbd>, <kbd>N</kbd>, <kbd>B</kbd>, <kbd>T</kbd>, <kbd>A</kbd>, <kbd>I</kbd> switch tools · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> runs SQL or formats JSON.</p>
   </section>
 
   <!-- Generate -->
@@ -511,6 +512,21 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
     <p class="tip">Unique non-empty CSV headers and rectangular rows required. Limit: 1 MiB files, one million input characters, 10,000 rows, 100 columns and 200,000 cells. Use SQL for joins and aggregations, Convert for XLSX files.</p>
   </section>
 
+  <section id="algorithms" class="doc">
+    <div class="doc-head"><h2><kbd>A</kbd> Algorithms</h2><span class="tag local">in browser</span></div>
+    <p><a class="try" href="/#algorithms">Open Algorithms →</a> Select a task, paste CSV/TSV with headers or a JSON array of objects, adjust the controls and copy or download the live results. Example loads synthetic data; Clear removes the current task's input.</p>
+    <div class="flow"><span>Paste data</span><span>Adjust controls</span><span>Compare &amp; export</span></div>
+    <details><summary>Task inputs and limits</summary><ul>
+      <li><b>Split &amp; sample:</b> arbitrary columns; ratio, deterministic seed, optional class column; split sizes use rounded counts and stratified rounding.</li>
+      <li><b>Weighted ranking:</b> choose a label, weights and maximize/minimize directions. Normalized scoring uses min–max scaling (constant criteria score 0.5); raw scoring requires comparable units. Up to 1,000 rows and 20 criteria.</li>
+      <li><b>Fuzzy match:</b> paste both lists with headers; choose columns and threshold. Normalized Levenshtein similarity, independent best matches. Up to 200 values per list, 128 characters each; comparison work is capped.</li>
+      <li><b>Preference allocation:</b> first column is person; remaining columns are choices in preference order. Set capacities. Exact maximum assignments followed by minimum total rank; deterministic tie order. Up to 100 people and 30 choices.</li>
+      <li><b>Budget optimizer:</b> map item, cost and value; adjust budget and require/exclude items. Exact 0–1 knapsack for up to 24 items, costs and budget up to two decimal places.</li>
+      <li><b>Balanced groups:</b> choose person, optional numeric score, number of groups and seed. Equal-size greedy balancing, not guaranteed optimal. Up to 1,000 participants and 20 groups.</li>
+      <li><b>Classification:</b> binary labels and probabilities from 0 to 1; select positive label and adjust threshold (positive if probability ≥ threshold). Also accepts actual/predicted labels or manually entered counts. Undefined metrics show a dash.</li>
+    </ul><p>Inputs stay in tab memory; no upload or persistence. General limits: 1 MiB file, one million characters, 10,000 rows, 100 columns and 200,000 cells. Preview capped at 100 rows; exports include all. CSV escapes formula-like cells.</p></details>
+  </section>
+
   <section id="ip-ports" class="doc"><h2>IP &amp; Ports</h2>
     <p><a class="try" href="/#ip-ports">Open IP &amp; Ports →</a> See what any site learns from your visit, and check up to six comma-separated TCP ports on your current public IP or an address configured by the site owner. A VPN may change the detected address. Cloudflare estimates location from the IP.</p>
     <p>Test IPv4 and IPv6 separately. A connection to port 22 shows that a listener accepted TCP from Cloudflare. Confirm the service and review UFW rules on the host.</p>
@@ -559,6 +575,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
       <li><a href="/#cron">Cron</a>: weekday preset shows ten UTC runs.</li>
       <li><a href="/#hash">Hash</a>: calculate SHA-256 of abc and verify the known digest.</li>
       <li><a href="/#data">Data</a>: Example, filter SG and export two rows.</li>
+      <li><a href="/#algorithms">Algorithms</a>: example splits 10 rows into 7/3; adjust to 50% and copy five rows. Switch tasks and adjust weights, threshold, capacities, budget and group count; verify live output and export.</li>
       <li><a href="/#decode">URL builder</a>: import an HTTP URL with duplicate parameters and edit them.</li>
       <li><a href="/#ip-ports">IP &amp; Ports</a>: confirm the detected address, check a known port and verify the target and result. The report below shows your network and city, a uniqueness score and checks; Test WebRTC shows no leak on a normal connection.</li>
       <li><a href="/#instagram">Instagram</a>: Example shows one non-reciprocal account on each side and two mutuals. Switch categories and filter the sample list.</li>

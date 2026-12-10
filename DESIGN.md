@@ -25,7 +25,7 @@ Maximize utility while minimizing the user's cognitive effort. The interface sho
 
 LittleTools exists to make useful computational tasks worth doing when they otherwise would not be. Its primary competitor is the decision to not bother because effort exceeds perceived benefit, not merely Python, Excel, professional software or AI. Optimize for the shortest path from a problem to a usable result.
 
-AI can generate and execute code for one-off tasks. LittleTools should win on immediate, on-the-fly configurability: change a ratio, seed, threshold, weight, capacity or constraint without another prompt or rebuilding the input. Prefer direct manipulation, visible results and easy export. A useful acceptance test is whether a user can obtain a result and explore five meaningful variations faster than prompting AI, where iteration is relevant.
+AI can generate and execute code for one-off tasks. LittleTools should win on immediate, on-the-fly configurability: change a ratio, seed, threshold, weight, capacity or constraint without another prompt or rebuilding the input. Prefer direct manipulation, visible results and easy export. Meaningful interactivity is an admission requirement for new computational tools: the user should be able to obtain a result and explore five meaningful variations faster than prompting AI. A static input-to-output calculator needs a separate compelling friction-reduction justification. Reliability, correctness, accessibility and security are mandatory regardless of their score. Prefer live visual feedback that communicates the effect of a control; every element must earn its place. Guide users with examples, contextual controls and sensible defaults rather than walls of instructions.
 
 ### Scoring proposed additions
 
@@ -33,11 +33,11 @@ Rate each criterion 0–10 (10 is best), multiply by its weight, and divide by 1
 
 | Criterion | Weight | What to assess |
 |---|---:|---|
-| Practical utility and frequency | 25% | Concrete recurring technical or everyday problems, not novelty |
+| Practical utility and frequency | 20% | Concrete recurring technical or everyday problems, not novelty |
 | Existing friction and abandonment | 25% | How often the task is skipped or done poorly because alternatives are inconvenient |
-| On-the-fly configurability advantage | 25% | How much direct controls, live feedback and repeated use improve on AI prompting or scripts |
+| On-the-fly configurability advantage | 35% | How much direct controls, live feedback and repeated use improve on AI prompting or scripts |
 | Implementation simplicity and maintainability | 15% | Low coupling, few dependencies, bounded computation, low ongoing cost |
-| Reliability and reproducibility | 10% | Validatable outputs, transparent assumptions, deterministic results or explicit seeds |
+| Reliability and reproducibility | 5% | Validatable outputs, transparent assumptions, deterministic results or explicit seeds |
 
 85–100: strong candidate; 75–84: consider; 65–74: only if trivial or complementary; below 65: generally avoid. Scores are judgment-based, not measured demand; state assumptions and concrete use cases. Compare against existing LittleTools capabilities before proposing a new tab. Recommend consolidation when it reduces friction.
 
