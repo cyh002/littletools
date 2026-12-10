@@ -1,5 +1,5 @@
 // The same schema drives the visual editor, SQLite table and exported headers.
-import { parseCSV, toCSV } from '../csv.js';
+import { parseCSV, toCSV } from '../csv.js?v=3';
 
 const namePattern = /^[A-Za-z_][A-Za-z0-9_]{0,47}$/;
 export const quoteName = name => '"' + name.replaceAll('"', '""') + '"';

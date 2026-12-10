@@ -1,6 +1,6 @@
 // Data blocks in Scratchpad notes: ```csv customers … ``` fences that tools can save to and load from.
 // Pure functions, tested in node. The Scratchpad module owns the notes; this only reads and rewrites text.
-import {fencedBlocks} from './scratch-code.js?v=1';
+import {fencedBlocks} from './scratch-code.js?v=2';
 
 export const DATA_LANGS = ['csv', 'tsv', 'json'];
 const NAME = /^[A-Za-z0-9_.-]{1,40}$/;

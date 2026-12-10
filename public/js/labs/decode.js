@@ -1,8 +1,8 @@
 // Decode: paste a JWT, Base64, URL, percent-encoded text or a Unix timestamp; it works out which.
 // Also encodes the other way. Everything runs in this tab.
-import { $, el, status, copyWithFeedback, relative, table, saveBlob } from '../ui.js?v=3';
-import { jsonPre } from '../pretty-json.js?v=2';
-import { sniff, parseDataUrl, humanBytes } from './convert-core.js?v=1';
+import { $, el, status, copyWithFeedback, relative, table, saveBlob } from '../ui.js?v=4';
+import { jsonPre } from '../pretty-json.js?v=3';
+import { sniff, parseDataUrl, humanBytes } from './convert-core.js?v=2';
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const SHOW_CHARS = 4000; // longer Base64 is copied in full but only partly shown

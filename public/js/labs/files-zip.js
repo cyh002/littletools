@@ -1,4 +1,4 @@
-import {safeName,MAX_BYTES} from './files-core.js?v=2';
+import {safeName,MAX_BYTES} from './files-core.js?v=3';
 const M=1048576;
 export const ZIP_LIMIT=128*M, ZIP_ENTRIES=1001;
 // Portable flat names; case-insensitive collisions rejected before any write.

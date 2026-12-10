@@ -1,6 +1,6 @@
-import { passwordHash, breachCount, dnsRequests, dnsSummary, packageQuery } from './security-core.js?v=1';
-import { $, el } from '../ui.js?v=3';
-import { jsonPre } from '../pretty-json.js?v=2';
+import { passwordHash, breachCount, dnsRequests, dnsSummary, packageQuery } from './security-core.js?v=2';
+import { $, el } from '../ui.js?v=4';
+import { jsonPre } from '../pretty-json.js?v=3';
 
 async function request(url, opts, format='json', signal) {
   const r = await fetch(url,{...opts,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',cache:'no-store',signal});

@@ -1,6 +1,6 @@
 // Data profile: missing values, column types, quick stats and "something's off" flags for a loaded table.
 // Pure functions, tested in node. Rendering lives in quick.js.
-import {toNumber, toTime, histogram} from './sql-chart.js?v=2';
+import {toNumber, toTime, histogram} from './sql-chart.js?v=3';
 
 /** Placeholders that usually mean "no value". Matched trimmed and case-insensitive. Blank is always one. */
 export const MISSING_TOKENS = ['', 'null', 'none', 'nan', 'n/a', 'na', '#n/a', '-', '--', '?', 'undefined', 'nil', 'missing', 'unknown'];

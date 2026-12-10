@@ -1,5 +1,5 @@
-import { copyWithFeedback } from '../ui.js?v=3';
-import * as exposure from './exposure.js?v=2';
+import { copyWithFeedback } from '../ui.js?v=4';
+import * as exposure from './exposure.js?v=3';
 
 const api = '/api/ip-ports/';
 const el = id => document.getElementById('ip-' + id);

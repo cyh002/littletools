@@ -74,7 +74,7 @@ function columnType(values) {
 }
 
 async function importTable({ table, text, csv, format = 'csv', typed }) {
-  const { parseTable } = await import('./csv.js?v=2');
+  const { parseTable } = await import('./csv.js?v=3');
   // A tab opened before this build can still send the previous CSV-only message.
   const rows = parseTable(text ?? csv, format);
   const header = rows.shift();
@@ -119,7 +119,7 @@ self.onmessage = async ({ data }) => {
       results = runStatements(data.sql);
     }
     if (data.type === 'sample') {
-      const { createSQL } = await import('./labs/sql-sample-data.js?v=1');
+      const { createSQL } = await import('./labs/sql-sample-data.js?v=3');
       results = insertRows(data.schema.name, createSQL(data.schema), data.schema.columns.length, data.rows);
     }
     if (data.type === 'import') results = await importTable(data);

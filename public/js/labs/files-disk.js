@@ -1,4 +1,4 @@
-import {MAX_BYTES,FALLBACK_LIMIT} from './files-core.js?v=2';
+import {MAX_BYTES,FALLBACK_LIMIT} from './files-core.js?v=3';
 const M=1048576,DIR='littletools-file-downloads-v1';
 let root=null,available=false,active=null,probing=null,verifiedLimit=FALLBACK_LIMIT;
 // These are conservative release ceilings demonstrated by real downloads in CI.
