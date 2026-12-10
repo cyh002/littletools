@@ -1,16 +1,26 @@
 import {$,el,copyWithFeedback,status} from './ui.js?v=2';
-const KEY='littletools.scratchpad.v1',MAX_NOTES=20000,MAX_TASKS=100,MAX_TASK=300;
-const empty=()=>({notes:'',tasks:[]});
+import {beautifyFences,previewNote} from './scratch-code.js?v=1';
+const KEY='littletools.scratchpad.v1',MAX_NOTES=20000,MAX_TABS=10,MAX_NAME=40,MAX_TASKS=100,MAX_TASK=300;
+const empty=()=>({noteTabs:[{name:'Notes',text:''}],activeNote:0,tasks:[]});
 export function validateScratch(raw){
   if(!raw||typeof raw!=='object')return empty();
-  return {notes:typeof raw.notes==='string'?raw.notes.slice(0,MAX_NOTES):'',tasks:Array.isArray(raw.tasks)?raw.tasks.filter(x=>x&&typeof x.text==='string'&&x.text.trim()).slice(0,MAX_TASKS).map(x=>({text:x.text.slice(0,MAX_TASK),done:x.done===true})):[]};
+  const noteTabs=Array.isArray(raw.noteTabs)?raw.noteTabs.filter(n=>n&&typeof n.text==='string').slice(0,MAX_TABS).map((n,i)=>({name:typeof n.name==='string'&&n.name.trim()?n.name.trim().slice(0,MAX_NAME):i?'Note '+(i+1):'Notes',text:n.text.slice(0,MAX_NOTES)})):[];
+  if(!noteTabs.length)noteTabs.push({name:'Notes',text:typeof raw.notes==='string'?raw.notes.slice(0,MAX_NOTES):''});
+  const activeNote=Number.isInteger(raw.activeNote)?Math.max(0,Math.min(noteTabs.length-1,raw.activeNote)):0;
+  return {noteTabs,activeNote,tasks:Array.isArray(raw.tasks)?raw.tasks.filter(x=>x&&typeof x.text==='string'&&x.text.trim()).slice(0,MAX_TASKS).map(x=>({text:x.text.slice(0,MAX_TASK),done:x.done===true})):[]};
 }
-export function scratchText(state){return [state.notes,state.tasks.map(t=>'- ['+(t.done?'x':' ')+'] '+t.text).join('\n')].filter(Boolean).join('\n\n');}
+export function scratchText(state){
+  const s=validateScratch(state),tabs=s.noteTabs;
+  const notes=tabs.length===1&&tabs[0].name==='Notes'?tabs[0].text:tabs.filter(n=>n.text).map(n=>'## '+n.name+'\n\n'+n.text).join('\n\n');
+  return [notes,s.tasks.map(t=>'- ['+(t.done?'x':' ')+'] '+t.text).join('\n')].filter(Boolean).join('\n\n');
+}
 export function init(){
   const panel=$('scratch-panel'),toggle=$('scratch-toggle'),notes=$('scratch-notes'),remember=$('scratch-remember'),list=$('scratch-list'),entry=$('scratch-new');
-  let state=empty(),stored=false;
+  const noteStrip=$('scratch-note-tabs'),nameInput=$('scratch-name'),preview=$('scratch-preview'),beautify=$('scratch-beautify');
+  let state=empty(),stored=false,previewing=false,view='notes',previewEpoch=0,formatting=false,renaming=null;
   try{const raw=localStorage.getItem(KEY);if(raw!==null){state=validateScratch(JSON.parse(raw));stored=true;}}catch{}
-  notes.value=state.notes;remember.checked=stored;
+  remember.checked=stored;
+  const current=()=>state.noteTabs[state.activeNote];
   const message=(s,error=false)=>status('scratch-status',s,error);
   function persist(){
     try{
@@ -26,8 +36,12 @@ export function init(){
     $('scratch-add').disabled=state.tasks.length>=MAX_TASKS||!entry.value.trim();
     $('scratch-clear-done').disabled=!state.tasks.some(t=>t.done);
     $('scratch-copy').disabled=!scratchText(state);
+    $('scratch-copy-note').disabled=!current().text;
+    $('scratch-note-add').disabled=state.noteTabs.length>=MAX_TABS;
+    $('scratch-note-delete').disabled=state.noteTabs.length<=1;
+    beautify.disabled=formatting||!current().text.trim();
   }
-  function render(focusIndex=-1,focusType='check'){
+  function renderTasks(focusIndex=-1,focusType='check'){
     list.replaceChildren();
     state.tasks.forEach((t,i)=>{
       const item=el('li',undefined,t.done?'scratch-task done':'scratch-task'),check=el('input'),edit=el('input'),remove=el('button','×','secondary small');
@@ -35,31 +49,76 @@ export function init(){
       check.onchange=()=>{t.done=check.checked;item.classList.toggle('done',t.done);counts();persist();};
       edit.type='text';edit.value=t.text;edit.maxLength=MAX_TASK;edit.setAttribute('aria-label','Task '+(i+1));edit.dataset.taskEdit='';
       edit.oninput=()=>{if(edit.value.trim()){t.text=edit.value;counts();persist();}};edit.onblur=()=>{if(!edit.value.trim())edit.value=t.text;};
-      remove.type='button';remove.setAttribute('aria-label','Delete task '+(i+1));remove.onclick=()=>{state.tasks.splice(i,1);render(Math.min(i,state.tasks.length-1),'check');persist();if(!state.tasks.length)entry.focus();};
+      remove.type='button';remove.setAttribute('aria-label','Delete task '+(i+1));remove.onclick=()=>{state.tasks.splice(i,1);renderTasks(Math.min(i,state.tasks.length-1),'check');persist();if(!state.tasks.length)entry.focus();};
       item.append(check,edit,remove);list.append(item);
     });
     counts();if(focusIndex>=0)list.children[focusIndex]?.querySelector(focusType==='edit'?'[data-task-edit]':'[data-task-check]')?.focus();
   }
+  function finishRename(save=true){
+    if(!renaming)return;
+    if(save&&nameInput.value.trim()){renaming.name=nameInput.value.trim().slice(0,MAX_NAME);persist();}
+    renaming=null;nameInput.hidden=true;$('scratch-note-rename').hidden=false;renderTabs();
+  }
+  function startRename(){renaming=current();nameInput.value=renaming.name;nameInput.hidden=false;$('scratch-note-rename').hidden=true;nameInput.focus();nameInput.select();}
+  nameInput.onkeydown=e=>{if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();e.stopPropagation();finishRename(e.key==='Enter');$('scratch-note-rename').focus();}};
+  nameInput.onblur=()=>finishRename();
+  function renderTabs(){
+    noteStrip.replaceChildren();
+    state.noteTabs.forEach((note,i)=>{
+      const b=el('button',note.name,'secondary small scratch-note-tab');b.type='button';b.title=note.name;b.dataset.noteIndex=String(i);
+      b.setAttribute('aria-pressed',String(view==='notes'&&i===state.activeNote));
+      b.onclick=()=>{finishRename();state.activeNote=i;setView('notes');persist();};
+      b.ondblclick=()=>{if(i===state.activeNote)startRename();};
+      noteStrip.append(b);
+    });
+    const selected=noteStrip.querySelector('[aria-pressed="true"]');selected?.scrollIntoView({block:'nearest',inline:'nearest'});
+  }
+  async function showPreview(){
+    const epoch=++previewEpoch,text=current().text;
+    preview.replaceChildren(el('p','Loading preview…','muted'));
+    try{const fragment=await previewNote(text);if(epoch===previewEpoch&&previewing&&view==='notes')preview.replaceChildren(fragment);}
+    catch{if(epoch===previewEpoch){preview.replaceChildren(el('pre',text));message('Preview unavailable. Raw text preserved.',true);}}
+  }
+  function renderNote(){
+    notes.value=current().text;notes.hidden=previewing;preview.hidden=!previewing;
+    $('scratch-edit').setAttribute('aria-pressed',String(!previewing));$('scratch-preview-button').setAttribute('aria-pressed',String(previewing));
+    if(previewing&&view==='notes')showPreview();else{previewEpoch++;preview.replaceChildren();}
+    counts();
+  }
+  function setView(next){
+    view=next;$('scratch-notes-view').hidden=next!=='notes';$('scratch-todo-view').hidden=next!=='todo';
+    $('scratch-todo-button').setAttribute('aria-pressed',String(next==='todo'));renderTabs();renderNote();
+  }
   function open(on){
     panel.hidden=!on;toggle.setAttribute('aria-expanded',String(on));
-    if(on){($('scratch-notes-view').hidden?entry:notes).focus();}else toggle.focus();
+    if(on){(view==='todo'?entry:previewing?$('scratch-preview-button'):notes).focus();}else toggle.focus();
   }
   toggle.onclick=()=>open(panel.hidden);$('scratch-close').onclick=()=>open(false);
   panel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();open(false);}});
-  // Keep panel open while navigating: it is outside the lab router.
-  $('scratch-tabs').addEventListener('click',e=>{
-    const b=e.target.closest('button[data-scratch-view]');if(!b)return;
-    const isNotes=b.dataset.scratchView==='notes';
-    $('scratch-notes-view').hidden=!isNotes;$('scratch-todo-view').hidden=isNotes;
-    for(const button of $('scratch-tabs').querySelectorAll('button'))button.setAttribute('aria-pressed',String(button===b));
-    (isNotes?notes:entry).focus();
-  });
-  notes.oninput=()=>{state.notes=notes.value;counts();persist();};
+  $('scratch-todo-button').onclick=()=>{finishRename();setView('todo');entry.focus();};
+  $('scratch-note-add').onclick=()=>{finishRename();if(state.noteTabs.length>=MAX_TABS)return;let n=2;while(state.noteTabs.some(t=>t.name==='Note '+n))n++;state.noteTabs.push({name:'Note '+n,text:''});state.activeNote=state.noteTabs.length-1;previewing=false;setView('notes');persist();startRename();};
+  $('scratch-note-rename').onclick=startRename;
+  $('scratch-note-delete').onclick=()=>{finishRename();if(state.noteTabs.length<=1||!confirm('Delete note "'+current().name+'"?'))return;state.noteTabs.splice(state.activeNote,1);state.activeNote=Math.min(state.activeNote,state.noteTabs.length-1);setView('notes');persist();};
+  $('scratch-edit').onclick=()=>{previewing=false;renderNote();notes.focus();};
+  $('scratch-preview-button').onclick=()=>{previewing=true;renderNote();};
+  $('scratch-copy-note').onclick=()=>copyWithFeedback($('scratch-copy-note'),current().text);
+  beautify.onclick=async()=>{
+    if(formatting)return;const note=current(),original=note.text,owner=state;formatting=true;counts();beautify.textContent='Formatting…';
+    try{
+      const r=await beautifyFences(original);
+      if(state!==owner||!state.noteTabs.includes(note)||note.text!==original){message('Note changed while formatting; nothing overwritten.',true);return;}
+      if(r.text.length>MAX_NOTES){message('Formatted note exceeds 20,000 characters; unchanged.',true);return;}
+      if(r.changed){note.text=r.text;if(current()===note)renderNote();persist();}
+      message(r.total?r.changed+' formatted · '+r.failed+' failed · '+r.skipped+' skipped':'No closed code fences to format.',r.failed>0);
+    }catch{message('Formatting unavailable; original note preserved.',true);}
+    finally{formatting=false;beautify.textContent='Beautify';counts();}
+  };
+  notes.oninput=()=>{current().text=notes.value;counts();persist();};
   entry.oninput=counts;
-  $('scratch-form').onsubmit=e=>{e.preventDefault();const text=entry.value.trim();if(!text||state.tasks.length>=MAX_TASKS)return;state.tasks.push({text,done:false});entry.value='';render();persist();entry.focus();};
-  $('scratch-clear-done').onclick=()=>{state.tasks=state.tasks.filter(t=>!t.done);render();persist();entry.focus();};
+  $('scratch-form').onsubmit=e=>{e.preventDefault();const text=entry.value.trim();if(!text||state.tasks.length>=MAX_TASKS)return;state.tasks.push({text,done:false});entry.value='';renderTasks();persist();entry.focus();};
+  $('scratch-clear-done').onclick=()=>{state.tasks=state.tasks.filter(t=>!t.done);renderTasks();persist();entry.focus();};
   $('scratch-copy').onclick=()=>copyWithFeedback($('scratch-copy'),scratchText(state));
   remember.onchange=persist;
-  $('scratch-clear').onclick=()=>{if(!confirm('Clear all scratchpad notes and tasks?'))return;state=empty();notes.value='';entry.value='';render();persist();};
-  render();message(stored?'Saved on this browser · not encrypted':'Tab only · not saved');
+  $('scratch-clear').onclick=()=>{if(!confirm('Clear all scratchpad notes and tasks?'))return;finishRename(false);state=empty();entry.value='';previewing=false;setView('notes');renderTasks();persist();};
+  setView('notes');renderTasks();message(stored?'Saved on this browser · not encrypted':'Tab only · not saved');
 }
