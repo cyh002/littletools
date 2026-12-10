@@ -563,8 +563,8 @@ try {
     await page.locator('#ex-summary', { hasText: 'Example Broadband (AS64500)' }).waitFor();
     await page.locator('#ex-checks li').first().waitFor();
     await page.locator('#ex-bits', { hasText: /^\d+$/ }).waitFor();
+    await page.locator('#ex-groups', { hasText: 'Canvas ID' }).waitFor();
     assert.match(await page.textContent('#ex-groups'), /97201/);
-    assert.match(await page.textContent('#ex-groups'), /Canvas ID/);
     await page.unroute(api + 'connection');
     await page.unroute(api + 'check?**');
   });
