@@ -3,7 +3,7 @@ import * as security from './labs/security.js?v=1';
 import * as ipPorts from './labs/ip-ports.js?v=3';
 import * as regex from './labs/regex.js?v=3';
 import * as sql from './labs/sql.js?v=8';
-import * as json from './labs/json.js?v=8';
+import * as json from './labs/json.js?v=9';
 import * as decode from './labs/decode.js?v=5';
 import * as endpoint from './labs/endpoint.js?v=7';
 import * as generate from './labs/generate.js?v=5';
@@ -19,7 +19,7 @@ import * as quick from './labs/quick.js?v=2';
 import * as algorithms from './labs/algorithms.js?v=2';
 import * as instagram from './labs/instagram.js?v=1';
 import * as scratchpad from './scratchpad.js?v=2';
-import * as files from './labs/files.js?v=5';
+import * as files from './labs/files.js?v=7';
 import {jsonEditor} from './pretty-json.js?v=2';
 
 const LABS = ['generate', 'regex', 'sql', 'json', 'decode', 'mock', 'webhook', 'endpoint', 'paste', 'calc', 'vram', 'cost', 'devices', 'convert', 'prompts', 'har', 'mcp', 'diff', 'cron', 'hash', 'data', 'algorithms', 'instagram', 'ip-ports', 'security', 'files'];
@@ -60,6 +60,7 @@ function show() {
   loadFrame(id);
   quick.show(id);
   if (id === 'ip-ports') ipPorts.show();
+  if (id === 'files') files.show();
   if (id === 'sql') sql.load(); // the SQLite WASM only downloads when someone opens SQL
 }
 

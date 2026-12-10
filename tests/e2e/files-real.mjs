@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {createReadStream,createWriteStream} from 'node:fs';
+import {readFile,mkdtemp,open,rm,stat,readdir,link} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {tmpdir} from 'node:os';
+import {join,resolve,extname} from 'node:path';
+import {execFileSync} from 'node:child_process';
+import {chromium,firefox} from 'playwright';
+import {PDFDocument} from 'pdf-lib';
+const M=1048576,root=resolve('public'),temp=await mkdtemp(join(tmpdir(),'lt-real-'));
+const csp=(await readFile(join(root,'_headers'),'utf8')).match(/Content-Security-Policy: (.*)/)[1];
+const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.wasm':'application/wasm','.svg':'image/svg+xml','.png':'image/png'};
+const srv=createServer(async(req,res)=>{
+  try{const path=resolve(root,'.'+new URL(req.url,'http://127.0.0.1').pathname);if(path!==root&&!path.startsWith(root+'/'))throw Error('path');const file=path===root?join(root,'index.html'):path;const s=await stat(file);res.writeHead(200,{'Content-Type':mime[extname(file)]||'application/octet-stream','Content-Length':s.size,'Content-Security-Policy':csp,'X-Content-Type-Options':'nosniff'});createReadStream(file).pipe(res);}
+  catch{res.writeHead(404);res.end();}
+});
+await new Promise(r=>srv.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+srv.address().port;
+async function sha(path){const h=createHash('sha256');for await(const b of createReadStream(path))h.update(b);return h.digest('hex');}
+async function fixture(path,bytes){const fd=await open(path,'w');try{await fd.truncate(bytes);for(let offset=0;offset<bytes;offset+=M){const block=Buffer.alloc(Math.min(1024,bytes-offset));block.writeUInt32LE(offset/M);await fd.write(block,0,block.length,offset);}await fd.write(Buffer.from('end'),0,3,bytes-3);}finally{await fd.close();}}
+const extractCode='import sys,zipfile,os,json\np,out,n=sys.argv[1:]\nwith zipfile.ZipFile(p) as z:\n names=z.namelist(); parts=sorted(x for x in names if ".part" in x and "-of-" in x); assert len(parts)==4; assert z.testzip() is None; m=json.loads(z.read("littletools-manifest.json")); assert m["originalBytes"]==int(n); os.makedirs(out,exist_ok=True); [z.extract(x,out) for x in parts]';
+async function clickDownload(page,button){try{const [dl]=await Promise.all([page.waitForEvent('download',{timeout:120000}),button.click()]);const path=await dl.path();assert.equal(await dl.failure(),null);return {dl,path};}catch(e){throw Error('Download failed: '+await page.textContent('#fi-status')+' | '+await page.textContent('#fi-summary')+' | '+e.message);}}
+async function clean(page){if(await page.locator('#fi-temp').isVisible()){page.once('dialog',d=>d.accept());await page.click('#fi-temp-clear');await page.locator('#fi-temp').waitFor({state:'hidden'});}}
+async function choose(page,mode,files){await page.selectOption('#fi-mode',mode);if(files)await page.locator('#fi-file').setInputFiles(files);}
+const output=page=>page.locator('#fi-results .fi-output button').first();
+async function largeRoundtrip(page,mb){
+  const source=join(temp,'fixture-'+mb+'.bin'),partsDir=join(temp,'parts-'+mb);const bytes=mb*M;
+  await fixture(source,bytes);const expected=await sha(source);
+  await choose(page,'split',source);await page.selectOption('#fi-method','count');await page.fill('#fi-size','4');await page.click('#fi-run');
+  const archive=await clickDownload(page,page.getByRole('button',{name:'Download all as ZIP'}));assert.equal(archive.dl.suggestedFilename(),'fixture-'+mb+'.bin.parts.zip');assert.ok((await stat(archive.path)).size>bytes);
+  await clean(page);execFileSync('python3',['-c',extractCode,archive.path,partsDir,String(bytes)],{timeout:240000});await archive.dl.delete();await rm(source);
+  const parts=(await readdir(partsDir)).sort().reverse().map(p=>join(partsDir,p));await choose(page,'join',parts);await page.click('#fi-run');
+  const joined=await clickDownload(page,output(page));assert.equal((await stat(joined.path)).size,bytes);assert.equal(await sha(joined.path),expected);await clean(page);await joined.dl.delete();
+  if(mb===(await page.evaluate(()=>navigator.userAgent.includes('Firefox/')?2048:500))){
+    await choose(page,'rename',parts);await page.fill('#fi-prefix','renamed-');await page.click('#fi-run');const renamed=await clickDownload(page,page.getByRole('button',{name:'Download all as ZIP'}));
+    await clean(page);const py='import sys,zipfile,hashlib,os\np,folder=sys.argv[1:]\nwith zipfile.ZipFile(p) as z:\n for n in sorted(os.listdir(folder)):\n  with z.open("renamed-"+n) as a,open(os.path.join(folder,n),"rb") as b:\n   assert hashlib.file_digest(a,"sha256").hexdigest()==hashlib.file_digest(b,"sha256").hexdigest()';
+    execFileSync('python3',['-c',py,renamed.path,partsDir],{timeout:120000});await renamed.dl.delete();console.log(mb+' MiB rename ZIP: all entry SHA-256 matched');
+  }
+  await rm(partsDir,{recursive:true,force:true});
+  console.log(mb+' MiB: real ZIP download, Python CRC extraction, reversed parts join, actual download, SHA-256 matched');
+}
+const asFile=(name,text,mimeType='text/plain')=>({name,mimeType,buffer:Buffer.from(text)});
+async function smallWorkflows(page){
+  const get=async()=>{const r=await clickDownload(page,output(page));const b=await readFile(r.path);await r.dl.delete();return {name:r.dl.suggestedFilename(),buffer:b,mimeType:'application/octet-stream'};};
+  const run=()=>page.click('#fi-run');
+  const txt=asFile('a.txt','hello');
+  await choose(page,'rename',[txt,asFile('b.txt','bye')]);await page.fill('#fi-prefix','new-');await run();const renamed=await get();assert.equal(renamed.name,'new-a.txt');assert.equal(renamed.buffer.toString(),'hello');
+  await choose(page,'duplicates',[txt,asFile('copy.txt','hello'),asFile('diff.txt','world')]);await run();await page.locator('#fi-results',{hasText:'1 duplicate group'}).waitFor();const report=await clickDownload(page,page.getByRole('button',{name:'Download report'}));assert.equal(JSON.parse(await readFile(report.path,'utf8'))[0].length,2);await report.dl.delete();
+  await choose(page,'data-split',asFile('sample.csv','a,b\n1,"two\nlines"\n3,4','text/csv'));await page.fill('#fi-rows','1');await run();const csv=await get();assert.equal(csv.buffer.toString(),'a,b\n1,"two\nlines"\n');
+  await choose(page,'data-merge',[csv,asFile('second.csv','a,b\n3,4\n')]);await run();assert.equal((await get()).buffer.toString(),'a,b\n1,"two\nlines"\n3,4\n');
+  await choose(page,'data-split',asFile('rows.jsonl','{"a":1}\n{"a":2}\n'));await page.selectOption('#fi-data-format','jsonl');await page.fill('#fi-rows','1');await run();const jl=await get();assert.equal(jl.buffer.toString(),'{"a":1}\n');
+  await choose(page,'data-merge',[jl,asFile('second.jsonl','{"a":2}\n')]);await run();assert.equal((await get()).buffer.toString(),'{"a":1}\n{"a":2}\n');
+  await choose(page,'zip-create',[txt,asFile('b.txt','bye')]);await run();const z=await get();await choose(page,'zip-extract',z);await run();assert.equal((await get()).buffer.toString(),'hello');
+  await choose(page,'inspect',txt);await run();await page.locator('#fi-results details').first().waitFor();const ins=await clickDownload(page,page.getByRole('button',{name:'Download report'}));assert.equal(JSON.parse(await readFile(ins.path,'utf8'))[0].name,'a.txt');await ins.dl.delete();
+  await choose(page,'encrypt',txt);await page.fill('#fi-password','long test password');await run();const encrypted=await get();await choose(page,'decrypt',encrypted);await page.fill('#fi-password','wrong');await run();await page.locator('#fi-status',{hasText:'Wrong password'}).waitFor();await page.fill('#fi-password','long test password');await run();assert.equal((await get()).buffer.toString(),'hello');
+  const src=await PDFDocument.create();src.addPage([100,200]);src.addPage([200,300]);src.addPage([300,400]);const pdf={name:'test.pdf',mimeType:'application/pdf',buffer:Buffer.from(await src.save({useObjectStreams:false}))};
+  await choose(page,'pdf-merge',[pdf,{...pdf,name:'second.pdf'}]);await run();assert.equal((await PDFDocument.load((await get()).buffer)).getPageCount(),6);
+  await choose(page,'pdf-pages',pdf);await page.fill('#fi-pdf-pages','3,1');await run();assert.deepEqual((await PDFDocument.load((await get()).buffer)).getPages().map(p=>p.getWidth()),[300,100]);
+  await page.check('#fi-pdf-separate');await run();const zipPages=await clickDownload(page,page.getByRole('button',{name:'Download all as ZIP'}));assert.equal(zipPages.dl.suggestedFilename(),'littletools-files.zip');await zipPages.dl.delete();
+  await choose(page,'pdf-rotate',pdf);await page.fill('#fi-pdf-edit-pages','2');await run();assert.deepEqual((await PDFDocument.load((await get()).buffer)).getPages().map(p=>p.getRotation().angle),[0,90,0]);
+  await choose(page,'pdf-delete',pdf);await page.fill('#fi-pdf-edit-pages','2');await run();assert.deepEqual((await PDFDocument.load((await get()).buffer)).getPages().map(p=>p.getWidth()),[100,300]);
+  await choose(page,'pdf-compress',pdf);await run();const optimized=await get();assert.ok(optimized.buffer.length<=pdf.buffer.length);assert.equal((await PDFDocument.load(optimized.buffer)).getPageCount(),3);
+  await choose(page,'pdf-protect',pdf);await page.fill('#fi-pdf-new-password','long pdf password');await page.fill('#fi-pdf-confirm','long pdf password');await run();const locked=await get();await assert.rejects(PDFDocument.load(locked.buffer));
+  await choose(page,'pdf-unlock',locked);await page.fill('#fi-pdf-old-password','wrong');await run();await page.locator('#fi-status',{hasText:'PDF operation failed'}).waitFor();
+  await choose(page,'pdf-password',locked);await page.fill('#fi-pdf-old-password','long pdf password');await page.fill('#fi-pdf-new-password','new pdf password');await page.fill('#fi-pdf-confirm','new pdf password');await run();const changed=await get();
+  await choose(page,'pdf-unlock',changed);await page.fill('#fi-pdf-old-password','new pdf password');await run();assert.equal((await PDFDocument.load((await get()).buffer)).getPageCount(),3);
+  await choose(page,'dummy');await page.fill('#fi-dummy-size','10');await page.selectOption('#fi-dummy-unit','1');await run();let d=await clickDownload(page,page.getByRole('button',{name:'Save dummy file…'}));assert.deepEqual(await readFile(d.path),Buffer.alloc(10));await d.dl.delete();
+  console.log('Every Files task exercised with actual downloads or independent report verification');
+}
+try{
+  for(const [name,engine] of [['chromium',chromium],['firefox',firefox]]){
+    if(process.env.FILE_BROWSER&&name!==process.env.FILE_BROWSER)continue;
+    const browser=await engine.launch({headless:true});const ctx=await browser.newContext({acceptDownloads:true});const page=await ctx.newPage();const errors=[],uploads=[];
+    page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});page.on('request',r=>{if(!r.url().startsWith(origin+'/')&&!r.url().startsWith('blob:')&&!r.url().startsWith('data:'))uploads.push(r.url());if(!['GET','HEAD'].includes(r.method()))uploads.push(r.method()+' '+r.url());});
+    try{
+      await page.goto(origin+'/#files');const max=name==='firefox'?2048:500;await page.locator('#fi-capability',{hasText:name==='firefox'?'Large local downloads: up to 2.00 GiB':'Large local downloads: up to 500.00 MiB'}).waitFor({timeout:30000});
+      console.log(name+' '+browser.version());await smallWorkflows(page);
+      for(const mb of (process.env.FILE_SIZES||(name==='firefox'?'500,2048':'500')).split(',').map(Number))await largeRoundtrip(page,mb);
+      await choose(page,'dummy');await page.fill('#fi-dummy-size',String(max+1));await page.selectOption('#fi-dummy-unit',String(M));assert.equal(await page.locator('#fi-run').isDisabled(),true);
+      await page.fill('#fi-dummy-size',String(max));await runDummy(page,max);
+      const dup=join(temp,'duplicate.bin'),copy=join(temp,'duplicate-copy.bin');await fixture(dup,1024*M);await link(dup,copy);await choose(page,'duplicates',[dup,copy]);await page.click('#fi-run');await page.locator('#fi-results',{hasText:'1 duplicate group'}).waitFor({timeout:120000});const report=await clickDownload(page,page.getByRole('button',{name:'Download report'}));assert.equal(JSON.parse(await readFile(report.path,'utf8'))[0].length,2);await report.dl.delete();await rm(dup);await rm(copy);console.log('2 GiB duplicate scan: actual 1 GiB file pair, verified report');
+      assert.deepEqual(uploads,[]);assert.deepEqual(errors,[]);
+    }finally{await ctx.close();await browser.close();}
+  }
+}finally{srv.close();await rm(temp,{recursive:true,force:true});}
+async function runDummy(page,mb){await page.click('#fi-run');const d=await clickDownload(page,page.getByRole('button',{name:'Save dummy file…'}));assert.equal((await stat(d.path)).size,mb*M);const h=createHash('sha256'),zero=Buffer.alloc(M);for(let i=0;i<mb;i++)h.update(zero);assert.equal(await sha(d.path),h.digest('hex'));await clean(page);await d.dl.delete();console.log(mb+' MiB dummy: actual download, SHA-256 matched');}

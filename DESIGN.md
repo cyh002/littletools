@@ -63,3 +63,7 @@ Before suggesting additions, provide the weighted score, a real use case, the cu
 6. Review dependencies and maintenance burden. Preserve existing polished interactions unless the requested change requires modifying them.
 
 These are design rules, not permission to weaken security, accessibility or content policies. The goal is not the fewest possible words or buttons; it is the least effort needed to understand and accomplish the task.
+
+## Evidence before claims
+
+A tool is only useful if its actual result is usable. Accepted input limits must match the complete export path, including browser-specific capability and quota checks before processing. A simulated sink, test fixture or theoretical library maximum does not validate real downloads. Verify the advertised boundary and representative real files in the browsers claimed; verify contents independently, not just a success message. Narrow limits or disable unsupported paths rather than display a control that fails on normal use. Treat ROI scores as hypotheses, never proof of functionality.
