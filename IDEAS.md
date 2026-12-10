@@ -10,6 +10,8 @@ A parking lot for possible additions. Nothing here is approved or scheduled. Eac
 | 4a | [Backup schedule timeline](#4a-backup-schedule-timeline) | Cron (N), new **Timeline** mode | 76 | Consider |
 | 4b | [Retention and storage growth](#4b-retention-and-storage-growth) | Cron (N), **Retention** section below the timeline | 74 | Consider; build after 4a |
 | 5 | [Disk layout planner: Unraid vs ZFS vs RAID](#5-disk-layout-planner-unraid-vs-zfs-vs-raid) | New tab (suggested key `R`); recovery explainer to LittleDumps | 72.5 | Only if complementary; keep the planner small |
+| 6 | [Emoji and Unicode symbol picker](#6-emoji-and-unicode-symbol-picker) | Compact mode in Text Workbench or Generate; no dedicated tab initially | 60 | Only if tiny; low-risk convenience |
+| 7 | [ASCII art and terminal text](#7-ascii-art-and-terminal-text) | Text Workbench or Generate; share the picker if useful | 76 | Consider; prioritize terminal-friendly output |
 
 
 ## Review — ChatGPT, 2026-12-10
@@ -297,6 +299,53 @@ Two parts that share the Cron tab, because the schedule produces the copies and 
 | **Total** | | **72.5** |
 
 **Split.** LittleTools gets the planner (disks → layout → capacity, failure clicks, RAM bar). LittleDumps gets the explorable "What happens when a disk dies": an animated resilver vs parity rebuild, plus the recommended recovery order for each layout (stop writes, check backups first, replace the disk, resilver or rebuild, scrub or parity check, then verify).
+
+---
+
+## 6. Emoji and Unicode symbol picker
+
+**Use case.** One-click copy of emoji, arrows, status marks, mathematical symbols and Unicode box-drawing characters for documentation, AI prompts, terminal output and UI mockups.
+
+**Current workaround.** OS emoji panel (Windows + . or macOS Control + Command + Space), search engines, Emojipedia or asking AI. Native pickers are already good for emoji; LittleTools earns its place only by making technical symbols and combined copy/paste easier.
+
+**What already exists.** Generate produces random values; Scratchpad provides notes and copy history. Neither is a searchable symbol palette.
+
+**Controls.** Search by name or keyword, category chips, compact glyph grid; click to copy immediately using the shared copy helper. Include a small technical-symbol category: ✓ ✗ ⚠ → ↳ • ─ │ ┌ ┐ └ ┘. Optional compose strip for a sequence only if it adds value. Use accessible labels and native system glyphs; preserve complete Unicode sequences, including variation selectors and joined emoji.
+
+**Constraints.** Static, local, versioned data with appropriate attribution; no API, image assets, account, Worker or emoji rendering engine. No exhaustive Unicode browser or permanent favorites system. Use existing copy history rather than a new history. Glyph appearance depends on the destination font and platform.
+
+**Score (subjective, existing DESIGN.md weights):** utility 7/10; friction 5/10; configurability 4/10; simplicity 10/10; reliability 9/10. **60/100.**
+
+**Counterfactual.** Native pickers may be faster for everyday emoji. If a technical-symbol palette adds little value, skip it. Very low operational and assumption risk; main costs are discoverability, catalog maintenance and clutter. Exception to the normal score threshold only if a compact extension is demonstrably cheap to own.
+
+---
+
+## 7. ASCII art and terminal text
+
+**Use case.** Generate terminal banners, README headers, status indicators, separators and simple architecture diagrams for CLI demos, scripts, Markdown, logs, and AI prompts without image attachments.
+
+**Current workaround.** FIGlet/Toilet, online text-art generators or hand-aligning characters. Asking AI for ASCII often requires fixing line breaks or alignment.
+
+**What already exists.** Generate creates random text; Scratchpad edits Markdown and code fences. No dedicated text-art generator.
+
+**Controls.** One text input, live monospace preview, a few banner styles (e.g. block, outline, compact), width/wrap option, and Copy. Include a tiny set of ready-to-copy frames, arrows, dividers, progress bars and status labels. Keep ASCII-only output (portable 7-bit characters) distinct from Unicode box drawing/block art (prettier but font and terminal width dependent). Optional editable plain-text output for quick adjustments. Copy through the existing shared history path; preserve spaces and newlines.
+
+**Example (ASCII-only):**
+
+```text
++----------+     +---------+     +--------+
+|  Client  | --> | Gateway | --> |  API   |
++----------+     +---------+     +--------+
+
+[########------]  57%
+[OK] Connected   [!] Retry   [X] Failed
+```
+
+**Constraints.** Browser-only, deterministic, bounded input/output. Prefer a few small, permissively licensed bundled FIGlet-style fonts or simple templates; no remote font service, AI generation, image-to-ASCII conversion, terminal escape sequences or full diagram editor in the initial scope. Preview in monospace; verify copied bytes, whitespace, line widths, unsupported characters and mobile scrolling. Unicode display width may vary; do not claim universal alignment.
+
+**Score (subjective, existing DESIGN.md weights):** utility 7/10; friction 7/10; configurability 8/10; simplicity 8/10; reliability 9/10. **76/100.**
+
+**Counterfactual.** Existing CLI generators are excellent, but a local live preview and one-click copy remove installation and lookup friction. Low maintenance and abuse risk, especially for ASCII-only output. Prefer a compact mode over a new tab; abandon elaborate art editors and font catalogs unless repeated use justifies them.
 
 ---
 
