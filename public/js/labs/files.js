@@ -8,12 +8,12 @@ const M=1048576,K=1024;
 const single=['split','data-split','pdf-pages','zip-extract','encrypt','decrypt','pdf-rotate','pdf-delete',...QPDF_MODES];
 const extended=['pdf-merge','pdf-pages','zip-create','zip-extract','inspect','encrypt','decrypt','pdf-rotate','pdf-delete',...QPDF_MODES];
 const human=n=>n>=1024*M?(n/(1024*M)).toFixed(2)+' GiB':n>=M?(n/M).toFixed(2)+' MiB':n>=K?(n/K).toFixed(2)+' KiB':n+' B';
-import {initDisk,diskAvailable,downloadLimit,checkSpace,prepareDisk,hasTemporary,clearTemporary} from './files-disk.js?v=1';
+import {initDisk,diskAvailable,downloadLimit,checkSpace,prepareDisk,hasTemporary,clearTemporary} from './files-disk.js?v=2';
 let diskReady=false,temporaryDownload=null;
 let files=[],job=null,generation=0,outputs=[],dummy=null;
 function temporaryStatus(){ $('fi-temp').hidden=!hasTemporary(); }
 function deliver(name,blob,large=false){if(large)temporaryDownload={name,blob};saveBlob(name,blob);temporaryStatus();}
-function diskLabel(){ $('fi-capability').textContent=diskReady?(diskAvailable()?'Large local downloads: up to 2 GiB input, subject to available disk space. Temporary archive stays on this device until cleared.':'Large downloads unavailable here. Input/download limit 128 MiB (including archive overhead).'):'Checking local download support…'; }
+function diskLabel(){ $('fi-capability').textContent=diskReady?(diskAvailable()?'Large local downloads: up to '+human(downloadLimit())+' input for this browser family, subject to disk space. Temporary archive stays on this device until cleared.':'Large downloads unavailable here. Input/download limit 128 MiB (including archive overhead).'):'Checking local download support…'; }
 const value=id=>$(id).value;
 const message=(s,error=false)=>status('fi-status',s,error);
 const mode=()=>value('fi-mode');
@@ -48,7 +48,7 @@ function preview(){
   try{
     if(mode()==='split'&&files.length){const p=getPlan();summary(p.length+' part(s) · '+human(p[0].bytes)+' first · '+human(p.at(-1).bytes)+' final');}
     if(mode()==='join'&&files.length){const p=joinPlan(files);assertDownloadCapacity(p.bytes);summary(p.name+' · '+human(p.bytes)+' · '+p.files.length+' ordered parts');}
-    if(mode()==='rename'&&files.length){const p=renamePlan(files,renameOptions());assertDownloadCapacity(files.reduce((n,f)=>n+f.size,0));summary(p.length+' output names · original files unchanged');}
+    if(mode()==='rename'&&files.length){const p=renamePlan(files,renameOptions());assertDownloadCapacity(files.reduce((n,f)=>n+f.size,0));const archive=zipPlan(p.map(x=>({name:x.name,blob:x.file})),{operation:'rename',originalFiles:files.map(f=>({name:f.name,bytes:f.size}))});if(!diskAvailable()&&archive.estimated>FALLBACK_LIMIT)throw Error('The complete ZIP exceeds this browser’s 128 MiB download limit. Choose smaller inputs.');summary(p.length+' output names · original files unchanged');}
     if(mode()==='duplicates'&&files.reduce((n,f)=>n+f.size,0)>MAX_BYTES)throw Error('Maximum duplicate scan: 2 GiB combined.');
     if((mode().startsWith('pdf-')||mode().startsWith('data-')||['zip-create','zip-extract','encrypt'].includes(mode()))&&files.reduce((n,f)=>n+f.size,0)>DATA_LIMIT)throw Error('This task accepts up to 32 MiB combined.');
     if(mode()==='dummy'){const n=dummySize();summary(human(n)+' · '+(diskAvailable()?'disk-backed download available':'browser download up to 128 MiB'));}
@@ -59,6 +59,7 @@ function dummySize(){const n=$('fi-dummy-size').valueAsNumber*Number(value('fi-d
 function progress(done,total){$('fi-progress').hidden=false;$('fi-progress').max=Math.max(total,1);$('fi-progress').value=done;}
 async function saveOutput(item){
   if(job)return;
+  try{assertDownloadCapacity(item.blob.size);}catch(e){message(e.message,true);return;}
   // A sliced or joined File/Blob already refers to existing bytes. Large output uses the
   // same real disk-backed download path as ZIP and dummy files, not a browser-specific picker.
   if(item.blob.size<=FALLBACK_LIMIT){saveBlob(item.name,item.blob);return;}
@@ -78,7 +79,7 @@ async function saveZip(){
   if(job||!outputs.length)return;
   const m=mode(),source=files[0];
   const manifest={version:1,operation:m,originalFiles:files.map(f=>({name:f.name,bytes:f.size})),...(m==='split'&&source?{originalName:source.name,originalBytes:source.size}:{}),note:'ZIP stores entries without compression. Archive CRC-32 detects accidental corruption, not tampering. Extract the ZIP, then select only numbered parts to join.'};
-  let plan;try{plan=zipPlan(outputs,manifest);}catch(e){message(e.message,true);return;}
+  let plan;try{assertDownloadCapacity(outputs.reduce((n,o)=>n+o.blob.size,0));plan=zipPlan(outputs,manifest);}catch(e){message(e.message,true);return;}
   const name=m==='split'&&source?source.name+'.parts.zip':m==='rename'?'renamed-files.zip':m==='data-split'?'data-parts.zip':'littletools-files.zip';
   const large=plan.estimated>ZIP_LIMIT;
   if(large&&!diskAvailable()){message('This browser cannot prepare the complete ZIP. Choose a smaller input.',true);return;}

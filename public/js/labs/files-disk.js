@@ -1,12 +1,16 @@
 import {MAX_BYTES,FALLBACK_LIMIT} from './files-core.js?v=2';
 const M=1048576,DIR='littletools-file-downloads-v1';
-let root=null,available=false,active=null,probing=null;
+let root=null,available=false,active=null,probing=null,verifiedLimit=FALLBACK_LIMIT;
+// These are conservative release ceilings demonstrated by real downloads in CI.
+// A capability probe alone is not evidence that every browser can export gigabytes.
+export function testedLimit(ua){if(/Mobile|Android|iPhone|iPad|iPod/i.test(ua))return FALLBACK_LIMIT;if(/\bFirefox\//.test(ua))return MAX_BYTES;if(/\b(?:Chrome|Chromium|HeadlessChrome|Edg)\//.test(ua))return 500*M;return FALLBACK_LIMIT;}
 export function diskAvailable(){return available;}
-export function downloadLimit(){return available?MAX_BYTES:FALLBACK_LIMIT;}
+export function downloadLimit(){return available?verifiedLimit:FALLBACK_LIMIT;}
 export async function initDisk(){
   if(probing)return probing;
   probing=(async()=>{
-    if(!navigator.storage?.getDirectory)return false;
+    verifiedLimit=testedLimit(navigator.userAgent);
+    if(verifiedLimit===FALLBACK_LIMIT||!navigator.storage?.getDirectory)return false;
     try{
       root=await (await navigator.storage.getDirectory()).getDirectoryHandle(DIR,{create:true});
       const name='probe-'+crypto.randomUUID(),h=await root.getFileHandle(name,{create:true});let w;

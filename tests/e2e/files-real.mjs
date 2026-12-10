@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {createReadStream,createWriteStream} from 'node:fs';
-import {readFile,mkdtemp,open,rm,stat,readdir} from 'node:fs/promises';
+import {readFile,mkdtemp,open,rm,stat,readdir,link} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {tmpdir} from 'node:os';
 import {join,resolve,extname} from 'node:path';
@@ -19,7 +19,7 @@ await new Promise(r=>srv.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1
 async function sha(path){const h=createHash('sha256');for await(const b of createReadStream(path))h.update(b);return h.digest('hex');}
 async function fixture(path,bytes){const fd=await open(path,'w');try{await fd.truncate(bytes);for(let offset=0;offset<bytes;offset+=M){const block=Buffer.alloc(Math.min(1024,bytes-offset));block.writeUInt32LE(offset/M);await fd.write(block,0,block.length,offset);}await fd.write(Buffer.from('end'),0,3,bytes-3);}finally{await fd.close();}}
 const extractCode='import sys,zipfile,os,json\np,out,n=sys.argv[1:]\nwith zipfile.ZipFile(p) as z:\n names=z.namelist(); parts=sorted(x for x in names if ".part" in x and "-of-" in x); assert len(parts)==4; assert z.testzip() is None; m=json.loads(z.read("littletools-manifest.json")); assert m["originalBytes"]==int(n); os.makedirs(out,exist_ok=True); [z.extract(x,out) for x in parts]';
-async function clickDownload(page,button){const [dl]=await Promise.all([page.waitForEvent('download',{timeout:240000}),button.click()]);const path=await dl.path();assert.equal(await dl.failure(),null);return {dl,path};}
+async function clickDownload(page,button){try{const [dl]=await Promise.all([page.waitForEvent('download',{timeout:120000}),button.click()]);const path=await dl.path();assert.equal(await dl.failure(),null);return {dl,path};}catch(e){throw Error('Download failed: '+await page.textContent('#fi-status')+' | '+await page.textContent('#fi-summary')+' | '+e.message);}}
 async function clean(page){if(await page.locator('#fi-temp').isVisible()){page.once('dialog',d=>d.accept());await page.click('#fi-temp-clear');await page.locator('#fi-temp').waitFor({state:'hidden'});}}
 async function choose(page,mode,files){await page.selectOption('#fi-mode',mode);if(files)await page.locator('#fi-file').setInputFiles(files);}
 const output=page=>page.locator('#fi-results .fi-output button').first();
@@ -30,7 +30,13 @@ async function largeRoundtrip(page,mb){
   const archive=await clickDownload(page,page.getByRole('button',{name:'Download all as ZIP'}));assert.equal(archive.dl.suggestedFilename(),'fixture-'+mb+'.bin.parts.zip');assert.ok((await stat(archive.path)).size>bytes);
   await clean(page);execFileSync('python3',['-c',extractCode,archive.path,partsDir,String(bytes)],{timeout:240000});await archive.dl.delete();await rm(source);
   const parts=(await readdir(partsDir)).sort().reverse().map(p=>join(partsDir,p));await choose(page,'join',parts);await page.click('#fi-run');
-  const joined=await clickDownload(page,output(page));assert.equal((await stat(joined.path)).size,bytes);assert.equal(await sha(joined.path),expected);await clean(page);await joined.dl.delete();await rm(partsDir,{recursive:true,force:true});
+  const joined=await clickDownload(page,output(page));assert.equal((await stat(joined.path)).size,bytes);assert.equal(await sha(joined.path),expected);await clean(page);await joined.dl.delete();
+  if(mb===(await page.evaluate(()=>navigator.userAgent.includes('Firefox/')?2048:500))){
+    await choose(page,'rename',parts);await page.fill('#fi-prefix','renamed-');await page.click('#fi-run');const renamed=await clickDownload(page,page.getByRole('button',{name:'Download all as ZIP'}));
+    await clean(page);const py='import sys,zipfile,hashlib,os\np,folder=sys.argv[1:]\nwith zipfile.ZipFile(p) as z:\n for n in sorted(os.listdir(folder)):\n  with z.open("renamed-"+n) as a,open(os.path.join(folder,n),"rb") as b:\n   assert hashlib.file_digest(a,"sha256").hexdigest()==hashlib.file_digest(b,"sha256").hexdigest()';
+    execFileSync('python3',['-c',py,renamed.path,partsDir],{timeout:120000});await renamed.dl.delete();console.log(mb+' MiB rename ZIP: all entry SHA-256 matched');
+  }
+  await rm(partsDir,{recursive:true,force:true});
   console.log(mb+' MiB: real ZIP download, Python CRC extraction, reversed parts join, actual download, SHA-256 matched');
 }
 const asFile=(name,text,mimeType='text/plain')=>({name,mimeType,buffer:Buffer.from(text)});
@@ -67,13 +73,14 @@ try{
     const browser=await engine.launch({headless:true});const ctx=await browser.newContext({acceptDownloads:true});const page=await ctx.newPage();const errors=[],uploads=[];
     page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});page.on('request',r=>{if(!r.url().startsWith(origin+'/')&&!r.url().startsWith('blob:')&&!r.url().startsWith('data:'))uploads.push(r.url());if(!['GET','HEAD'].includes(r.method()))uploads.push(r.method()+' '+r.url());});
     try{
-      await page.goto(origin+'/#files');await page.locator('#fi-capability',{hasText:'Large local downloads: up to 2 GiB'}).waitFor({timeout:30000});
+      await page.goto(origin+'/#files');const max=name==='firefox'?2048:500;await page.locator('#fi-capability',{hasText:name==='firefox'?'Large local downloads: up to 2.00 GiB':'Large local downloads: up to 500.00 MiB'}).waitFor({timeout:30000});
       console.log(name+' '+browser.version());await smallWorkflows(page);
-      for(const mb of (process.env.FILE_SIZES||'500,2048').split(',').map(Number))await largeRoundtrip(page,mb);
-      // Dummy generator is the same disk-backed writer, verify a real 500 MiB download too.
-      await choose(page,'dummy');await page.fill('#fi-dummy-size','500');await page.selectOption('#fi-dummy-unit',String(M));await runDummy(page);
+      for(const mb of (process.env.FILE_SIZES||(name==='firefox'?'500,2048':'500')).split(',').map(Number))await largeRoundtrip(page,mb);
+      await choose(page,'dummy');await page.fill('#fi-dummy-size',String(max+1));await page.selectOption('#fi-dummy-unit',String(M));assert.equal(await page.locator('#fi-run').isDisabled(),true);
+      await page.fill('#fi-dummy-size',String(max));await runDummy(page,max);
+      const dup=join(temp,'duplicate.bin'),copy=join(temp,'duplicate-copy.bin');await fixture(dup,1024*M);await link(dup,copy);await choose(page,'duplicates',[dup,copy]);await page.click('#fi-run');await page.locator('#fi-results',{hasText:'1 duplicate group'}).waitFor({timeout:120000});const report=await clickDownload(page,page.getByRole('button',{name:'Download report'}));assert.equal(JSON.parse(await readFile(report.path,'utf8'))[0].length,2);await report.dl.delete();await rm(dup);await rm(copy);console.log('2 GiB duplicate scan: actual 1 GiB file pair, verified report');
       assert.deepEqual(uploads,[]);assert.deepEqual(errors,[]);
     }finally{await ctx.close();await browser.close();}
   }
 }finally{srv.close();await rm(temp,{recursive:true,force:true});}
-async function runDummy(page){await page.click('#fi-run');const d=await clickDownload(page,page.getByRole('button',{name:'Save dummy file…'}));assert.equal((await stat(d.path)).size,500*M);const h=createHash('sha256'),zero=Buffer.alloc(M);for(let i=0;i<500;i++)h.update(zero);assert.equal(await sha(d.path),h.digest('hex'));await clean(page);await d.dl.delete();console.log('500 MiB dummy: actual download, SHA-256 matched');}
+async function runDummy(page,mb){await page.click('#fi-run');const d=await clickDownload(page,page.getByRole('button',{name:'Save dummy file…'}));assert.equal((await stat(d.path)).size,mb*M);const h=createHash('sha256'),zero=Buffer.alloc(M);for(let i=0;i<mb;i++)h.update(zero);assert.equal(await sha(d.path),h.digest('hex'));await clean(page);await d.dl.delete();console.log(mb+' MiB dummy: actual download, SHA-256 matched');}
