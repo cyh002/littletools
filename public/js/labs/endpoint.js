@@ -1,4 +1,4 @@
-import {$,el,status,copyWithFeedback,download,table} from '../ui.js?v=2';
+import {$,el,status,copyWithFeedback,download,table} from '../ui.js?v=3';
 import {jsonPre,jsonEditor,refreshJsonEditor} from '../pretty-json.js?v=2';
 import {endpoint,modelPlan,mcpRequest,request,evaluate,classify,LEGACY,MODERN} from './endpoint-core.js';
 import {LIMITS,ladder,chatPlan,sendOnce,runRamp,runProbes,makeReport,readReport,analyze} from '../loadcheck.mjs?v=1';

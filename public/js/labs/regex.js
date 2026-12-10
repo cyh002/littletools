@@ -1,5 +1,5 @@
 // Regex: live matching, capture groups, replace preview, a cheatsheet and share links.
-import { $, el, status, copyWithFeedback, table } from '../ui.js?v=2';
+import { $, el, status, copyWithFeedback, table } from '../ui.js?v=3';
 
 const PRESETS = {
   email: '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}',

@@ -1,5 +1,5 @@
 import {qpdfArgs,PDF_LIMIT,PDF_OUTPUT_LIMIT,QPDF_MODES} from './pdf-security-core.js?v=1';
-import {safeName} from './files-core.js?v=1';
+import {safeName} from './files-core.js?v=2';
 const errors={'invalid':'Invalid or unsupported PDF.','already-encrypted':'PDF is already encrypted. Use Change PDF password or Unlock PDF first.','not-encrypted':'PDF is not encrypted.','warning':'QPDF reported warnings; no output was returned. Repair the PDF first.','failed':'PDF operation failed. Check the password and whether the PDF is encrypted and supported.','size':'Output exceeds 64 MiB or is invalid.'};
 function workerRun(bytes,args,mode,signal){
   return new Promise((resolve,reject)=>{

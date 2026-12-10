@@ -1,4 +1,4 @@
-import {$,el,status,copyWithFeedback,download,table} from '../ui.js?v=2';
+import {$,el,status,copyWithFeedback,download,table} from '../ui.js?v=3';
 import {dataRows,cellText} from './quick-core.js?v=1';
 import {toCSV} from '../csv.js';
 import {bindScratchSelect} from '../scratchpad.js?v=4';

@@ -1,6 +1,6 @@
 // HAR: drop a browser network export and see what failed, on which route, and why. Nothing leaves the tab.
-import { $, el, status, copyWithFeedback, download } from '../ui.js?v=2';
-import { jsonPre } from '../pretty-json.js?v=1';
+import { $, el, status, copyWithFeedback, download } from '../ui.js?v=3';
+import { jsonPre } from '../pretty-json.js?v=2';
 import {
   parseHar, groupRoutes, lanes, isError, CLASSES, findSecrets, redactHar, mask, hint, bearerInfo, requestIds,
   scrubText, toCurl, toPython, toTicket, duration, bytes, sampleHar, thirdParties,

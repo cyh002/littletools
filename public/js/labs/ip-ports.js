@@ -1,4 +1,4 @@
-import { copyWithFeedback } from '../ui.js?v=2';
+import { copyWithFeedback } from '../ui.js?v=3';
 import * as exposure from './exposure.js?v=2';
 
 const api = '/api/ip-ports/';

@@ -1,4 +1,4 @@
-import {$,el,status,copyWithFeedback,download} from '../ui.js?v=2';
+import {$,el,status,copyWithFeedback,download} from '../ui.js?v=3';
 import {MAX_BYTES,MAX_ACCOUNTS,fileRole,parseExportJson,parsePasted,profileName,compareFollowers} from './instagram-core.js?v=1';
 
 const PAGE=100;

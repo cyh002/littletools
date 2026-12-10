@@ -1,4 +1,4 @@
-import {$,el,status,copyWithFeedback,download,table} from '../ui.js?v=2';
+import {$,el,status,copyWithFeedback,download,table} from '../ui.js?v=3';
 import {compareText,parseCron,nextCron,digestHex,checksumMatches,splitUrl,buildUrl,dataRows,selectRows,dataObjects,cellText} from './quick-core.js?v=1';
 import {toCSV} from '../csv.js';
 import {highlight} from '../pretty-json.js?v=2';

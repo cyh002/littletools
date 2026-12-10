@@ -1,6 +1,6 @@
 // "What this site can see": collects what any website can read about this visit and explains it.
 // The request half comes from the IP & Ports Worker; the browser half is measured here. Nothing is stored or uploaded.
-import { el, copyWithFeedback } from '../ui.js?v=2';
+import { el, copyWithFeedback } from '../ui.js?v=3';
 import { jsonPre } from '../pretty-json.js?v=2';
 import { FONTS, consistency, uniqueness, summary, parseCandidates, formatBytes, shortHash, shortGpu, browserFromUserAgent, osFromUserAgent, vpnComparison, sameAddress } from './exposure-core.js?v=2';
 

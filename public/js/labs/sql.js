@@ -1,5 +1,5 @@
 // SQL: SQLite in a browser worker. Ctrl+Enter runs (just the selection, if any).
-import { $, el, status, table, download, saveBlob, copyWithFeedback, onSubmitKey } from '../ui.js?v=2';
+import { $, el, status, table, download, saveBlob, copyWithFeedback, onSubmitKey } from '../ui.js?v=3';
 import { toCSV } from '../csv.js';
 import { pick, draw, svgString, pngBlob } from './sql-chart.js?v=2';
 import { initSamples } from './sql-sample.js?v=1';
