@@ -9,6 +9,7 @@ A parking lot for possible additions. Nothing here is approved or scheduled. Eac
 | 3 | [Colour picker and palette library](#3-colour-picker-and-palette-library) | New tab (suggested key `K`) | 67.5 | Only if kept small |
 | 4a | [Backup schedule timeline](#4a-backup-schedule-timeline) | Cron (N), new **Timeline** mode | 76 | Consider |
 | 4b | [Retention and storage growth](#4b-retention-and-storage-growth) | Cron (N), **Retention** section below the timeline | 74 | Consider; build after 4a |
+| 5 | [Disk layout planner: Unraid vs ZFS vs RAID](#5-disk-layout-planner-unraid-vs-zfs-vs-raid) | New tab (suggested key `R`); recovery explainer to LittleDumps | 72.5 | Only if complementary; keep the planner small |
 
 ---
 
@@ -222,6 +223,50 @@ Two parts that share the Cron tab, because the schedule produces the copies and 
 | **Total** | | **74** |
 
 **Complexity check.** 4a and 4b together approach the ceiling set by SQL, Endpoint Lab and VRAM. Keep the controls collapsed by tier, ship 4a alone first, and drop the calendar strip in 4b if the tab gets crowded.
+
+---
+
+## 5. Disk layout planner: Unraid vs ZFS vs RAID
+
+**Use case.** Before buying disks or rebuilding the NAS: "I have 2×4 TB, 1×8 TB and 2×12 TB. What do I get as an Unraid array with one or two parity disks, as a ZFS mirror, striped mirrors (RAID 10), RAIDZ1/2/3, or RAID 0? If disk 3 dies, what happens, how long is the rebuild, and what is at risk while it runs? How much RAM will ZFS want next to my VMs?"
+
+**Current workaround.** Online RAID/RAIDZ capacity calculators (capacity only, usually no Unraid, no failure view), forum threads, and asking AI. Each answer covers one layout, and nothing lets you click a disk to fail it.
+
+**What already exists.** VRAM (V) is the closest pattern: a memory budget with live controls. Nothing covers disks. The step-by-step recovery walkthrough is teaching rather than doing, so per DESIGN.md it belongs in a LittleDumps explorable that this tab links to.
+
+**Layout (one screen).**
+1. **Disks**: add disks by size (mixed sizes allowed), optionally marked SSD or HDD, and used space.
+2. **Layout picker**, shown side by side or one at a time:
+   - RAID 0 / ZFS stripe
+   - Mirror (RAID 1, ZFS mirror)
+   - Striped mirrors (RAID 10, ZFS mirror vdevs)
+   - RAIDZ1 / RAIDZ2 / RAIDZ3, with vdev width
+   - Unraid array with 0, 1 or 2 parity disks (each data disk keeps its own file system)
+   - Unraid ZFS pool (same rules as ZFS above)
+3. **Results per layout**: usable capacity, capacity wasted by mismatched sizes (ZFS vdevs use the smallest disk; Unraid parity must be at least as large as the largest data disk), failures tolerated (best and worst case for striped mirrors), relative read and write behaviour, how to grow later, and bit-rot protection (ZFS checksums and self-heals; the Unraid array detects mismatches at parity check but does not know which side is right).
+4. **Failure simulator**: click disks to fail them. Each disk shows healthy, degraded, emulated, rebuilding or lost. The key contrast:
+   - **Unraid array:** within the parity count, failed disks are emulated from parity. Beyond it, only the failed data disks' files are lost, and the other disks stay readable on their own.
+   - **ZFS / RAID:** beyond a vdev's tolerance, the whole pool is lost, not just one disk's share.
+   - Also show the **rebuild estimate** from a throughput slider. ZFS resilver works on allocated data, so it scales with used space. Unraid and classic RAID rebuild the whole disk, so it scales with disk size. Show the risk window: what one more failure during the rebuild would cost.
+5. **RAM budget bar**: OS + services + VMs/containers + ZFS ARC + free.
+   - ARC is a cache. It grows into free RAM and gives memory back under pressure, so "ZFS uses a lot of RAM" is mostly cache, not a requirement.
+   - The default ARC ceiling has changed over time: half of RAM on older Linux OpenZFS, raised in later releases and in TrueNAS SCALE. Show it as a slider with the source's default noted, not a hard rule.
+   - A separate, opt-in **dedup** estimate. Dedup is where RAM really matters, so show the formula (blocks × bytes per entry) and mark it as approximate.
+
+**Constraints.** Browser-only, no dependencies. Capacity maths must state its assumptions: TB vs TiB, ZFS slop space and metadata overhead, and RAIDZ padding at small record sizes shown as an approximation. Rebuild times are estimates from your slider, never measured. Link each claim to vendor docs (OpenZFS, Unraid, TrueNAS) in an expandable reference section, and date it, since defaults like the ARC ceiling and features like RAIDZ expansion change between releases.
+
+**Score.** A one-off decision for most people, which caps frequency. The failure simulator and Unraid-vs-ZFS side by side are what calculators lack.
+
+| Criterion | Weight | Rating |
+|---|---:|---:|
+| Practical utility and frequency | 20% | 6 |
+| Existing friction and abandonment | 25% | 6 |
+| On-the-fly configurability advantage | 35% | 9 |
+| Implementation simplicity | 15% | 7 |
+| Reliability and reproducibility | 5% | 7 |
+| **Total** | | **72.5** |
+
+**Split.** LittleTools gets the planner (disks → layout → capacity, failure clicks, RAM bar). LittleDumps gets the explorable "What happens when a disk dies": an animated resilver vs parity rebuild, plus the recommended recovery order for each layout (stop writes, check backups first, replace the disk, resilver or rebuild, scrub or parity check, then verify).
 
 ---
 
