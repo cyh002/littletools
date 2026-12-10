@@ -14,7 +14,7 @@ export function zipPlan(items,manifest=null){
   if(bytes>MAX_BYTES)throw Error('ZIP input exceeds 16 GiB.');
   if(manifest){
     let name='littletools-manifest.json',n=1;
-    while(seen.has(name.toLowerCase()))name='littletools-manifest-'+n+++'.json';
+    while(seen.has(name.toLowerCase()))name='littletools-manifest-'+(n++)+'.json';
     entries.push({name,blob:new Blob([JSON.stringify({...manifest,entries:entries.map(e=>({name:e.name,bytes:e.blob.size}))},null,2)+'\n'],{type:'application/json'})});
   }
   const total=entries.reduce((n,x)=>n+x.blob.size,0);

@@ -9,7 +9,7 @@
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css?v=35">
-  <script type="module" src="/js/app.js?v=47"></script>
+  <script type="module" src="/js/app.js?v=48"></script>
 </head>
 <body>
 <header class="top">
@@ -1072,7 +1072,7 @@ ORDER BY total_spend DESC;</textarea>
       </div>
       <div class="panel">
         <div class="panel-head"><h3>Results</h3><div id="fi-actions" class="actions tight"></div></div><progress id="fi-progress" max="1" value="0" hidden aria-label="File operation progress"></progress><div id="fi-results"></div>
-        <details class="context-help"><summary>Local files and limits</summary><p>Raw split/join supports up to 16 GiB and 1,000 parts. Keep numbered filenames. Save large files directly to disk in a compatible browser; individual downloads are capped at 128 MiB. Duplicate detection uses fixed-size SHA-256 chunk fingerprints; it is not a standard whole-file checksum. Renaming makes copies, never modifies originals. No uploads or stored history.</p></details>
+        <details class="context-help"><summary>Local files and limits</summary><p>Raw split/join supports up to 16 GiB and 1,000 parts. Keep numbered filenames. Save large files directly to disk in a compatible browser; individual downloads and in-memory ZIP downloads are capped at 128 MiB. Download all as ZIP packages multiple outputs without compression, with a filename/size manifest and CRC-32 integrity checks. Larger ZIPs use direct-to-disk saving in compatible browsers. Duplicate detection uses fixed-size SHA-256 chunk fingerprints; it is not a standard whole-file checksum. Renaming makes copies, never modifies originals. No uploads or stored history.</p></details>
       </div>
     </div>
   </section>
