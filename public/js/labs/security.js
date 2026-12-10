@@ -27,7 +27,7 @@ export function init() {
   run.onclick=async()=>{
     clear('Checking…'); const current= generation; const active=new AbortController(); controller=active;
     const timeout=setTimeout(()=>active.abort(),12000); run.disabled=true;
-    const show=(message,data)=>{if(current!==generation)return;status.textContent=message;if(data!==undefined) result.append(jsonPre(data));};
+    const show=(message,data)=>{if(current!==generation)return;status.textContent=message;if(data!==undefined) result.append(jsonPre(JSON.stringify(data, null, 2)));};
     try {
       if(mode.value==='password'){
         const candidate=$('sec-password').value; $('sec-password').value='';
