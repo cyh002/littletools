@@ -1,4 +1,5 @@
 // Entry point: wires up every lab and switches between them with the URL hash (#regex, #sql, …).
+import * as ipPorts from './labs/ip-ports.js?v=1';
 import * as regex from './labs/regex.js?v=3';
 import * as sql from './labs/sql.js?v=8';
 import * as json from './labs/json.js?v=8';
@@ -17,7 +18,7 @@ import * as quick from './labs/quick.js?v=2';
 import * as instagram from './labs/instagram.js?v=1';
 import {jsonEditor} from './pretty-json.js?v=2';
 
-const LABS = ['generate', 'regex', 'sql', 'json', 'decode', 'mock', 'webhook', 'endpoint', 'paste', 'calc', 'vram', 'cost', 'devices', 'convert', 'prompts', 'har', 'mcp', 'diff', 'cron', 'hash', 'data', 'instagram'];
+const LABS = ['generate', 'regex', 'sql', 'json', 'decode', 'mock', 'webhook', 'endpoint', 'paste', 'calc', 'vram', 'cost', 'devices', 'convert', 'prompts', 'har', 'mcp', 'diff', 'cron', 'hash', 'data', 'instagram', 'ip-ports'];
 
 // Mock API, Webhooks and Transfer run on their own isolated origins and are embedded here.
 // A frame may only tell us its height; anything else is ignored.
@@ -54,6 +55,7 @@ function show() {
   }
   loadFrame(id);
   quick.show(id);
+  if (id === 'ip-ports') ipPorts.show();
   if (id === 'sql') sql.load(); // the SQLite WASM only downloads when someone opens SQL
 }
 
@@ -68,14 +70,14 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'p' || e.key === 'P') { location.hash = 'prompts'; return; }
   if (e.key === 'h' || e.key === 'H') { location.hash = 'har'; return; }
   if (e.key === 'm' || e.key === 'M') { location.hash = 'mcp'; return; }
-  const quickKeys={f:'diff',n:'cron',b:'hash',t:'data',i:'instagram'};
+  const quickKeys={f:'diff',n:'cron',b:'hash',t:'data',i:'instagram',u:'ip-ports'};
   if (Object.hasOwn(quickKeys,e.key.toLowerCase())) { location.hash=quickKeys[e.key.toLowerCase()]; return; }
   if (!/^\d$/.test(e.key)) return;
   const n = e.key === '0' ? 10 : Number(e.key);
   if (n >= 1 && n <= LABS.length) location.hash = LABS[n - 1];
 });
 
-for (const lab of [regex, sql, json, decode, endpoint, generate, calc, vram, cost, devices, convert, prompts, har, quick, instagram]) lab.init();
+for (const lab of [ipPorts, regex, sql, json, decode, endpoint, generate, calc, vram, cost, devices, convert, prompts, har, quick, instagram]) lab.init();
 for (const id of ['vr-ai-json','vr-config','co-ai-json']) jsonEditor(document.getElementById(id));
 window.addEventListener('hashchange', show);
 show();
