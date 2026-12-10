@@ -745,6 +745,8 @@ try {
     await page.selectOption('#fi-mode','data-split');await input.setInputFiles({name:'sample.csv',mimeType:'text/csv',buffer:Buffer.from('a,b\n1,"two\nlines"\n3,4')});await page.fill('#fi-rows','1');await run();await page.locator('#fi-results .fi-output').first().waitFor();assert.equal(await page.locator('#fi-results .fi-output').count(),2);
     const [csv]=await Promise.all([page.waitForEvent('download'),page.locator('#fi-results .fi-output button').first().click()]);assert.equal((await readFile(await csv.path())).toString(),'a,b\n1,"two\nlines"\n');
     await page.selectOption('#fi-mode','dummy');await page.fill('#fi-dummy-size','10');await page.selectOption('#fi-dummy-unit','1');await run();assert.match(await page.textContent('#fi-results'),/10 B/);
+    await page.evaluate(()=>Object.defineProperty(window,'showSaveFilePicker',{value:undefined,configurable:true}));
+    const [dummy]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Save dummy file…'}).click()]);assert.deepEqual(await readFile(await dummy.path()),Buffer.alloc(10));
   });
 
   await check('No console or CSP errors across all tools', async () => {

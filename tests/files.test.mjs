@@ -6,3 +6,5 @@ test('CSV quoted newlines and escaped quotes retained, headers repeated and merg
 test('JSONL validates each line, skips blanks, keeps values',()=>{const p=dataParts('{"x":1}\n\nnull\n[1,2]','jsonl',2);assert.deepEqual(p.map(x=>x.rows),[2,1]);assert.equal(mergeData(p.map(x=>x.text),'jsonl').rows,3);assert.throws(()=>dataParts('{bad}','jsonl',2));});
 
 test('record cap prevents excessive row allocation',()=>{assert.throws(()=>dataParts('0\n'.repeat(250001),'jsonl',1000),/250,000/);assert.throws(()=>dataParts('a\n'+'0\n'.repeat(250001),'csv',1000),/250,000/);});
+
+test('repeated large CSV headers are bounded before output allocation',()=>{assert.throws(()=>dataParts('a'.repeat(100000)+'\n'+'1\n'.repeat(500),'csv',1),/Repeated headers/);});

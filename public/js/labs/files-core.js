@@ -59,7 +59,7 @@ export function dataRecords(text,format){
 }
 export function dataParts(text,format,rowsPerPart){
   if(!Number.isSafeInteger(rowsPerPart)||rowsPerPart<1)throw Error('Rows per part must be a positive integer.');
-  const {header,rows}=dataRecords(text,format),n=Math.max(1,Math.ceil(rows.length/rowsPerPart));if(n>MAX_PARTS)throw Error('Maximum 1,000 output parts.');
+  const {header,rows}=dataRecords(text,format),n=Math.max(1,Math.ceil(rows.length/rowsPerPart));if(n>MAX_PARTS)throw Error('Maximum 1,000 output parts.');if(header!==null&&new TextEncoder().encode(header).length*(n-1)>DATA_LIMIT)throw Error('Repeated headers would add over 32 MiB; increase records per part.');
   return Array.from({length:n},(_,i)=>{const r=rows.slice(i*rowsPerPart,(i+1)*rowsPerPart);return {rows:r.length,text:[...(header===null?[]:[header]),...r].join('\n')+((r.length||header!==null)?'\n':'')};});
 }
 export function mergeData(texts,format){
