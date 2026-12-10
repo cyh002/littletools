@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=34">
-  <script type="module" src="/js/app.js?v=46"></script>
+  <link rel="stylesheet" href="/style.css?v=35">
+  <script type="module" src="/js/app.js?v=47"></script>
 </head>
 <body>
 <header class="top">
@@ -53,6 +53,7 @@
     <a href="#ip-ports" data-tab="ip-ports"><kbd>U</kbd>IP &amp; Ports</a>
     <a href="#instagram" data-tab="instagram"><kbd>I</kbd>Instagram</a>
     <a href="#security" data-tab="security"><kbd>S</kbd>Security</a>
+    <a href="#files" data-tab="files"><kbd>L</kbd>Files</a>
   </nav>
 
   <!-- 01 Generate -->
@@ -1033,7 +1034,7 @@ ORDER BY total_spend DESC;</textarea>
   </section>
 
   <section id="data" class="lab" hidden>
-    <div class="section-head"><h2>Data explorer</h2><span class="tag local">in browser</span></div>
+    <div class="section-head"><h2>Data explorer</h2><a href="#files">Split / merge files ↗</a><span class="tag local">in browser</span></div>
     <div class="columns">
       <div class="panel">
         <div class="panel-head"><label for="dx-input">CSV, TSV or JSON array</label><button id="dx-sample" class="secondary small" type="button">Example</button></div>
@@ -1048,6 +1049,30 @@ ORDER BY total_spend DESC;</textarea>
         <div id="dx-table"></div>
         <div class="actions"><button id="dx-prev" class="secondary small" type="button" disabled>Previous</button><span id="dx-page" class="muted"></span><button id="dx-next" class="secondary small" type="button" disabled>Next</button></div>
         <div class="actions"><button id="dx-copy" class="secondary" type="button" disabled>Copy JSON</button><button id="dx-csv" class="secondary" type="button" disabled>Download CSV</button><button id="dx-json" class="secondary" type="button" disabled>Download JSON</button></div><p class="muted">Exports use filtered rows and selected columns; CSV escapes formula-like cells.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="files" class="lab" hidden>
+    <div class="section-head"><h2>Files</h2><span class="tag local">in browser</span></div>
+    <div class="columns">
+      <div class="panel">
+        <label for="fi-mode">Task</label><select id="fi-mode"><option value="split">Split large file</option><option value="join">Join numbered parts</option><option value="rename">Batch rename</option><option value="duplicates">Find duplicate files</option><option value="data-split">Split CSV / JSONL records</option><option value="data-merge">Merge CSV / JSONL records</option><option value="dummy">Generate dummy file</option></select>
+        <div id="fi-file-box"><label class="cv-drop" id="fi-drop" for="fi-file"><strong>Drop files or choose</strong><span class="muted">Local files · never uploaded</span></label><input type="file" id="fi-file" class="cv-file"><div id="fi-selected"></div><button id="fi-clear" type="button" class="secondary small">Clear files</button></div>
+        <div id="fi-settings">
+          <div data-fi-mode="split"><label for="fi-method">Split by</label><select id="fi-method"><option value="size">Maximum part size</option><option value="count">Number of parts</option></select><label for="fi-size" id="fi-size-label">Part size</label><div class="row"><input type="number" id="fi-size" min="1" step="1" value="25"><select id="fi-unit" aria-label="Part size unit"><option value="1024">KiB</option><option value="1048576" selected>MiB</option><option value="1073741824">GiB</option><option value="1">Bytes</option></select></div></div>
+          <div data-fi-mode="rename" hidden><div class="row"><div><label for="fi-prefix">Prefix</label><input id="fi-prefix" maxlength="100"></div><div><label for="fi-suffix">Suffix (before extension)</label><input id="fi-suffix" maxlength="100"></div></div><div class="row"><div><label for="fi-find">Find in basename</label><input id="fi-find" maxlength="100"></div><div><label for="fi-replace">Replace with</label><input id="fi-replace" maxlength="100"></div></div><label class="check"><input id="fi-number" type="checkbox"> Add sequential number</label><label for="fi-start">Starting number</label><input id="fi-start" type="number" min="0" max="999999" value="1"></div>
+          <div data-fi-mode="data-split data-merge" hidden><label for="fi-data-format">Format</label><select id="fi-data-format"><option value="csv">CSV (header required)</option><option value="jsonl">JSON Lines / NDJSON</option></select><p class="muted">UTF-8 · 32 MiB / 250,000 records · CSV headers repeated or matched; original record values preserved.</p></div>
+          <div data-fi-mode="data-split" hidden><label for="fi-rows">Data records per part</label><input type="number" id="fi-rows" min="1" value="1000"></div>
+          <div data-fi-mode="dummy" hidden><label for="fi-dummy-name">Filename</label><input id="fi-dummy-name" value="test.bin" maxlength="240"><label for="fi-dummy-size">Size</label><div class="row"><input type="number" id="fi-dummy-size" min="1" value="10"><select id="fi-dummy-unit" aria-label="File size unit"><option value="1">Bytes</option><option value="1024">KiB</option><option value="1048576" selected>MiB</option><option value="1073741824">GiB</option></select></div><label for="fi-dummy-pattern">Content</label><select id="fi-dummy-pattern"><option value="zero">Zero bytes</option><option value="random">Random bytes</option></select></div>
+        </div>
+        <p id="fi-summary" class="muted" role="status"></p>
+        <div class="actions"><button id="fi-run" type="button">Prepare parts</button><button id="fi-cancel" type="button" class="secondary" hidden>Cancel</button></div>
+        <p id="fi-status" class="status" role="status"></p>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Results</h3><div id="fi-actions" class="actions tight"></div></div><progress id="fi-progress" max="1" value="0" hidden aria-label="File operation progress"></progress><div id="fi-results"></div>
+        <details class="context-help"><summary>Local files and limits</summary><p>Raw split/join supports up to 16 GiB and 1,000 parts. Keep numbered filenames. Save large files directly to disk in a compatible browser; individual downloads are capped at 128 MiB. Duplicate detection uses fixed-size SHA-256 chunk fingerprints; it is not a standard whole-file checksum. Renaming makes copies, never modifies originals. No uploads or stored history.</p></details>
       </div>
     </div>
   </section>

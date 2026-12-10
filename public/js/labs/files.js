@@ -1,0 +1,113 @@
+import {$,el,status,saveBlob,download} from '../ui.js?v=2';
+import {splitPlan,joinPlan,renamePlan,duplicateGroups,dataParts,mergeData,safeName,MAX_BYTES,FALLBACK_LIMIT,DATA_LIMIT} from './files-core.js?v=1';
+const M=1048576,K=1024;
+const human=n=>n>=1024*M?(n/(1024*M)).toFixed(2)+' GiB':n>=M?(n/M).toFixed(2)+' MiB':n>=K?(n/K).toFixed(2)+' KiB':n+' B';
+const supported=()=>typeof window.showSaveFilePicker==='function';
+const directorySupported=()=>typeof window.showDirectoryPicker==='function';
+let files=[],job=null,generation=0,outputs=[],dummy=null;
+const value=id=>$(id).value;
+const message=(s,error=false)=>status('fi-status',s,error);
+const mode=()=>value('fi-mode');
+function button(text,fn){const b=el('button',text,'secondary small');b.type='button';b.onclick=fn;return b;}
+function setBusy(on){$('fi-run').disabled=on;$('fi-cancel').hidden=!on;$('fi-mode').disabled=on;$('fi-file').disabled=on;$('fi-clear').disabled=on;for(const x of $('fi-settings').querySelectorAll('input,select,button'))x.disabled=on;}
+function clearResults(){outputs=[];dummy=null;$('fi-results').replaceChildren();$('fi-actions').replaceChildren();$('fi-progress').hidden=true;}
+function setFiles(list){const next=[...list],limit=mode()==='join'?1000:['split','data-split'].includes(mode())?1:500;generation++;clearResults();if(next.length>limit){files=[];$('fi-file').value='';renderSelection();message('Select at most '+limit+' file(s) for this task.',true);preview();return;}files=next;renderSelection();message('');preview();}
+function renderSelection(){
+  $('fi-selected').replaceChildren();
+  if(!files.length){$('fi-selected').append(el('p','No files selected.','muted'));return;}
+  $('fi-selected').append(el('p',files.length+' file(s) · '+human(files.reduce((s,f)=>s+f.size,0)),'muted'));
+  if(mode()==='data-merge'){
+    const list=el('ol',undefined,'fi-order');
+    files.forEach((f,i)=>{const row=el('li');row.append(el('span',f.name),button('↑',()=>move(i,-1)),button('↓',()=>move(i,1)));row.children[1].disabled=i===0;row.children[2].disabled=i===files.length-1;list.append(row);});$('fi-selected').append(list);
+  }else for(const f of files.slice(0,5))$('fi-selected').append(el('div',f.name+' · '+human(f.size),'fi-file-name'));
+}
+function move(i,step){if(job)return;const j=i+step;if(j<0||j>=files.length)return;[files[i],files[j]]=[files[j],files[i]];generation++;clearResults();renderSelection();preview();}
+function fieldVisibility(){
+  const m=mode();for(const f of $('fi-settings').querySelectorAll('[data-fi-mode]')){f.hidden=!f.dataset.fiMode.split(' ').includes(m);}
+  $('fi-file-box').hidden=m==='dummy';$('fi-file').multiple=!['split','data-split'].includes(m);
+  $('fi-file').accept=m.startsWith('data-')?'.csv,.jsonl,.ndjson,.txt':'';
+  $('fi-size-label').textContent=value('fi-method')==='count'?'Number of parts':'Part size';
+  $('fi-unit').hidden=value('fi-method')==='count';
+  $('fi-run').textContent=({split:'Prepare parts',join:'Join parts',rename:'Preview names',duplicates:'Find duplicates','data-split':'Split records','data-merge':'Merge records',dummy:'Prepare file'})[m];
+}
+function renameOptions(){return {prefix:value('fi-prefix'),suffix:value('fi-suffix'),find:value('fi-find'),replace:value('fi-replace'),number:$('fi-number').checked,start:$('fi-start').valueAsNumber};}
+function getPlan(){if(files.length!==1)throw Error('Choose one file.');const method=value('fi-method'),n=$('fi-size').valueAsNumber;return splitPlan(files[0].name,files[0].size,method,method==='count'?n:n*Number(value('fi-unit')));}
+function summary(text){$('fi-summary').textContent=text;}
+function preview(){
+  if(job)return;fieldVisibility();summary('');
+  try{
+    if(mode()==='split'&&files.length){const p=getPlan();summary(p.length+' part(s) · '+human(p[0].bytes)+' first · '+human(p.at(-1).bytes)+' final');}
+    if(mode()==='join'&&files.length){const p=joinPlan(files);summary(p.name+' · '+human(p.bytes)+' · '+p.files.length+' ordered parts');}
+    if(mode()==='rename'&&files.length){const p=renamePlan(files,renameOptions());summary(p.length+' output names · original files unchanged');}
+    if(mode()==='dummy'){const n=dummySize();summary(human(n)+' · '+(supported()?'stream directly to disk':'browser download up to 128 MiB'));}
+  }catch(e){summary(e.message);}
+}
+function dummySize(){const n=$('fi-dummy-size').valueAsNumber*Number(value('fi-dummy-unit'));if(!Number.isSafeInteger(n)||n<1||n>MAX_BYTES)throw Error('Choose 1 byte to 16 GiB.');return n;}
+function progress(done,total){$('fi-progress').hidden=false;$('fi-progress').max=Math.max(total,1);$('fi-progress').value=done;}
+async function writeBlob(blob,handle,signal){const writer=await handle.createWritable();try{for(let pos=0;pos<blob.size;pos+=4*M){signal.throwIfAborted();await writer.write(blob.slice(pos,pos+4*M));}signal.throwIfAborted();await writer.close();}catch(e){await writer.abort().catch(()=>{});throw e;}}
+async function saveOutput(item){
+  if(job)return;
+  if(item.blob.size<=FALLBACK_LIMIT){saveBlob(item.name,item.blob);return;}
+  if(!supported()){message('This browser cannot stream a large save. Use a smaller part or a browser with File System Access.',true);return;}
+  let handle;try{handle=await window.showSaveFilePicker({suggestedName:item.name});}catch(e){if(e.name!=='AbortError')message(e.message,true);return;}
+  const controller=new AbortController();job=controller;setBusy(true);
+  try{await writeBlob(item.blob,handle,controller.signal);message('Saved '+item.name+'.');}catch(e){message(e.name==='AbortError'?'Save cancelled.':e.message,true);}finally{job=null;setBusy(false);}
+}
+function renderOutputs(items,description){
+  outputs=items;const root=$('fi-results');root.replaceChildren();$('fi-actions').replaceChildren();root.append(el('p',description,'muted'));
+  const list=el('div',undefined,'fi-output-list');
+  for(const item of items){const r=el('div',undefined,'fi-output'),text=el('div');text.append(el('strong',item.name),el('div',(item.source?item.source+' → ':'')+human(item.blob.size)+(item.rows!==undefined?' · '+item.rows+' records':''),'muted'));r.append(text,button(item.blob.size>FALLBACK_LIMIT?'Save…':'Download',()=>saveOutput(item)));list.append(r);}root.append(list);
+  if(items.length>1&&directorySupported())$('fi-actions').append(button('Save all to folder…',saveAll));
+  if(items.length>1&&!directorySupported())root.append(el('p','Download each part separately. Folder saving is unavailable in this browser.','muted'));
+}
+async function saveAll(){
+  if(job||!outputs.length)return;let dir;try{dir=await window.showDirectoryPicker({mode:'readwrite'});}catch(e){if(e.name!=='AbortError')message(e.message,true);return;}
+  const controller=new AbortController();job=controller;setBusy(true);
+  try{
+    // Refuse existing names before creating any files, so an ordinary save never overwrites.
+    const existing=new Set();for await(const entry of dir.values())existing.add(entry.name.normalize('NFC').toLowerCase());const conflict=outputs.find(x=>existing.has(x.name.normalize('NFC').toLowerCase()));if(conflict)throw Error('Folder already contains '+conflict.name+'. Choose an empty folder.');
+    let done=0;for(const item of outputs){controller.signal.throwIfAborted();const handle=await dir.getFileHandle(item.name,{create:true});await writeBlob(item.blob,handle,controller.signal);progress(++done,outputs.length);}
+    message('Saved '+done+' files.');
+  }catch(e){message(e.name==='AbortError'?'Cancelled. Completed files may remain in the folder.':e.message,true);}finally{job=null;setBusy(false);}
+}
+async function decodeFiles(){
+  if(!files.length||files.length>500||files.reduce((n,f)=>n+f.size,0)>DATA_LIMIT)throw Error('Choose up to 500 files, 32 MiB combined.');
+  const texts=[];for(const f of files){job.signal.throwIfAborted();texts.push(new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer()));}return texts;
+}
+async function saveDummy(){
+  if(job||!dummy)return;const {name,bytes,random}=dummy;
+  let handle=null;if(supported()){try{handle=await window.showSaveFilePicker({suggestedName:name});}catch(e){if(e.name!=='AbortError')message(e.message,true);return;}}
+  else if(bytes>FALLBACK_LIMIT){message('Large dummy files require direct-to-disk saving. Limit here is 128 MiB.',true);return;}
+  const controller=new AbortController();job=controller;setBusy(true);let writer=null;
+  try{
+    if(handle)writer=await handle.createWritable();const chunks=[];
+    for(let offset=0;offset<bytes;offset+=M){controller.signal.throwIfAborted();const block=new Uint8Array(Math.min(M,bytes-offset));if(random)for(let j=0;j<block.length;j+=65536)crypto.getRandomValues(block.subarray(j,j+65536));
+      if(writer)await writer.write(block);else chunks.push(block);progress(offset+block.length,bytes);if(!writer)await new Promise(r=>setTimeout(r,0));}
+    controller.signal.throwIfAborted();if(writer)await writer.close();else saveBlob(name,new Blob(chunks));message('Generated '+human(bytes)+'.');
+  }catch(e){if(writer)await writer.abort().catch(()=>{});message(e.name==='AbortError'?'Cancelled.':e.message,true);}finally{job=null;setBusy(false);}
+}
+async function run(){
+  if(job)return;clearResults();const controller=new AbortController();job=controller;setBusy(true);message('Working…');
+  try{
+    const m=mode();if(m==='split'){const plan=getPlan(),f=files[0];renderOutputs(plan.map(p=>({name:p.name,blob:f.slice(p.start,p.end)})),plan.length+' numbered parts. Keep every part to rejoin.');}
+    else if(m==='join'){const p=joinPlan(files);renderOutputs([{name:p.name,blob:new Blob(p.files)}],'All numbered parts present. Size/order verified; not a cryptographic integrity check.');}
+    else if(m==='rename'){if(!files.length)throw Error('Select files.');const plan=renamePlan(files,renameOptions());renderOutputs(plan.map(p=>({name:p.name,blob:p.file,source:p.file.name})),'Renamed copies only — original files are untouched.');}
+    else if(m==='duplicates'){if(!files.length)throw Error('Select files.');const groups=await duplicateGroups(files,{signal:controller.signal,progress});const root=$('fi-results');root.append(el('p',groups.length+' duplicate group(s). No files deleted.','muted'));for(const g of groups){const box=el('div',undefined,'al-group');box.append(el('strong',g.length+' matching files · '+human(g[0].size)+' each'));for(const f of g)box.append(el('div',f.name,'fi-file-name'));root.append(box);}if(groups.length)$('fi-actions').append(button('Download report',()=>download('duplicates.json',JSON.stringify(groups.map(g=>g.map(f=>({name:f.name,size:f.size}))),null,2),'application/json')));}
+    else if(m==='data-split'||m==='data-merge'){
+      const format=value('fi-data-format'),ext=format==='csv'?'.csv':'.jsonl',texts=await decodeFiles();controller.signal.throwIfAborted();
+      if(m==='data-split'){if(files.length!==1)throw Error('Choose one file.');const parts=dataParts(texts[0],format,$('fi-rows').valueAsNumber),base=files[0].name.replace(/\.[^.]+$/,'');renderOutputs(parts.map((p,i)=>({name:safeName(base+'-'+String(i+1).padStart(4,'0')+ext),blob:new Blob([p.text]),rows:p.rows})),parts.length+' independently usable files.');}
+      else{const p=mergeData(texts,format);renderOutputs([{name:'merged'+ext,blob:new Blob([p.text]),rows:p.rows}],'Merged in displayed order.');}
+    }else if(m==='dummy'){
+      dummy={name:safeName(value('fi-dummy-name')),bytes:dummySize(),random:value('fi-dummy-pattern')==='random'};$('fi-results').append(el('p',dummy.name+' · '+human(dummy.bytes),'muted'));$('fi-actions').append(button('Save dummy file…',saveDummy));
+    }
+    message('Ready.');
+  }catch(e){message(e.name==='AbortError'?'Cancelled.':e.message,true);}finally{job=null;setBusy(false);preview();}
+}
+export function init(){
+  $('fi-mode').onchange=()=>{setFiles([]);$('fi-file').value='';fieldVisibility();preview();};
+  $('fi-file').onchange=()=>setFiles($('fi-file').files);
+  const drop=$('fi-drop');drop.ondragover=e=>{e.preventDefault();};drop.ondrop=e=>{e.preventDefault();if(!job)setFiles(e.dataTransfer.files);};
+  $('fi-settings').oninput=()=>{if(job)return;generation++;clearResults();preview();};
+  $('fi-run').onclick=run;$('fi-cancel').onclick=()=>job?.abort();$('fi-clear').onclick=()=>{$('fi-file').value='';setFiles([]);};
+  fieldVisibility();preview();
+}
