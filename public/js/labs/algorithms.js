@@ -1,6 +1,7 @@
 import {$,el,status,copyWithFeedback,download,table} from '../ui.js?v=2';
 import {dataRows,cellText} from './quick-core.js?v=1';
 import {toCSV} from '../csv.js';
+import {bindScratchSelect} from '../scratchpad.js?v=3';
 import {numeric,integer,splitRows,shuffle,rankRows,fuzzyBest,allocate,optimize,balance,confusion,metrics} from './algorithms-core.js?v=1';
 
 import {extraSamples,extraModes,extraDescriptions,buildExtra,renderExtra} from './algorithms-extra.js?v=1';
@@ -254,6 +255,7 @@ export function init(){
   $('al-example').onclick=()=>choose(mode,true);
   $('al-clear').onclick=()=>{$('al-input').value='';$('al-other').value='';changed();};
   $('al-input').oninput=changed;$('al-other').oninput=changed;
+  bindScratchSelect($('al-from'),b=>{$('al-input').value=b.body;changed();status('al-status','Loaded '+b.label+' from Scratchpad');});
   $('al-file').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;const gen=++fileGeneration;if(file.size>1024*1024){status('al-status','File exceeds 1 MiB.',true);return;}try{const raw=await file.text();if(gen!==fileGeneration)return;$('al-input').value=raw;changed();}catch(err){if(gen===fileGeneration)status('al-status',err.message,true);}};
   choose('split');
 }

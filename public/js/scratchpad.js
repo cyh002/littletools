@@ -1,13 +1,29 @@
 import {$,el,copyWithFeedback,status} from './ui.js?v=2';
 import {beautifyFences,previewNote} from './scratch-code.js?v=1';
+import {dataBlocks,withBlock} from './scratch-blocks.js?v=1';
 const KEY='littletools.scratchpad.v1',MAX_NOTES=20000,MAX_TABS=10,MAX_NAME=40,MAX_TASKS=100,MAX_TASK=300;
-const empty=()=>({noteTabs:[{name:'Notes',text:''}],activeNote:0,tasks:[]});
+const MIN_W=320,MIN_H=320;
+const empty=()=>({noteTabs:[{name:'Notes',text:''}],activeNote:0,size:null,tasks:[]});
+// Other tools reach the notes only through these two calls (Save to / From Scratchpad).
+let bridge=null;
+/** Named ```csv / ```tsv / ```json blocks across all notes, newest note order. */
+export function scratchpadBlocks(){return bridge?bridge.blocks():[];}
+/** Add or replace a named data block. Throws when the note would exceed its limit. */
+export function saveToScratchpad(lang,name,body){if(!bridge)throw Error('Scratchpad unavailable.');return bridge.save(lang,name,body);}
+/** Wire a <select> that lists Scratchpad data blocks; the list refreshes each time it is opened. */
+export function bindScratchSelect(select,onPick){
+  let blocks=[];
+  const fill=()=>{blocks=scratchpadBlocks();select.replaceChildren(new Option(blocks.length?'From Scratchpad…':'From Scratchpad · no csv/json blocks yet',''));blocks.forEach((b,i)=>select.add(new Option(b.label+' · '+b.lang+' · '+b.note,String(i))));};
+  fill();select.addEventListener('focus',fill);select.addEventListener('pointerdown',fill);
+  select.addEventListener('change',()=>{if(select.value==='')return;const b=blocks[Number(select.value)];select.value='';if(b)onPick(b);});
+}
 export function validateScratch(raw){
   if(!raw||typeof raw!=='object')return empty();
   const noteTabs=Array.isArray(raw.noteTabs)?raw.noteTabs.filter(n=>n&&typeof n.text==='string').slice(0,MAX_TABS).map((n,i)=>({name:typeof n.name==='string'&&n.name.trim()?n.name.trim().slice(0,MAX_NAME):i?'Note '+(i+1):'Notes',text:n.text.slice(0,MAX_NOTES)})):[];
   if(!noteTabs.length)noteTabs.push({name:'Notes',text:typeof raw.notes==='string'?raw.notes.slice(0,MAX_NOTES):''});
   const activeNote=Number.isInteger(raw.activeNote)?Math.max(0,Math.min(noteTabs.length-1,raw.activeNote)):0;
-  return {noteTabs,activeNote,tasks:Array.isArray(raw.tasks)?raw.tasks.filter(x=>x&&typeof x.text==='string'&&x.text.trim()).slice(0,MAX_TASKS).map(x=>({text:x.text.slice(0,MAX_TASK),done:x.done===true})):[]};
+  const size=raw.size&&Number.isFinite(raw.size.w)&&Number.isFinite(raw.size.h)?{w:Math.round(Math.min(4000,Math.max(MIN_W,raw.size.w))),h:Math.round(Math.min(4000,Math.max(MIN_H,raw.size.h)))}:null;
+  return {noteTabs,activeNote,size,tasks:Array.isArray(raw.tasks)?raw.tasks.filter(x=>x&&typeof x.text==='string'&&x.text.trim()).slice(0,MAX_TASKS).map(x=>({text:x.text.slice(0,MAX_TASK),done:x.done===true})):[]};
 }
 export function scratchText(state){
   const s=validateScratch(state),tabs=s.noteTabs;
@@ -121,5 +137,45 @@ export function init(){
   $('scratch-copy').onclick=()=>copyWithFeedback($('scratch-copy'),scratchText(state));
   remember.onchange=persist;
   $('scratch-clear').onclick=()=>{if(!confirm('Clear all scratchpad notes and tasks?'))return;finishRename(false);state=empty();entry.value='';previewing=false;setView('notes');renderTasks();persist();};
+  bridge={
+    blocks:()=>state.noteTabs.flatMap((n,i)=>dataBlocks(n.text).map((b,k)=>({lang:b.lang,name:b.name,body:b.body,note:n.name,noteIndex:i,label:b.name||n.name+' block '+(k+1)}))),
+    save(lang,name,body){
+      finishRename();
+      let i=state.noteTabs.findIndex(n=>dataBlocks(n.text).some(b=>b.lang===lang&&b.name===name));
+      if(i<0)i=state.activeNote;
+      const note=state.noteTabs[i],r=withBlock(note.text,lang,name,body);
+      if(r.text.length>MAX_NOTES)throw Error('Too large for a Scratchpad note (20,000 characters). Download it instead.');
+      note.text=r.text;
+      if(i===state.activeNote&&view==='notes')renderNote();else counts();
+      persist();message((r.replaced?'Replaced ':'Saved ')+name+' in '+note.name);
+      return {note:note.name,replaced:r.replaced};
+    }
+  };
+  // Diagonal resize from the top-left corner: the panel is docked bottom-right, so that corner is the free one.
+  const grip=$('scratch-resize');
+  const limits=()=>({w:Math.max(MIN_W,innerWidth-32),h:Math.max(MIN_H,innerHeight-96)});
+  function applySize(){
+    if(!state.size){panel.classList.remove('sized');panel.style.width='';panel.style.height='';return;}
+    const max=limits();panel.classList.add('sized');
+    panel.style.width=Math.min(max.w,Math.max(MIN_W,state.size.w))+'px';panel.style.height=Math.min(max.h,Math.max(MIN_H,state.size.h))+'px';
+  }
+  const sizeText=()=>{const r=panel.getBoundingClientRect();return Math.round(r.width)+' × '+Math.round(r.height);};
+  grip.onpointerdown=e=>{
+    if(e.button!==0)return;e.preventDefault();grip.setPointerCapture(e.pointerId);grip.classList.add('dragging');
+    const r=panel.getBoundingClientRect(),sx=e.clientX,sy=e.clientY;
+    grip.onpointermove=m=>{const max=limits();state.size={w:Math.round(Math.min(max.w,Math.max(MIN_W,r.width-(m.clientX-sx)))),h:Math.round(Math.min(max.h,Math.max(MIN_H,r.height-(m.clientY-sy))))};applySize();message(sizeText());};
+    grip.onpointerup=grip.onpointercancel=()=>{grip.onpointermove=grip.onpointerup=grip.onpointercancel=null;grip.classList.remove('dragging');persist();};
+  };
+  grip.onkeydown=e=>{
+    const step=e.shiftKey?64:16,d={ArrowLeft:[step,0],ArrowRight:[-step,0],ArrowUp:[0,step],ArrowDown:[0,-step]}[e.key];
+    if(!d)return;e.preventDefault();e.stopPropagation();
+    const r=panel.getBoundingClientRect(),max=limits();
+    state.size={w:Math.round(Math.min(max.w,Math.max(MIN_W,r.width+d[0]))),h:Math.round(Math.min(max.h,Math.max(MIN_H,r.height+d[1])))};
+    applySize();persist();message(sizeText());
+  };
+  grip.ondblclick=()=>{state.size=null;applySize();persist();message('Default size');};
+  addEventListener('resize',applySize);
+  const clearAll=$('scratch-clear').onclick;$('scratch-clear').onclick=()=>{clearAll();applySize();};
+  applySize();
   setView('notes');renderTasks();message(stored?'Saved on this browser · not encrypted':'Tab only · not saved');
 }

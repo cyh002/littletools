@@ -40,6 +40,38 @@ async function largeRoundtrip(page,mb){
   console.log(mb+' MiB: real ZIP download, Python CRC extraction, reversed parts join, actual download, SHA-256 matched');
 }
 const asFile=(name,text,mimeType='text/plain')=>({name,mimeType,buffer:Buffer.from(text)});
+// Data Profile at the advertised limit (10,000 rows × 20 columns = 200,000 cells): file load, missing-value
+// settings, real CSV downloads checked row by row, the Scratchpad hand-off to Algorithms and the corner resize.
+async function dataProfile(page){
+  await page.goto(origin+'/#data');
+  const cols=Array.from({length:20},(_,i)=>'c'+i),rows=[];
+  for(let k=0;k<10000;k++)rows.push(cols.map((_,i)=>(k*7+i*13)%97===0?['NA','null','','-'][k%4]:i%2?['SG','MY','ID','TH'][(k+i)%4]:String((k*31+i*17)%1000)));
+  const missing=rows.flat().filter(v=>['NA','null','','-'].includes(v)).length,complete=rows.filter(r=>!r.some(v=>['NA','null','','-'].includes(v))).length;
+  await page.locator('#dx-file').setInputFiles({name:'limit.csv',mimeType:'text/csv',buffer:Buffer.from([cols,...rows].map(r=>r.join(',')).join('\n'))});
+  await page.waitForFunction(()=>document.querySelectorAll('.dx-card').length===20,null,{timeout:60000});
+  const summary=await page.textContent('#dx-p-summary');
+  assert.match(summary,/Rows10,000/);assert.ok(summary.includes('Missing cells'+missing.toLocaleString('en-US')),summary);assert.ok(summary.includes('Complete rows'+complete.toLocaleString('en-US')),summary);
+  const download=async()=>{const r=await clickDownload(page,page.locator('#dx-p-csv'));const text=(await readFile(r.path,'utf8')).replace(/^﻿/,'');await r.dl.delete();return text.trim().split('\r\n').map(l=>l.slice(1,-1).split('","'));};
+  await page.click('[data-p-mode="drop"]');await page.locator('#dx-p-summary',{hasText:'Rows left'}).waitFor();
+  const dropped=await download();assert.equal(dropped.length,complete+1);assert.deepEqual(dropped[0],cols);assert.ok(dropped.slice(1).every(r=>r.length===20&&r.every(v=>v&&!['NA','null','-'].includes(v))));
+  await page.click('[data-p-mode="fill"]');await page.locator('#dx-p-summary',{hasText:'Missing cells0'}).waitFor();
+  const filled=await download();assert.equal(filled.length,10001);assert.ok(filled.slice(1).every(r=>r.every(v=>v&&!['NA','null','-'].includes(v))));
+  await page.click('#dx-p-save');await page.locator('#dx-p-status',{hasText:'Too large for a Scratchpad note'}).waitFor();
+  await page.fill('#dx-input','name,plan,spend\nAlice,pro,10\nBob,NA,20\nCara,free,\nDan,free,40');await page.click('#dx-load');
+  await page.click('[data-p-mode="drop"]');await page.fill('#dx-p-name','small clean');await page.click('#dx-p-save');
+  await page.locator('#dx-p-status',{hasText:'Saved small_clean'}).waitFor();
+  await page.goto(origin+'/#algorithms');await page.locator('#al-from').focus();
+  await page.selectOption('#al-from',{label:'small_clean · csv · Notes'});await page.locator('#al-status',{hasText:'2 input rows'}).waitFor();
+  assert.equal(await page.inputValue('#al-input'),'name,plan,spend\nAlice,pro,10\nDan,free,40');
+  await page.setViewportSize({width:1280,height:900});await page.click('#scratch-toggle');
+  const before=await page.locator('#scratch-panel').boundingBox(),grip=await page.locator('#scratch-resize').boundingBox();
+  await page.mouse.move(grip.x+8,grip.y+8);await page.mouse.down();await page.mouse.move(grip.x-292,grip.y-192,{steps:8});await page.mouse.up();
+  const after=await page.locator('#scratch-panel').boundingBox();assert.ok(Math.abs(after.width-before.width-300)<=2&&Math.abs(after.height-before.height-200)<=2,JSON.stringify([before,after]));
+  await page.locator('#scratch-resize').dblclick();assert.equal(Math.round((await page.locator('#scratch-panel').boundingBox()).width),Math.round(before.width));
+  await page.click('#scratch-close');
+  console.log('Data Profile: 200,000 cells, drop/fill downloads verified, Scratchpad hand-off to Algorithms, diagonal resize');
+}
+
 async function smallWorkflows(page){
   const get=async()=>{const r=await clickDownload(page,output(page));const b=await readFile(r.path);await r.dl.delete();return {name:r.dl.suggestedFilename(),buffer:b,mimeType:'application/octet-stream'};};
   const run=()=>page.click('#fi-run');
@@ -79,6 +111,7 @@ try{
       await choose(page,'dummy');await page.fill('#fi-dummy-size',String(max+1));await page.selectOption('#fi-dummy-unit',String(M));assert.equal(await page.locator('#fi-run').isDisabled(),true);
       await page.fill('#fi-dummy-size',String(max));await runDummy(page,max);
       const dup=join(temp,'duplicate.bin'),copy=join(temp,'duplicate-copy.bin');await fixture(dup,1024*M);await link(dup,copy);await choose(page,'duplicates',[dup,copy]);await page.click('#fi-run');await page.locator('#fi-results',{hasText:'1 duplicate group'}).waitFor({timeout:120000});const report=await clickDownload(page,page.getByRole('button',{name:'Download report'}));assert.equal(JSON.parse(await readFile(report.path,'utf8'))[0].length,2);await report.dl.delete();await rm(dup);await rm(copy);console.log('2 GiB duplicate scan: actual 1 GiB file pair, verified report');
+      await dataProfile(page);
       assert.deepEqual(uploads,[]);assert.deepEqual(errors,[]);
     }finally{await ctx.close();await browser.close();}
   }
