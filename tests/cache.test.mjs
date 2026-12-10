@@ -29,3 +29,17 @@ test('every worker script URL carries a version', () => {
   }
   assert.ok(found >= 3);
 });
+
+// Browsers keep /js/* for hours. A file imported under two versions loads twice (two module instances, so shared
+// state such as the copy-history listener in ui.js is split), and an unchanged app.js URL serves stale imports.
+test('each script is imported under a single version across the site', () => {
+  const { readdirSync, statSync } = require('node:fs');
+  const versions = new Map();
+  const walk = (dir) => { for (const f of readdirSync(dir)) { const p = new URL(f, dir); if (statSync(p).isDirectory()) walk(new URL(f + '/', dir)); else if (f.endsWith('.js')) {
+    const src = readFileSync(p, 'utf8');
+    for (const [, path, v] of src.matchAll(/from '\.{1,2}\/(?:labs\/)?([\w.-]+\.js)\?v=(\d+)'/g)) { if (!versions.has(path)) versions.set(path, new Set()); versions.get(path).add(v); }
+  } } };
+  walk(new URL('../public/js/', import.meta.url));
+  for (const [path, set] of versions) assert.equal(set.size, 1, path + ' imported as v=' + [...set].join(', v='));
+  assert.ok(versions.size >= 10);
+});

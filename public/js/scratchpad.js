@@ -1,4 +1,4 @@
-import {$,el,copyWithFeedback,status,onCopy} from './ui.js?v=2';
+import {$,el,copyWithFeedback,status,onCopy} from './ui.js?v=3';
 import {beautifyFences,previewNote} from './scratch-code.js?v=1';
 import {dataBlocks,withBlock,addHistory,clock,blockName,DATA_LANGS} from './scratch-blocks.js?v=2';
 const KEY='littletools.scratchpad.v1',MAX_NOTES=20000,MAX_TABS=10,MAX_NAME=40,MAX_TASKS=100,MAX_TASK=300;

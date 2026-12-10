@@ -1,4 +1,4 @@
-import { $, el, button, status, table, download, saveBlob, copyWithFeedback } from '../ui.js?v=2';
+import { $, el, button, status, table, download, saveBlob, copyWithFeedback } from '../ui.js?v=3';
 import { typeOptions, defaultRule, parseDDL, createSQL, generate, quoteName } from './sql-sample-data.js?v=1';
 
 export function initSamples(openTable) {

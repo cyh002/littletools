@@ -1,4 +1,4 @@
-import { $, copy, status, download } from '../ui.js?v=2';
+import { $, copy, status, download } from '../ui.js?v=3';
 import { bytesToB64 } from './decode.js';
 import { randomText, randomString, validateTextBatch, bufferedRandom } from './random-text.js?v=2';
 
