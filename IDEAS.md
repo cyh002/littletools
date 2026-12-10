@@ -11,9 +11,29 @@ A parking lot for possible additions. Nothing here is approved or scheduled. Eac
 | 4b | [Retention and storage growth](#4b-retention-and-storage-growth) | Cron (N), **Retention** section below the timeline | 74 | Consider; build after 4a |
 | 5 | [Disk layout planner: Unraid vs ZFS vs RAID](#5-disk-layout-planner-unraid-vs-zfs-vs-raid) | New tab (suggested key `R`); recovery explainer to LittleDumps | 72.5 | Only if complementary; keep the planner small |
 
+
+## Review — ChatGPT, 2026-12-10
+
+Proposal-level review, not measured demand, implementation approval or functional validation. Original scores remain unchanged; these are separate subjective ROI judgments emphasizing convenience, differentiation, maintenance and verifiability.
+
+| Priority | Idea | Review score / 100 | Recommendation |
+|---:|---|---:|---|
+| 1 | Secret and identifier patterns | 94 | Extend Regex and consolidate detection |
+| 2 | Backup schedule timeline | 92 | Standout planner; narrow supported schedule semantics |
+| 3 | Text cleaner and word frequency | 88 | High-frequency deterministic utility |
+| 4 | Disk layout planner | 85 | Distinctive; capacity and failure domains first |
+| 5 | Backup retention and storage growth | 79 | Exact retention first, storage estimates later |
+| 6 | Colour picker and palette library | 62 | Keep minimal; defer extensive palettes |
+
+Suggested delivery sequence: Regex → Text → Schedule → Disk → Retention → Colour (easy wins before complex planners).
+
+**Cross-cutting review:** With 26 documented tabs, discoverability and maintenance are constraints. Group tools conceptually into Developer, AI Engineering, Data, Homelab, Security and General. Prefer extending existing tools where workflows fit. Preserve browser-first, no-account, no-extra-infrastructure design. Add explicit ongoing maintenance and functional verifiability criteria in future proposals, without silently changing the existing DESIGN.md rubric. Require complete end-to-end workflows at advertised limits, including real browser download tests where relevant, not just successful preparation. No implementation or production validation was performed for this review.
+
 ---
 
 ## 1. Secret and identifier patterns in Regex
+
+**Review (ChatGPT): 94/100 — prioritize.** Reuse one tested, versioned detector catalog across Regex, HAR and Prompts without coupling their UI. Consider scan-all mode, counts by category, previewable redaction and pattern export. Keep scans local; never validate live credentials against vendors. Treat matches as hints, not proof of safety. Test synthetic positives, negatives, boundaries and overlapping patterns; avoid catastrophic backtracking. Maintenance: low, but vendor formats drift.
 
 **Use case.** Paste a log, `.env`, HAR excerpt, transcript or config and check whether it contains an API key, private key, NRIC or card number before sharing it. Also a quick starting point when writing a redaction rule for a gateway or DLP policy.
 
@@ -69,6 +89,8 @@ A parking lot for possible additions. Nothing here is approved or scheduled. Eac
 
 ## 2. Text cleaner and word frequency
 
+**Review (ChatGPT): 88/100 — prioritize.** Frame as a deterministic Text Workbench rather than an AI humanizer. Add duplicate-line removal, sorting, whitespace normalization and invisible-character inspection if simple. Preview exact changes and preserve input; never silently delete filler words or alter punctuation. Test Unicode, line endings, counts and large-input responsiveness. Maintenance: very low to low.
+
 **Use case.** (a) Paste AI-drafted text and strip the obvious tells, such as em dashes and curly quotes, before sending it. (b) Paste a meeting or call transcript and see which filler words come up most ("like", "basically", "um", "you know") to review how you speak. (c) Quick word, character, sentence and reading-time counts with a limit warning, for things like LinkedIn posts or form fields.
 
 **Current workaround.** Succinter, wordcounter.net or convertcase.net (one transform at a time, often ad-heavy), find-and-replace in an editor, or asking an AI and checking whether it changed other words too. Filler-word review is usually not done at all.
@@ -110,6 +132,8 @@ A parking lot for possible additions. Nothing here is approved or scheduled. Eac
 ---
 
 ## 3. Colour picker and palette library
+
+**Review (ChatGPT): 62/100 — defer or ship a minimal core.** Colour conversion, contrast checking and palette export are enough initially. Extensive curated swatches add little differentiation. Test alpha compositing, out-of-gamut values and contrast calculations; do not imply a contrast score alone certifies accessibility. Maintenance: low for the core.
 
 **Use case.** Pick or paste a colour and get every format ready to copy for CSS, Tailwind config, design tools or Python plots. Then browse a categorised library to find a mood quickly: Korean personal-colour seasons, retro, pastel and so on.
 
@@ -158,6 +182,8 @@ Two parts that share the Cron tab, because the schedule produces the copies and 
 
 ### 4a. Backup schedule timeline
 
+**Review (ChatGPT): 92/100 — standout idea.** Consider a generic Job Schedule Planner with homelab presets for ETL, maintenance windows and scheduled agents too. Start with explicit job formats, durations, shared-resource identifiers and dependencies. Test expressions against authoritative implementations, including timezone/DST boundaries, midnight crossings and overlapping occurrences. Reject unsupported syntax. A planned overlap is not a measured runtime conflict. Maintenance: medium.
+
 **Use case.** Moving the TrueNAS cloud sync to 03:00 and checking that it no longer starts while the 02:00 PVE backup is still writing. Or making sure PBS garbage collection doesn't run during verify.
 
 **Current workaround.** Each product has its own preview. PVE has a schedule simulator in its backup screen, PBS shows the next run per job, and TrueNAS shows each task's cron fields. You compare them in your head, and collisions only show up later as slow jobs or failed task logs.
@@ -191,6 +217,8 @@ Two parts that share the Cron tab, because the schedule produces the copies and 
 | **Total** | | **76** |
 
 ### 4b. Retention and storage growth
+
+**Review (ChatGPT): 79/100 — after 4a.** Validate exact retained-copy sets against the official PBS prune simulator before estimating capacity. Separate logical retained data from physical allocated storage and delayed garbage collection; show assumptions and ranges, not a guaranteed fill date. Drop complex charts if they obscure correctness. Maintenance: medium to high.
 
 **Use case.** Choosing keep rules (for example last 4, hourly 24, daily 7, weekly 4, monthly 6) per tier, then seeing on a graph how many copies exist and how much space they take each day for the next year. Checking whether OneDrive's quota or the TrueNAS pool fills up, and when.
 
@@ -227,6 +255,8 @@ Two parts that share the Cron tab, because the schedule produces the copies and 
 ---
 
 ## 5. Disk layout planner: Unraid vs ZFS vs RAID
+
+**Review (ChatGPT): 85/100 — strong portfolio feature.** First ship capacity comparisons and clickable failure states with explicit vdev topology and parity constraints. Distinguish nominal capacity from usable estimates and degraded/emulated states from loss; do not equate failed-disk capacity with actual lost bytes. Defer ARC/dedup predictions and recovery procedures. Test mixed sizes, multiple vdevs, parity-only failures and worst-case mirror failures. The educational explainer belongs in LittleDumps. Maintenance: medium.
 
 **Use case.** Before buying disks or rebuilding the NAS: "I have 2×4 TB, 1×8 TB and 2×12 TB. What do I get as an Unraid array with one or two parity disks, as a ZFS mirror, striped mirrors (RAID 10), RAIDZ1/2/3, or RAID 0? If disk 3 dies, what happens, how long is the rebuild, and what is at risk while it runs? How much RAM will ZFS want next to my VMs?"
 
