@@ -1,10 +1,10 @@
 // HAR: drop a browser network export and see what failed, on which route, and why. Nothing leaves the tab.
-import { $, el, status, copyWithFeedback, download } from '../ui.js?v=2';
-import { jsonPre } from '../pretty-json.js?v=1';
+import { $, el, status, copyWithFeedback, download } from '../ui.js?v=4';
+import { jsonPre } from '../pretty-json.js?v=3';
 import {
   parseHar, groupRoutes, lanes, isError, CLASSES, findSecrets, redactHar, mask, hint, bearerInfo, requestIds,
   scrubText, toCurl, toPython, toTicket, duration, bytes, sampleHar, thirdParties,
-} from './har-core.js?v=2';
+} from './har-core.js?v=3';
 
 const LABEL = { '2xx': '2xx ok', '3xx': '3xx redirect', '4xx': '4xx client', '5xx': '5xx server', fail: 'no response' };
 const SVG = 'http://www.w3.org/2000/svg';

@@ -1,4 +1,4 @@
-import {numeric,integer} from './algorithms-core.js?v=1';
+import {numeric,integer} from './algorithms-core.js?v=2';
 const check=(ok,msg)=>{if(!ok)throw Error(msg);};
 export function minute(v){const m=/^(\d{1,2}):([0-5]\d)$/.exec(String(v).trim());check(m&&(+m[1]<24||(+m[1]===24&&+m[2]===0)),'Use HH:MM, from 00:00 to 24:00.');return +m[1]*60+ +m[2];}
 export function timeLabel(n){return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');}

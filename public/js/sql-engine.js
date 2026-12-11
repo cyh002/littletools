@@ -74,7 +74,7 @@ function columnType(values) {
 }
 
 async function importTable({ table, text, csv, format = 'csv', typed }) {
-  const { parseTable } = await import('./csv.js?v=2');
+  const { parseTable } = await import('./csv.js?v=3');
   // A tab opened before this build can still send the previous CSV-only message.
   const rows = parseTable(text ?? csv, format);
   const header = rows.shift();
@@ -88,18 +88,23 @@ async function importTable({ table, text, csv, format = 'csv', typed }) {
   const types = names.map((_, i) => (typed ? columnType(rows.map((r) => r[i])) : 'TEXT'));
   const convert = (v, type) => (type === 'TEXT' ? v : v.trim() === '' ? null : Number(v));
 
-  db.run('BEGIN');
+  const ddl = `CREATE TABLE ${quote(table)} (${names.map((n, i) => quote(n) + ' ' + types[i]).join(', ')})`;
+  return insertRows(table, ddl, names.length, rows.map(r => r.map((v, i) => convert(v, types[i]))));
+}
+
+function insertRows(table, ddl, width, rows) {
+  db.run('SAVEPOINT add_table');
   try {
-    db.run(`CREATE TABLE ${quote(table)} (${names.map((n, i) => quote(n) + ' ' + types[i]).join(', ')})`);
-    const stmt = db.prepare(`INSERT INTO ${quote(table)} VALUES (${names.map(() => '?').join(',')})`);
+    db.run(ddl);
+    const stmt = db.prepare(`INSERT INTO ${quote(table)} VALUES (${Array(width).fill('?').join(',')})`);
     try {
-      for (const r of rows) stmt.run(r.map((v, i) => convert(v, types[i])));
+      for (const row of rows) stmt.run(row);
     } finally {
       stmt.free();
     }
-    db.run('COMMIT');
+    db.run('RELEASE add_table');
   } catch (e) {
-    db.run('ROLLBACK');
+    db.run('ROLLBACK TO add_table; RELEASE add_table');
     throw e;
   }
   return runStatements(`SELECT * FROM ${quote(table)} LIMIT 100`);
@@ -112,6 +117,10 @@ self.onmessage = async ({ data }) => {
     if (data.type === 'run') {
       if (data.sql.length > 30000) throw Error('SQL too long (30,000 characters max)');
       results = runStatements(data.sql);
+    }
+    if (data.type === 'sample') {
+      const { createSQL } = await import('./labs/sql-sample-data.js?v=3');
+      results = insertRows(data.schema.name, createSQL(data.schema), data.schema.columns.length, data.rows);
     }
     if (data.type === 'import') results = await importTable(data);
     self.postMessage({ results, schema: schema() });

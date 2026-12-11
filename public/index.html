@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=35">
-  <script type="module" src="/js/app.js?v=46"></script>
+  <link rel="stylesheet" href="/style.css?v=40">
+  <script type="module" src="/js/app.js?v=60"></script>
 </head>
 <body>
 <header class="top">
@@ -52,6 +52,8 @@
     <a href="#algorithms" data-tab="algorithms"><kbd>A</kbd>Algorithms</a>
     <a href="#ip-ports" data-tab="ip-ports"><kbd>U</kbd>IP &amp; Ports</a>
     <a href="#instagram" data-tab="instagram"><kbd>I</kbd>Instagram</a>
+    <a href="#security" data-tab="security"><kbd>S</kbd>Security</a>
+    <a href="#files" data-tab="files"><kbd>L</kbd>Files</a>
   </nav>
 
   <!-- 01 Generate -->
@@ -216,6 +218,39 @@
       <div><h2>SQL</h2></div>
       <span class="tag local">in browser</span>
     </div>
+    <div class="actions sample-nav" role="group" aria-label="SQL workspace">
+      <button id="sq-query-view" aria-pressed="true" aria-controls="sq-query-pane">Query</button>
+      <button id="sq-add-view" class="secondary" aria-pressed="false" aria-controls="sq-add-pane">Add table</button>
+    </div>
+    <div id="sq-add-pane" hidden>
+      <div class="panel">
+        <div class="panel-head"><h3>Add table</h3><button id="sq-mode" class="secondary small">Paste SQL</button></div>
+        <div id="sq-fields">
+          <label for="sq-name">Table name</label><input id="sq-name" value="sample_orders" maxlength="48">
+          <div class="sample-labels muted" aria-hidden="true"><span>Column name</span><span>SQL type</span><span>Sample values</span></div>
+          <div id="sq-columns"></div>
+          <div class="actions"><button id="sq-column" class="secondary">+ Add column</button></div>
+        </div>
+        <div id="sq-paste" hidden>
+          <label for="sq-ddl">CREATE TABLE statement</label><textarea id="sq-ddl" rows="6" maxlength="30000" spellcheck="false"></textarea>
+          <div class="actions"><button id="sq-apply">Apply schema</button></div>
+        </div>
+        <div id="sq-generate-controls" class="actions sample-count">
+          <label for="sq-count">Rows to generate</label><input id="sq-count" type="number" min="1" max="10000" step="1" value="100">
+          <button id="sq-generate">Generate rows</button>
+        </div>
+        <p class="status" id="sq-message" role="status"></p>
+      </div>
+      <div id="sq-output" class="panel" hidden>
+        <div class="panel-head"><h3>Data preview</h3><span id="sq-total" class="muted"></span></div>
+        <div id="sq-preview" class="table-wrap"></div>
+        <div class="actions">
+          <button id="sq-open">Open in query editor</button><button id="sq-copy" class="secondary">Copy CSV</button>
+          <button id="sq-csv" class="secondary">Download CSV</button><button id="sq-excel" class="secondary">Download Excel (.xlsx)</button>
+        </div>
+      </div>
+    </div>
+    <div id="sq-query-pane">
     <details class="panel sq-schema" open>
       <summary><h3>Schema</h3> <span class="muted" id="sql-schema-count"></span> <span class="muted sq-hint">Click to insert · Profile</span></summary>
       <div id="sql-schema" class="sq-tables"><p class="muted">Loads with the SQL engine.</p></div>
@@ -290,6 +325,7 @@ ORDER BY total_spend DESC;</textarea>
         <div id="sql-results"></div>
       </div>
     </div>
+    </div>
   </section>
 
   <!-- 04 JSON -->
@@ -341,7 +377,7 @@ ORDER BY total_spend DESC;</textarea>
   </section>
 
   <!-- 05 Decode -->
-  <section id="decode" class="lab" hidden>
+  <section id="decode" class="lab" data-no-history hidden>
     <div class="section-head">
       <div><h2>Decode</h2></div>
       <span class="tag local">in browser</span>
@@ -403,7 +439,7 @@ ORDER BY total_spend DESC;</textarea>
   </section>
 
   <!-- 08 Endpoint Lab -->
-  <section id="endpoint" class="lab" hidden>
+  <section id="endpoint" class="lab" data-no-history hidden>
     <div class="section-head"><div><h2>Endpoint Lab</h2></div><span class="tag local">direct requests</span></div>
     <div class="columns">
       <div class="panel">
@@ -901,7 +937,7 @@ ORDER BY total_spend DESC;</textarea>
     </div>
   </section>
 
-  <section id="har" class="lab" hidden>
+  <section id="har" class="lab" data-no-history hidden>
     <div class="section-head">
       <div><h2>HAR</h2></div>
       <span class="tag local">in browser</span>
@@ -1032,13 +1068,13 @@ ORDER BY total_spend DESC;</textarea>
   </section>
 
   <section id="data" class="lab" hidden>
-    <div class="section-head"><h2>Data explorer</h2><span class="tag local">in browser</span></div>
+    <div class="section-head"><h2>Data explorer</h2><a href="#files">Split / merge files ↗</a><span class="tag local">in browser</span></div>
     <div class="columns">
       <div class="panel">
         <div class="panel-head"><label for="dx-input">CSV, TSV or JSON array</label><button id="dx-sample" class="secondary small" type="button">Example</button></div>
         <textarea id="dx-input" rows="10" spellcheck="false" placeholder="name,qty&#10;Widget,3"></textarea>
         <label class="cv-drop" for="dx-file"><strong>Drop data or click</strong><span class="muted">CSV · TSV · JSON · 1 MiB</span></label><input id="dx-file" type="file" class="cv-file" accept=".csv,.tsv,.json,.txt,text/csv,application/json,text/plain">
-        <div class="actions"><select id="dx-format" class="compact" aria-label="Input format"><option value="auto">Auto</option><option value="csv">CSV</option><option value="tsv">TSV</option><option value="json">JSON</option></select><button id="dx-load" type="button">Load</button><button id="dx-clear" class="secondary" type="button">Clear</button></div><p id="dx-status" class="status" role="status"></p>
+        <div class="actions"><select id="dx-format" class="compact" aria-label="Input format"><option value="auto">Auto</option><option value="csv">CSV</option><option value="tsv">TSV</option><option value="json">JSON</option></select><button id="dx-load" type="button">Load</button><button id="dx-clear" class="secondary" type="button">Clear</button></div><select id="dx-from" aria-label="Load a data block from the Scratchpad"></select><p id="dx-status" class="status" role="status"></p>
       </div>
       <div class="panel"><div class="panel-head"><h3>Preview</h3><span id="dx-count" class="muted" role="status"></span></div>
         <div class="quick-toolbar"><input id="dx-filter" type="search" aria-label="Filter rows" placeholder="Filter rows"><select id="dx-column" aria-label="Filter column"><option value="-1">All columns</option></select></div>
@@ -1049,6 +1085,59 @@ ORDER BY total_spend DESC;</textarea>
         <div class="actions"><button id="dx-copy" class="secondary" type="button" disabled>Copy JSON</button><button id="dx-csv" class="secondary" type="button" disabled>Download CSV</button><button id="dx-json" class="secondary" type="button" disabled>Download JSON</button></div><p class="muted">Exports use filtered rows and selected columns; CSV escapes formula-like cells.</p>
       </div>
     </div>
+    <div id="dx-profile" class="panel dx-profile" hidden>
+      <div class="panel-head"><h3>Profile</h3><span id="dx-p-scope" class="muted"></span></div>
+      <div id="dx-p-summary" class="dx-summary" role="status"></div>
+      <div class="dx-controls">
+        <div><span class="dx-label" id="dx-p-mode-label">Missing values</span><div class="dx-seg" role="group" aria-labelledby="dx-p-mode-label"><button type="button" class="secondary small" data-p-mode="asis" aria-pressed="true">As-is</button><button type="button" class="secondary small" data-p-mode="drop" aria-pressed="false">Drop rows</button><button type="button" class="secondary small" data-p-mode="fill" aria-pressed="false">Fill</button></div></div>
+        <div><label class="dx-label" for="dx-p-iqr">Outliers</label><select id="dx-p-iqr" class="compact"><option value="1.5">1.5× IQR</option><option value="3">3× IQR</option></select></div>
+        <details class="context-help dx-tokens"><summary>Counts as missing</summary><div id="dx-p-tokens" class="flags"></div><p class="muted">Untick a value that is real data, such as NA for Namibia. Fill uses the median for numbers and the most common value otherwise.</p></details>
+      </div>
+      <div class="dx-heat-head"><h4>Missing-value map</h4><span class="dx-legend"><i class="dx-key present"></i>value <i class="dx-key missing"></i>missing <i class="dx-key filled"></i>filled</span></div>
+      <div class="dx-heat-wrap"><canvas id="dx-p-heat" role="img" aria-label="Missing-value map"></canvas></div>
+      <p id="dx-p-heat-note" class="muted"></p>
+      <div id="dx-p-cards" class="dx-cards"></div>
+      <div class="actions"><button id="dx-p-copy" class="secondary" type="button">Copy result CSV</button><button id="dx-p-csv" class="secondary" type="button">Download result CSV</button></div>
+      <p id="dx-p-status" class="status" role="status"></p>
+      <p class="muted">Result = filtered rows and selected columns with the missing-value setting applied. Copies also land in Scratchpad › History, ready for From Scratchpad in Algorithms.</p>
+    </div>
+  </section>
+
+  <section id="files" class="lab" hidden>
+    <div class="section-head"><h2>Files</h2><span class="tag local">in browser</span></div>
+    <div class="columns">
+      <div class="panel">
+        <label for="fi-mode">Task</label><select id="fi-mode"><option value="split">Split large file</option><option value="join">Join numbered parts</option><option value="rename">Batch rename</option><option value="duplicates">Find duplicate files</option><option value="data-split">Split CSV / JSONL records</option><option value="data-merge">Merge CSV / JSONL records</option><option value="dummy">Generate dummy file</option><optgroup label="Documents &amp; archives"><option value="pdf-merge">Merge PDFs</option><option value="pdf-pages">PDF extract / split / reorder</option><option value="pdf-rotate">Rotate PDF pages</option><option value="pdf-delete">Delete PDF pages</option><option value="pdf-compress">Optimize / compress PDF (lossless)</option><option value="pdf-protect">Password-protect PDF (AES-256)</option><option value="pdf-unlock">Unlock PDF (known password)</option><option value="pdf-password">Change PDF password</option><option value="zip-create">Compress to ZIP</option><option value="zip-extract">Extract ZIP</option></optgroup><optgroup label="Inspection &amp; privacy"><option value="inspect">File signature &amp; metadata</option><option value="encrypt">Password-encrypt file</option><option value="decrypt">Decrypt LittleTools file</option></optgroup></select>
+        <p id="fi-capability" class="muted" role="status">Checking local download support…</p>
+        <div id="fi-file-box"><label class="cv-drop" id="fi-drop" for="fi-file"><strong>Drop files or choose</strong><span class="muted">Local files · never uploaded</span></label><input type="file" id="fi-file" class="cv-file"><div id="fi-selected"></div><button id="fi-clear" type="button" class="secondary small">Clear files</button></div>
+        <div id="fi-settings">
+          <div data-fi-mode="split"><label for="fi-method">Split by</label><select id="fi-method"><option value="size">Maximum part size</option><option value="count">Number of parts</option></select><label for="fi-size" id="fi-size-label">Part size</label><div class="row"><input type="number" id="fi-size" min="1" step="1" value="25"><select id="fi-unit" aria-label="Part size unit"><option value="1024">KiB</option><option value="1048576" selected>MiB</option><option value="1073741824">GiB</option><option value="1">Bytes</option></select></div></div>
+          <div data-fi-mode="rename" hidden><div class="row"><div><label for="fi-prefix">Prefix</label><input id="fi-prefix" maxlength="100"></div><div><label for="fi-suffix">Suffix (before extension)</label><input id="fi-suffix" maxlength="100"></div></div><div class="row"><div><label for="fi-find">Find in basename</label><input id="fi-find" maxlength="100"></div><div><label for="fi-replace">Replace with</label><input id="fi-replace" maxlength="100"></div></div><label class="check"><input id="fi-number" type="checkbox"> Add sequential number</label><label for="fi-start">Starting number</label><input id="fi-start" type="number" min="0" max="999999" value="1"></div>
+          <div data-fi-mode="data-split data-merge" hidden><label for="fi-data-format">Format</label><select id="fi-data-format"><option value="csv">CSV (header required)</option><option value="jsonl">JSON Lines / NDJSON</option></select><p class="muted">UTF-8 · 32 MiB / 250,000 records · CSV headers repeated or matched; original record values preserved.</p></div>
+          <div data-fi-mode="data-split" hidden><label for="fi-rows">Data records per part</label><input type="number" id="fi-rows" min="1" value="1000"></div>
+          <div data-fi-mode="pdf-pages" hidden><label for="fi-pdf-pages">Pages in output order</label><input id="fi-pdf-pages" placeholder="All pages, or 3, 1-2, 5-4" maxlength="2500"><label class="check"><input id="fi-pdf-separate" type="checkbox"> Save each selected page as a separate PDF</label></div>
+          <div data-fi-mode="pdf-rotate pdf-delete" hidden><label for="fi-pdf-edit-pages">Pages (numbers / ranges)</label><input id="fi-pdf-edit-pages" maxlength="2500" placeholder="1, 3-5"><p class="muted">Rotation: blank means all pages. Deletion requires an explicit selection.</p></div>
+          <div data-fi-mode="pdf-rotate" hidden><label for="fi-pdf-rotation">Clockwise rotation</label><select id="fi-pdf-rotation"><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></div>
+          <div data-fi-mode="pdf-unlock pdf-password" hidden><label for="fi-pdf-old-password">Current PDF password</label><input id="fi-pdf-old-password" type="password" maxlength="127" autocomplete="off" spellcheck="false"><p class="muted">Only use on PDFs you are authorized to unlock. Enter the current password (blank if the document opens without one).</p></div>
+          <div data-fi-mode="pdf-protect pdf-password" hidden><label for="fi-pdf-new-password">New PDF password</label><input id="fi-pdf-new-password" type="password" maxlength="127" autocomplete="new-password" spellcheck="false"><label for="fi-pdf-confirm">Confirm new password</label><input id="fi-pdf-confirm" type="password" maxlength="127" autocomplete="new-password" spellcheck="false"><p class="muted">AES-256 standard PDF encryption · at least 12 characters, at most 127 UTF-8 bytes · no recovery. The same password opens and owns the PDF; no printing/copying restrictions.</p></div>
+          <div data-fi-mode="pdf-compress" hidden><p class="muted">Lossless structural optimization (object streams and Flate recompression). No image downsampling; size reduction is not guaranteed.</p></div>
+          <div data-fi-mode="pdf-protect pdf-unlock pdf-password pdf-compress" hidden><p class="muted">32 MiB input · 64 MiB output · local QPDF WASM worker, up to 60 seconds. No uploads. Modifying PDFs can invalidate signatures; not a sanitizer or security audit.</p></div>
+          <div data-fi-mode="pdf-pages pdf-merge pdf-rotate pdf-delete" hidden><p class="muted">32 MiB input · 500 pages · 64 MiB output. Not a PDF sanitizer. Forms, bookmarks and signatures may not survive restructuring.</p></div>
+          <div data-fi-mode="zip-create zip-extract" hidden><p class="muted">32 MiB input · 200 entries · 64 MiB expanded. Extracts to flat filenames; conflicting names and unsafe paths are rejected. No encrypted archives.</p></div>
+          <div data-fi-mode="inspect" hidden><p class="muted">Read the first 64 bytes, MIME hint, size and modification time. Does not validate full file content, read EXIF or remove metadata.</p></div>
+          <div data-fi-mode="encrypt decrypt" hidden><label for="fi-password">Password</label><input id="fi-password" type="password" maxlength="1024" autocomplete="off" spellcheck="false"><p class="muted">AES-256-GCM · PBKDF2-SHA-256 (600,000 rounds) · 32 MiB plaintext. Use a strong unique password of at least 12 characters. LittleTools format only; keep your password separately. No recovery. Not independently security-audited.</p></div>
+          <div data-fi-mode="dummy" hidden><label for="fi-dummy-name">Filename</label><input id="fi-dummy-name" value="test.bin" maxlength="240"><label for="fi-dummy-size">Size</label><div class="row"><input type="number" id="fi-dummy-size" min="1" value="10"><select id="fi-dummy-unit" aria-label="File size unit"><option value="1">Bytes</option><option value="1024">KiB</option><option value="1048576" selected>MiB</option><option value="1073741824">GiB</option></select></div><label for="fi-dummy-pattern">Content</label><select id="fi-dummy-pattern"><option value="zero">Zero bytes</option><option value="random">Random bytes</option></select></div>
+        </div>
+        <p id="fi-summary" class="muted" role="status"></p>
+        <div class="actions"><button id="fi-run" type="button">Prepare parts</button><button id="fi-cancel" type="button" class="secondary" hidden>Cancel</button></div>
+        <p id="fi-status" class="status" role="status"></p>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Results</h3><div id="fi-actions" class="actions tight"></div></div><progress id="fi-progress" max="1" value="0" hidden aria-label="File operation progress"></progress><div id="fi-results"></div>
+        <div id="fi-temp" hidden><p class="muted">A large download is temporarily stored on this device. When the browser download finishes, clear it to free space. Abandoned temporary files expire after a day and are removed when Files is reopened.</p><div class="actions"><button id="fi-temp-retry" type="button" class="secondary small">Download again</button><button id="fi-temp-clear" type="button" class="secondary small">Clear temporary download</button></div></div>
+        <details class="context-help"><summary>Local files and limits</summary><p>Raw split/join supports 1,000 parts. The verified input ceiling is 2 GiB on desktop Firefox and 500 MiB on desktop Chromium, when local disk-backed downloads work. Other browsers or unavailable local storage: the complete download must fit within 128 MiB. The current limit is shown before processing. Keep numbered filenames. Download all as ZIP packages outputs without compression, with a JSON filename/size manifest and CRC-32 integrity checks. Larger ZIPs are prepared in temporary browser storage and downloaded as real files, subject to quota. Extract large archives using your operating system, then select only numbered parts to join. Duplicate detection uses fixed-size SHA-256 chunk fingerprints; it is not a standard whole-file checksum. Renaming makes copies, never modifies originals. No uploads; temporary local downloads can be cleared.</p></details>
+      </div>
+    </div>
   </section>
 
   <section id="algorithms" class="lab" hidden>
@@ -1057,6 +1146,7 @@ ORDER BY total_spend DESC;</textarea>
       <div class="panel">
         <label for="al-mode">Task</label><select id="al-mode"></select>
         <div id="al-source"><div class="panel-head al-input-head"><label for="al-input">CSV, TSV or JSON array</label><div class="actions tight"><button id="al-example" class="secondary small" type="button">Example</button><button id="al-clear" class="secondary small" type="button">Clear</button></div></div>
+        <select id="al-from" aria-label="Load a data block from the Scratchpad"></select>
         <textarea id="al-input" rows="8" spellcheck="false" autocomplete="off" placeholder="Paste data with headers"></textarea>
         <label class="cv-drop" for="al-file"><strong>Open data file</strong><span class="muted">CSV · TSV · JSON · 1 MiB</span></label><input id="al-file" class="cv-file" type="file" accept=".csv,.tsv,.json,.txt,text/csv,application/json,text/plain">
         <div id="al-other-box" hidden><label for="al-other">List B · paste with headers</label><textarea id="al-other" rows="6" spellcheck="false" autocomplete="off"></textarea></div>
@@ -1152,14 +1242,43 @@ ORDER BY total_spend DESC;</textarea>
     <span>littletools · no accounts, no tracking · <span id="version" class="mono"></span></span>
     <span>press 1–9, 0, V, C, D, X, P, H, M, F, N, B, T or I to switch</span>
   </footer>
+  <section id="security" class="lab" hidden>
+    <div class="section-head"><h2>Security checks</h2><span class="tag remote">direct public APIs</span></div>
+    <div class="columns">
+      <div class="panel">
+        <label for="sec-mode">Check</label><select id="sec-mode"><option value="password">Password breach (HIBP)</option><option value="dns">DNS &amp; email security</option><option value="osv">Dependency vulnerabilities (OSV)</option></select>
+        <div id="sec-password-fields">
+          <label for="sec-password">Candidate password</label><input id="sec-password" type="password" autocomplete="off" spellcheck="false" maxlength="1024">
+          <p class="muted">Use a candidate or synthetic password, not an active credential. Only five SHA-1 hash characters go to HIBP, with padding. <a href="https://haveibeenpwned.com/" target="_blank" rel="noopener noreferrer">Check an email on HIBP ↗</a></p>
+        </div>
+        <div id="sec-dns-fields" hidden>
+          <label for="sec-domain">Public domain</label><input id="sec-domain" autocomplete="off" spellcheck="false" maxlength="253" placeholder="example.com">
+          <label for="sec-selector">DKIM selector (optional)</label><input id="sec-selector" autocomplete="off" spellcheck="false" maxlength="63" placeholder="google">
+          <p class="muted">Queries MX, SPF, DMARC, CAA, DS and optional DKIM using Google Public DNS. Do not enter internal domains.</p>
+        </div>
+        <div id="sec-osv-fields" hidden>
+          <label for="sec-ecosystem">Ecosystem</label><select id="sec-ecosystem"><option>npm</option><option>PyPI</option><option>Go</option><option>Maven</option><option>crates.io</option><option>NuGet</option><option>Packagist</option><option>RubyGems</option></select>
+          <label for="sec-package">Package</label><input id="sec-package" autocomplete="off" spellcheck="false" maxlength="200" placeholder="lodash">
+          <label for="sec-version">Exact installed version</label><input id="sec-version" autocomplete="off" spellcheck="false" maxlength="100" placeholder="4.17.20">
+          <p class="muted">Package name and version go to OSV. Use public packages only.</p>
+        </div>
+        <div class="actions"><button id="sec-run" type="button">Check</button><button id="sec-clear" class="secondary" type="button">Clear</button></div>
+        <p class="muted">No API keys, account or storage. The selected provider sees your IP and query data. <a href="/docs/#security">Details</a></p>
+      </div>
+      <div class="panel"><div class="panel-head"><h3>Result</h3></div><p id="sec-status" class="status" role="status"></p><div id="sec-result"></div></div>
+    </div>
+  </section>
+
 </main>
 <div class="scratch-dock">
   <button id="scratch-toggle" class="scratch-toggle secondary" type="button" aria-expanded="false" aria-controls="scratch-panel"><span aria-hidden="true">✎</span> Scratchpad <span id="scratch-count" class="scratch-count" hidden></span></button>
   <aside id="scratch-panel" class="panel scratch-panel" aria-labelledby="scratch-title" data-capture-keys hidden>
+    <button id="scratch-resize" type="button" class="scratch-resize" aria-label="Resize scratchpad: drag, or use arrow keys. Double-click to reset." title="Drag to resize · double-click to reset"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 12L12 2M2 7L7 2"/></svg></button>
     <div class="panel-head"><h2 id="scratch-title">Scratchpad</h2><button id="scratch-close" type="button" class="secondary small" aria-label="Close scratchpad">×</button></div>
     <div id="scratch-tabs" class="scratch-tabs scratch-tab-bar" role="group" aria-label="Notes and to-do">
       <div id="scratch-note-tabs" class="scratch-note-strip" role="group" aria-label="Note tabs"></div>
       <button id="scratch-note-add" type="button" class="secondary small" aria-label="Add note (up to 10)" title="Add note (up to 10)">+</button>
+      <button id="scratch-history-button" data-scratch-view="history" type="button" class="secondary small" aria-pressed="false" title="Everything you copied in this tab">History <span id="scratch-history-badge" class="scratch-count" hidden>0</span></button>
       <button id="scratch-todo-button" data-scratch-view="todo" type="button" class="secondary small" aria-pressed="false">To-do</button>
     </div>
     <div id="scratch-notes-view">
@@ -1176,6 +1295,11 @@ ORDER BY total_spend DESC;</textarea>
       <form id="scratch-form" class="scratch-add-row"><label for="scratch-new" class="sr-only">New task</label><input id="scratch-new" placeholder="Add a task…" maxlength="300" autocomplete="off"><button id="scratch-add" type="submit">Add</button></form>
       <div class="panel-head"><span id="scratch-progress" class="muted"></span><button id="scratch-clear-done" class="secondary small" type="button">Clear done</button></div>
       <ul id="scratch-list" class="scratch-list"></ul>
+    </div>
+    <div id="scratch-history-view" hidden>
+      <div class="panel-head"><span id="scratch-history-count" class="muted"></span><button id="scratch-history-clear" class="secondary small" type="button">Clear history</button></div>
+      <ul id="scratch-history-list" class="scratch-history" aria-label="Copy history"></ul>
+      <p class="muted scratch-privacy">Last 20 copies · this tab only, never saved · Keep in note to save one.</p>
     </div>
     <div class="actions scratch-actions"><button id="scratch-copy" type="button" class="secondary small">Copy all</button><button id="scratch-clear" type="button" class="secondary small">Clear all</button></div>
     <label class="check scratch-remember"><input id="scratch-remember" type="checkbox"> Remember on this browser</label>

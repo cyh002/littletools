@@ -1,26 +1,28 @@
 // Entry point: wires up every lab and switches between them with the URL hash (#regex, #sql, …).
-import * as ipPorts from './labs/ip-ports.js?v=4';
-import * as regex from './labs/regex.js?v=3';
-import * as sql from './labs/sql.js?v=8';
-import * as json from './labs/json.js?v=8';
-import * as decode from './labs/decode.js?v=5';
-import * as endpoint from './labs/endpoint.js?v=7';
-import * as generate from './labs/generate.js?v=5';
-import * as calc from './labs/calc.js?v=3';
-import * as vram from './labs/vram.js?v=11';
-import * as cost from './labs/cost.js?v=2';
-import * as devices from './labs/devices.js?v=2';
-import * as convert from './labs/convert.js?v=3';
-import * as prompts from './labs/prompts.js?v=1';
-import * as har from './labs/har.js?v=2';
+import * as security from './labs/security.js?v=2';
+import * as ipPorts from './labs/ip-ports.js?v=6';
+import * as regex from './labs/regex.js?v=4';
+import * as sql from './labs/sql.js?v=11';
+import * as json from './labs/json.js?v=10';
+import * as decode from './labs/decode.js?v=6';
+import * as endpoint from './labs/endpoint.js?v=9';
+import * as generate from './labs/generate.js?v=7';
+import * as calc from './labs/calc.js?v=4';
+import * as vram from './labs/vram.js?v=12';
+import * as cost from './labs/cost.js?v=3';
+import * as devices from './labs/devices.js?v=3';
+import * as convert from './labs/convert.js?v=4';
+import * as prompts from './labs/prompts.js?v=2';
+import * as har from './labs/har.js?v=3';
 
-import * as quick from './labs/quick.js?v=2';
-import * as algorithms from './labs/algorithms.js?v=2';
-import * as instagram from './labs/instagram.js?v=1';
-import * as scratchpad from './scratchpad.js?v=2';
-import {jsonEditor} from './pretty-json.js?v=2';
+import * as quick from './labs/quick.js?v=6';
+import * as algorithms from './labs/algorithms.js?v=6';
+import * as instagram from './labs/instagram.js?v=2';
+import * as scratchpad from './scratchpad.js?v=5';
+import * as files from './labs/files.js?v=8';
+import {jsonEditor} from './pretty-json.js?v=3';
 
-const LABS = ['generate', 'regex', 'sql', 'json', 'decode', 'mock', 'webhook', 'endpoint', 'paste', 'calc', 'vram', 'cost', 'devices', 'convert', 'prompts', 'har', 'mcp', 'diff', 'cron', 'hash', 'data', 'algorithms', 'instagram', 'ip-ports'];
+const LABS = ['generate', 'regex', 'sql', 'json', 'decode', 'mock', 'webhook', 'endpoint', 'paste', 'calc', 'vram', 'cost', 'devices', 'convert', 'prompts', 'har', 'mcp', 'diff', 'cron', 'hash', 'data', 'algorithms', 'instagram', 'ip-ports', 'security', 'files'];
 
 // Mock API, Webhooks and Transfer run on their own isolated origins and are embedded here.
 // A frame may only tell us its height; anything else is ignored.
@@ -58,6 +60,7 @@ function show() {
   loadFrame(id);
   quick.show(id);
   if (id === 'ip-ports') ipPorts.show();
+  if (id === 'files') files.show();
   if (id === 'sql') sql.load(); // the SQLite WASM only downloads when someone opens SQL
 }
 
@@ -72,14 +75,14 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'p' || e.key === 'P') { location.hash = 'prompts'; return; }
   if (e.key === 'h' || e.key === 'H') { location.hash = 'har'; return; }
   if (e.key === 'm' || e.key === 'M') { location.hash = 'mcp'; return; }
-  const quickKeys={f:'diff',n:'cron',b:'hash',t:'data',a:'algorithms',i:'instagram',u:'ip-ports'};
+  const quickKeys={f:'diff',n:'cron',b:'hash',t:'data',a:'algorithms',i:'instagram',u:'ip-ports',s:'security',l:'files'};
   if (Object.hasOwn(quickKeys,e.key.toLowerCase())) { location.hash=quickKeys[e.key.toLowerCase()]; return; }
   if (!/^\d$/.test(e.key)) return;
   const n = e.key === '0' ? 10 : Number(e.key);
   if (n >= 1 && n <= LABS.length) location.hash = LABS[n - 1];
 });
 
-for (const lab of [ipPorts, regex, sql, json, decode, endpoint, generate, calc, vram, cost, devices, convert, prompts, har, quick, algorithms, instagram, scratchpad]) lab.init();
+for (const lab of [ipPorts, regex, sql, json, decode, endpoint, generate, calc, vram, cost, devices, convert, prompts, har, quick, algorithms, instagram, security, scratchpad, files]) lab.init();
 for (const id of ['vr-ai-json','vr-config','co-ai-json']) jsonEditor(document.getElementById(id));
 window.addEventListener('hashchange', show);
 show();

@@ -1,7 +1,7 @@
 // Devices: check a keyboard, webcam, microphone and speakers. Nothing leaves the tab:
 // the mic clip is decoded into memory and played with Web Audio, and every stream stops
 // when you switch to another tool.
-import { $, el } from '../ui.js?v=2';
+import { $, el } from '../ui.js?v=4';
 
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 

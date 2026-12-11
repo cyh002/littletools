@@ -32,3 +32,24 @@ jobs:
       - run: npm i --no-save playwright@1.63.0
       - name: Real-browser tests against a local replica (runner's Chrome; port 443 needs sudo)
         run: npm run build && sudo -E "$(which node)" tests/e2e/browser.mjs
+  files-real:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm i --no-save playwright@1.63.0
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npm run build
+      - name: Actual file downloads, extraction and SHA-256 verification
+        env:
+          FILE_BROWSER: ${{ matrix.browser }}
+        run: node tests/e2e/files-real.mjs

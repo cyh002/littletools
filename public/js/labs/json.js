@@ -1,6 +1,6 @@
 // JSON: format, minify, sort keys, find where it's broken, and pull values out by path.
-import { $, el, status, copyWithFeedback, onSubmitKey, download } from '../ui.js?v=2';
-import { highlight, jsonEditor, refreshJsonEditor } from '../pretty-json.js?v=2';
+import { $, el, status, copyWithFeedback, onSubmitKey, download } from '../ui.js?v=4';
+import { highlight, jsonEditor, refreshJsonEditor } from '../pretty-json.js?v=3';
 
 const SAMPLE = '{"order":{"id":"ord_1042","status":"paid","total":182.5,"currency":"SGD","items":[{"sku":"KB-75","qty":1,"price":149},{"sku":"CAP-PBT","qty":1,"price":33.5}],"customer":{"name":"Sample Buyer","country":"SG"},"tags":["gift","express"],"shipped_at":null}}';
 
@@ -118,7 +118,7 @@ function renderTree(value, key, comma = '', depth = 0, budget = { remaining: TRE
   return details;
 }
 
-let treeAvailable = false;
+let treeAvailable = false, pending;
 function setView(raw) {
   const tree = $('json-tree'), out = $('json-out'), toggle = $('json-view');
   const useRaw = raw || !tree || !treeAvailable;
@@ -169,11 +169,14 @@ function show(output, value, raw = false) {
   $('json-in').removeAttribute('aria-invalid');
 }
 
-function apply(kind) {
+function apply(kind, live = false) {
+  clearTimeout(pending);
+  pending = undefined;
+  const preserveRaw = live && !$('json-out').hidden;
   try {
     const v = parse();
     const indent = $('json-indent').value === 'tab' ? '\t' : Number($('json-indent').value);
-    if (kind === 'format') show(JSON.stringify(v, null, indent), v);
+    if (kind === 'format') show(JSON.stringify(v, null, indent), v, preserveRaw);
     if (kind === 'minify') show(JSON.stringify(v), v, true);
     if (kind === 'sort') show(JSON.stringify(sortKeys(v), null, indent), v);
     if (kind === 'escape') show(JSON.stringify(JSON.stringify(v)), v); // as a string literal, for embedding
@@ -229,12 +232,11 @@ export function init() {
   $('json-swap').onclick = () => { if ($('json-out').value) { $('json-in').value = $('json-out').value; refreshJsonEditor($('json-in')); apply('format'); } };
   // Input covers typing, paste and drag/drop. Avoid pulling focus or moving
   // the caret while the user is still editing an incomplete document.
-  let pending;
   $('json-in').addEventListener('input', () => {
     clearTimeout(pending);
     pending = setTimeout(() => {
       try { parse(); } catch { return; }
-      apply('format');
+      apply('format', true);
     }, 200);
   });
   apply('format');

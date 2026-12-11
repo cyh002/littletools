@@ -358,6 +358,25 @@ try {
     assert.deepEqual(await page.locator('#sql-results td').allTextContents(), ['7', 'with\ta tab']);
   });
 
+  await check('SQL generates a sample table, exports the full CSV and queries the same rows', async () => {
+    await page.goto(TOOLS + '#sql');
+    await page.locator('#sq-add-view').click();
+    await page.locator('#sq-count').fill('137');
+    await page.locator('#sq-generate').click();
+    assert.equal(await page.locator('#sq-preview tbody tr').count(), 5);
+    const downloading = page.waitForEvent('download');
+    await page.locator('#sq-csv').click();
+    const file = await downloading;
+    const csv = await readFile(await file.path(), 'utf8');
+    assert.equal(csv.split('\r\n').length, 138);
+    assert.equal(file.suggestedFilename(), 'sample_orders.csv');
+    await page.locator('#sq-open').click();
+    await page.locator('#query').fill('SELECT COUNT(*) AS generated_count FROM sample_orders;');
+    await page.locator('#sql-run').click();
+    await page.locator('#sql-results th', { hasText: 'generated_count' }).waitFor();
+    assert.equal(await page.locator('#sql-results td').textContent(), '137');
+  });
+
   await check('Mock API: paste routes, create, try, edit, CORS from another origin, delete', async () => {
     await page.goto(TOOLS + '#mock');
     const f = frameOf(page, 'mock.chriscyanya.com');
@@ -540,12 +559,16 @@ try {
     await page.locator('#json-in').locator('..').locator('.json-editor-layer .json-key').first().waitFor();
     assert.equal(await page.locator('#json-in').inputValue(), '{"name":"sample","n":42,"ok":true,"nil":null}');
     await page.getByRole('button', {name:'Show raw',exact:true}).click();
-    assert.equal(await page.locator('#json-out').isVisible(),true);
+    await page.locator('#json-out').waitFor({state:'visible'});
+    // Live auto-format must preserve the user's chosen raw view.
+    await page.locator('#json-in').fill('{"name":"sample","n":43,"ok":true,"nil":null}');
+    await page.locator('#json-out').locator('..').locator('.json-editor-layer .json-number', {hasText:'43'}).waitFor();
+    await page.locator('#json-in').fill('{"name":"sample","n":42,"ok":true,"nil":null}');
     await page.locator('#json-out').locator('..').locator('.json-editor-layer .json-number', {hasText:'42'}).waitFor();
     const parsed=JSON.parse(await page.locator('#json-out').inputValue());
     assert.deepEqual(parsed,{name:'sample',n:42,ok:true,nil:null});
     await page.getByRole('button', {name:'Show tree',exact:true}).click();
-    assert.equal(await page.locator('#json-out').locator('..').isVisible(),false);
+    await page.locator('#json-out').locator('..').waitFor({state:'hidden'});
   });
 
   await check('Endpoint: only relevant auth and REST body controls are visible', async () => {
@@ -728,6 +751,79 @@ try {
     assert.equal(await page.locator('#ig-results').isVisible(),false);
   });
 
+  await check('Security: explicit padded prefix lookup, DNS and OSV results', async () => {
+    await page.route('https://api.pwnedpasswords.com/range/**', async r => {
+      assert.equal(new URL(r.request().url()).pathname, '/range/5BAA6');
+      assert.equal(r.request().headers()['add-padding'], 'true');
+      await r.fulfill({headers:{'access-control-allow-origin':'*'},body:'1E4C9B93F3F0682250B6CF8331B7EE68FD8:42'});
+    });
+    await page.route('https://dns.google/resolve?**', r => r.fulfill({headers:{'access-control-allow-origin':'*'},json:{Status:0,Answer:[]}}));
+    await page.route('https://api.osv.dev/v1/query', r => r.fulfill({headers:{'access-control-allow-origin':'*'},json:{vulns:[{id:'OSV-test'}]}}));
+    await page.goto(TOOLS+'#security');
+    await page.fill('#sec-password','password'); await page.click('#sec-run');
+    await page.waitForFunction(()=>document.querySelector('#sec-status').textContent.includes('42'));
+    assert.equal(await page.inputValue('#sec-password'),'');
+    await page.selectOption('#sec-mode','dns');await page.fill('#sec-domain','example.com');await page.click('#sec-run');
+    await page.waitForFunction(()=>document.querySelector('#sec-status').textContent.includes('DNS results'));
+    await page.selectOption('#sec-mode','osv');await page.fill('#sec-package','lodash');await page.fill('#sec-version','4.17.20');await page.click('#sec-run');
+    await page.waitForFunction(()=>document.querySelector('#sec-status').textContent.includes('1 known advisory'));
+    await page.click('#sec-clear');assert.equal(await page.locator('#sec-result').textContent(),'');
+  });
+
+  await check('Files: split, join, rename, duplicates, CSV and dummy preparation',async()=>{
+    await page.goto(TOOLS+'?files-test=1#files');
+    const input=page.locator('#fi-file'),run=()=>page.click('#fi-run'),sample={name:'sample.bin',mimeType:'application/octet-stream',buffer:Buffer.from('abcdefghijk')};
+    await input.setInputFiles(sample);await page.selectOption('#fi-method','count');await page.fill('#fi-size','3');await run();
+    assert.equal(await page.locator('#fi-results .fi-output').count(),3);
+    const [dl]=await Promise.all([page.waitForEvent('download'),page.locator('#fi-results .fi-output button').first().click()]);assert.equal(dl.suggestedFilename(),'sample.bin.part0001-of-0003');assert.equal((await readFile(await dl.path())).toString(),'abcd');
+    const [archive]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Download all as ZIP'}).click()]);assert.equal(archive.suggestedFilename(),'sample.bin.parts.zip');
+    const zip=await import('@zip.js/zip.js');const reader=new zip.ZipReader(new zip.BlobReader(new Blob([await readFile(await archive.path())])));
+    const entries=await reader.getEntries();assert.equal(entries.length,4);assert.deepEqual(entries.slice(0,3).map(e=>e.filename),['sample.bin.part0001-of-0003','sample.bin.part0002-of-0003','sample.bin.part0003-of-0003']);
+    const contents=await Promise.all(entries.map(e=>e.getData(new zip.TextWriter(),{checkSignature:true})));assert.equal(contents.slice(0,3).join(''),'abcdefghijk');assert.equal(JSON.parse(contents[3]).originalBytes,11);await reader.close();
+    await page.selectOption('#fi-mode','join');await input.setInputFiles([['0003','ijk'],['0001','abcd'],['0002','efgh']].map(([n,s])=>({name:'sample.bin.part'+n+'-of-0003',mimeType:'application/octet-stream',buffer:Buffer.from(s)})));await run();
+    const [joined]=await Promise.all([page.waitForEvent('download'),page.locator('#fi-results .fi-output button').click()]);assert.equal((await readFile(await joined.path())).toString(),'abcdefghijk');
+    await page.selectOption('#fi-mode','rename');await input.setInputFiles(sample);await page.fill('#fi-prefix','new-');await run();assert.match(await page.textContent('#fi-results'),/new-sample.bin/);
+    await page.selectOption('#fi-mode','duplicates');await input.setInputFiles([sample,{...sample,name:'copy.bin'}]);await run();await page.locator('#fi-results',{hasText:'1 duplicate group'}).waitFor();
+    await page.selectOption('#fi-mode','data-split');await input.setInputFiles({name:'sample.csv',mimeType:'text/csv',buffer:Buffer.from('a,b\n1,"two\nlines"\n3,4')});await page.fill('#fi-rows','1');await run();await page.locator('#fi-results .fi-output').first().waitFor();assert.equal(await page.locator('#fi-results .fi-output').count(),2);
+    assert.equal(await page.getByRole('button',{name:'Download all as ZIP'}).isVisible(),true);
+    const [csv]=await Promise.all([page.waitForEvent('download'),page.locator('#fi-results .fi-output button').first().click()]);assert.equal((await readFile(await csv.path())).toString(),'a,b\n1,"two\nlines"\n');
+    await page.selectOption('#fi-mode','dummy');await page.fill('#fi-dummy-size','10');await page.selectOption('#fi-dummy-unit','1');await run();assert.match(await page.textContent('#fi-results'),/10 B/);
+    const [dummy]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Save dummy file…'}).click()]);assert.deepEqual(await readFile(await dummy.path()),Buffer.alloc(10));
+  });
+
+  await check('Files: PDF selection, ZIP roundtrip, signature and password encryption',async()=>{
+    await page.goto(TOOLS+'?file-extra=1#files');const input=page.locator('#fi-file'),run=()=>page.click('#fi-run');
+    const {PDFDocument}=await import('pdf-lib');const source=await PDFDocument.create();source.addPage([100,200]);source.addPage([200,300]);source.addPage([300,400]);
+    const pdf={name:'sample.pdf',mimeType:'application/pdf',buffer:Buffer.from(await source.save())};
+    const getDownload=async()=>{await page.locator('#fi-results .fi-output button').first().waitFor();const [d]=await Promise.all([page.waitForEvent('download'),page.locator('#fi-results .fi-output button').first().click()]);return {name:d.suggestedFilename(),buffer:await readFile(await d.path())};};
+    await page.selectOption('#fi-mode','pdf-pages');await input.setInputFiles(pdf);await page.fill('#fi-pdf-pages','3,1');await run();let d=await getDownload();const reordered=await PDFDocument.load(d.buffer);assert.deepEqual(reordered.getPages().map(p=>p.getWidth()),[300,100]);
+    await page.selectOption('#fi-mode','pdf-merge');await input.setInputFiles([pdf,{...pdf,name:'second.pdf'}]);await run();d=await getDownload();assert.equal((await PDFDocument.load(d.buffer)).getPageCount(),6);
+    const txt={name:'test.txt',mimeType:'text/plain',buffer:Buffer.from('hello file')};
+    await page.selectOption('#fi-mode','zip-create');await input.setInputFiles([txt,{...txt,name:'other.txt'}]);await run();d=await getDownload();assert.equal(d.name,'archive.zip');
+    await page.selectOption('#fi-mode','zip-extract');await input.setInputFiles({...d,mimeType:'application/zip'});await run();await page.locator('#fi-results .fi-output').first().waitFor();assert.equal(await page.locator('#fi-results .fi-output').count(),2);d=await getDownload();assert.equal(d.buffer.toString(),'hello file');
+    await page.selectOption('#fi-mode','inspect');await input.setInputFiles({...pdf,name:'fake.txt'});await run();await page.locator('#fi-results details',{hasText:'Signature'}).waitFor();assert.match(await page.textContent('#fi-results'),/PDF/);
+    await page.selectOption('#fi-mode','encrypt');await input.setInputFiles(txt);await page.fill('#fi-password','a long test password');await run();d=await getDownload();assert.equal(d.name,'encrypted.ltenc');assert.equal(await page.inputValue('#fi-password'),'');
+    await page.selectOption('#fi-mode','decrypt');await input.setInputFiles({...d,mimeType:'application/octet-stream'});await page.fill('#fi-password','wrong password');await run();await page.locator('#fi-status',{hasText:'Wrong password'}).waitFor();
+    await page.fill('#fi-password','a long test password');await run();d=await getDownload();assert.equal(d.name,'test.txt');assert.equal(d.buffer.toString(),'hello file');
+  });
+
+  await check('Files: PDF AES-256 protect, change password, unlock, rotate, delete and optimize',async()=>{
+    await page.goto(TOOLS+'?pdf-security-test=1#files');
+    const {PDFDocument}=await import('pdf-lib'),src=await PDFDocument.create();src.addPage([100,200]);src.addPage([200,300]);src.addPage([300,400]);
+    const plain={name:'test.pdf',mimeType:'application/pdf',buffer:Buffer.from(await src.save({useObjectStreams:false}))};
+    const input=page.locator('#fi-file'),run=()=>page.click('#fi-run');
+    const get=async()=>{const b=page.locator('#fi-results .fi-output button').first();try{await b.waitFor({timeout:30000});}catch(e){throw Error('PDF '+await page.inputValue('#fi-mode')+': '+await page.textContent('#fi-status')+' | '+e.message);}const [dl]=await Promise.all([page.waitForEvent('download'),b.click()]);return {name:dl.suggestedFilename(),mimeType:'application/pdf',buffer:await readFile(await dl.path())};};
+    const choose=async(m,f)=>{await page.selectOption('#fi-mode',m);await input.setInputFiles(f);};
+    const pw='test password 123!',next='changed password 456!';
+    await choose('pdf-protect',plain);await page.fill('#fi-pdf-new-password',pw);await page.fill('#fi-pdf-confirm',pw);await run();const protectedFile=await get();assert.equal(protectedFile.name,'test-protected.pdf');await assert.rejects(PDFDocument.load(protectedFile.buffer));assert.equal(await page.inputValue('#fi-pdf-new-password'),'');
+    await choose('pdf-unlock',protectedFile);await page.fill('#fi-pdf-old-password','wrong');await run();await page.waitForFunction(()=>document.querySelector('#fi-status').dataset.error==='true',{},{timeout:30000});assert.match(await page.textContent('#fi-status'),/PDF operation failed/);assert.equal(await page.locator('#fi-results .fi-output').count(),0);
+    await choose('pdf-password',protectedFile);await page.fill('#fi-pdf-old-password',pw);await page.fill('#fi-pdf-new-password',next);await page.fill('#fi-pdf-confirm',next);await run();const changed=await get();
+    await choose('pdf-unlock',changed);await page.fill('#fi-pdf-old-password',next);await run();const unlocked=await get();assert.equal((await PDFDocument.load(unlocked.buffer)).getPageCount(),3);
+    await choose('pdf-rotate',plain);await page.fill('#fi-pdf-edit-pages','2');await run();assert.deepEqual((await PDFDocument.load((await get()).buffer)).getPages().map(p=>p.getRotation().angle),[0,90,0]);
+    await choose('pdf-delete',plain);await page.fill('#fi-pdf-edit-pages','2');await run();assert.deepEqual((await PDFDocument.load((await get()).buffer)).getPages().map(p=>p.getWidth()),[100,300]);
+    await choose('pdf-compress',plain);await run();const compressed=await get();assert.ok(compressed.buffer.length<=plain.buffer.length);assert.equal((await PDFDocument.load(compressed.buffer)).getPageCount(),3);
+  });
+
   await check('No console or CSP errors across all tools', async () => {
     const real = errors.filter(e => !/favicon|status of (503|410|429) /.test(e)); // These responses are expected in the checks above.
     if (real.length) console.log(real.join('\n'));
@@ -738,7 +834,7 @@ try {
     const phone = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
     await phone.route('https://challenges.cloudflare.com/turnstile/v0/api.js*', r => r.fulfill({ contentType: 'text/javascript', body: TURNSTILE }));
     const p = await phone.newPage();
-    for (const tab of ['mock', 'webhook', 'paste', 'devices', 'prompts', 'har', 'diff', 'cron', 'hash', 'data', 'algorithms', 'decode', 'instagram', 'ip-ports']) {
+    for (const tab of ['mock', 'webhook', 'paste', 'devices', 'prompts', 'har', 'diff', 'cron', 'hash', 'data', 'algorithms', 'decode', 'instagram', 'ip-ports', 'security', 'files']) {
       await p.goto(TOOLS + '#' + tab);
       if (['mock','webhook','paste'].includes(tab)) await p.waitForFunction(t => document.querySelector('.frame-status[data-for="' + t + '"]').hidden, tab);
       const wide = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);

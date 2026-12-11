@@ -1,5 +1,5 @@
-import {el,copyWithFeedback} from '../ui.js?v=2';
-import {sameAddress} from './exposure-core.js?v=2';
+import {el,copyWithFeedback} from '../ui.js?v=4';
+import {sameAddress} from './exposure-core.js?v=3';
 import {PORT_PRESETS,latencyStats,dnsQuestion,dnsResult} from './network-core.js?v=1';
 const $=id=>document.getElementById('ip-'+id);
 let current=null,run=null,measurement=null,baseline=null,dns=null;

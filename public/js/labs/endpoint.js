@@ -1,8 +1,8 @@
-import {$,el,status,copyWithFeedback,download,table} from '../ui.js?v=2';
-import {jsonPre,jsonEditor,refreshJsonEditor} from '../pretty-json.js?v=2';
-import {endpoint,modelPlan,mcpRequest,request,evaluate,classify,LEGACY,MODERN} from './endpoint-core.js';
+import {$,el,status,copyWithFeedback,download,table} from '../ui.js?v=4';
+import {jsonPre,jsonEditor,refreshJsonEditor} from '../pretty-json.js?v=3';
+import {endpoint,modelPlan,mcpRequest,request,evaluate,classify,LEGACY,MODERN} from './endpoint-core.js?v=1';
 import {LIMITS,ladder,chatPlan,sendOnce,runRamp,runProbes,makeReport,readReport,analyze} from '../loadcheck.mjs?v=1';
-import {renderLoad} from './load-view.js?v=1';
+import {renderLoad} from './load-view.js?v=2';
 let active=null,results=[],baseline=[],last=null,session=null,loadReport=null;
 const val=id=>$(id).value;
 const modelKinds=['models','chat','responses','stream','tools','json','embeddings'];

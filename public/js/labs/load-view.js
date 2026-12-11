@@ -1,5 +1,5 @@
 // Charts and findings for a load check report (live run or imported from the terminal).
-import {el,table} from '../ui.js?v=2';
+import {el,table} from '../ui.js?v=4';
 import {fmtMs,bucket} from '../loadcheck.mjs?v=1';
 
 const NS='http://www.w3.org/2000/svg';

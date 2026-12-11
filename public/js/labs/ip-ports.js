@@ -1,6 +1,6 @@
-import { copyWithFeedback } from '../ui.js?v=2';
-import * as exposure from './exposure.js?v=2';
-import {initNetwork,resetNetwork,setConnection} from './network-diagnostics.js?v=1';
+import { copyWithFeedback } from '../ui.js?v=4';
+import * as exposure from './exposure.js?v=3';
+import {initNetwork,resetNetwork,setConnection} from './network-diagnostics.js?v=2';
 
 const api = '/api/ip-ports/';
 const el = id => document.getElementById('ip-' + id);

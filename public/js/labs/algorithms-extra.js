@@ -1,5 +1,5 @@
-import {el} from '../ui.js?v=2';
-import {availability,minute,timeLabel,apportion,settle,voting,simulate,quantile,outliers,abTest,sampleSize} from './algorithms-extra-core.js?v=1';
+import {el} from '../ui.js?v=4';
+import {availability,minute,timeLabel,apportion,settle,voting,simulate,quantile,outliers,abTest,sampleSize} from './algorithms-extra-core.js?v=2';
 export const extraSamples={
  availability:'Person,Start,End\nAlice,09:00,12:00\nAlice,14:00,17:00\nBob,10:00,15:00\nCharlie,11:00,16:00\nDavid,13:00,17:00\nEmily,10:30,14:30',
  proportional:'Team,Weight\nDesign,40\nEngineering,30\nSales,20\nSupport,10',
