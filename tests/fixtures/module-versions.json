@@ -1,7 +1,7 @@
 {
  "js/app.js": {
-  "v": 58,
-  "sha": "ba1892e542438df7"
+  "v": 60,
+  "sha": "a1fb79f1e44a5088"
  },
  "js/csv.js": {
   "v": 3,
@@ -116,8 +116,8 @@
   "sha": "9ec266377311d72a"
  },
  "js/labs/ip-ports.js": {
-  "v": 4,
-  "sha": "1c18d81aec679315"
+  "v": 6,
+  "sha": "b82775a218300cdd"
  },
  "js/labs/json.js": {
   "v": 10,
@@ -126,6 +126,14 @@
  "js/labs/load-view.js": {
   "v": 2,
   "sha": "b3365bc8eaf928f2"
+ },
+ "js/labs/network-core.js": {
+  "v": 1,
+  "sha": "a790d9ccdbf8c0ef"
+ },
+ "js/labs/network-diagnostics.js": {
+  "v": 2,
+  "sha": "bf729cb9661d3f76"
  },
  "js/labs/pdf-security-core.js": {
   "v": 2,
@@ -228,7 +236,7 @@
   "sha": "10466b408f7ef68d"
  },
  "style.css": {
-  "v": 39,
-  "sha": "dc5eed8ad2dada65"
+  "v": 40,
+  "sha": "d6e900a82e86b241"
  }
 }

@@ -11,3 +11,5 @@ The target defaults to the Cloudflare-observed client IP. To enable additional o
 The browser half of the report (fingerprint, checks, uniqueness, WebRTC) runs in the page; see `public/js/labs/exposure*.js`. Port checks still accept only the visitor's own IP or `HOMELAB_IPS`.
 
 The Pages UI can refresh the existing connection endpoint and compare with an explicitly saved in-tab VPN-off baseline. No new routes, logs or persistent storage; WebRTC remains on demand and old results are invalidated on refresh. Network-name and timezone signals are heuristic, not VPN verification.
+
+Connection diagnostics reuse five bounded GET requests to the existing connection endpoint, with no new Worker routes. Port presets only fill the existing input and preserve target allowlist and six-port limit. DNS/PTR queries run directly in the browser against Cloudflare's public DoH resolver after user action; they do not use this Worker or test system DNS leaks.

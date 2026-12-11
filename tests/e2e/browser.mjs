@@ -683,6 +683,7 @@ try {
     });
     await page.goto(TOOLS + '#ip-ports');
     await page.locator('#ip-address', { hasText: '203.0.113.8' }).waitFor();
+    await page.locator('[data-ip-preset="ai"]').click();assert.equal(await page.inputValue('#ip-ports-list'),'11434, 8000, 1234');
     await page.fill('#ip-ports-list', '22');
     await page.click('#ip-run');
     await page.locator('#ip-status', { hasText: 'Try again' }).waitFor();
@@ -701,6 +702,20 @@ try {
     await page.click('#ex-baseline-clear');assert.match(await page.textContent('#ex-vpn-checks'),/No baseline comparison/);
     await page.unroute(api + 'connection');
     await page.unroute(api + 'check?**');
+  });
+
+  await check('IP & Ports: bounded latency baseline and DNS/PTR lookup',async()=>{
+    const endpoint='**/api/ip-ports/connection';let ip='203.0.113.8',requests=0;
+    await page.route(endpoint,route=>{requests++;return route.fulfill({json:{ip,request:{edge:{colo:'SIN'}}}});});
+    await page.route('https://cloudflare-dns.com/dns-query?**',route=>{const q=new URL(route.request().url()).searchParams;assert.equal(route.request().headers().accept,'application/dns-json');return route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:{Status:0,Answer:[{name:q.get('name'),type:q.get('type')==='PTR'?12:1,TTL:60,data:q.get('type')==='PTR'?'host.example.':'192.0.2.1'}]}});});
+    // Force a new document: the previous check is already on #ip-ports.
+    await page.goto(TOOLS+'?network-test=1#ip-ports');await page.locator('#ip-address',{hasText:ip}).waitFor({timeout:10000});
+    await page.click('#ip-latency-run');await page.locator('#ip-latency-status',{hasText:'HTTPS timing'}).waitFor();assert.equal(requests,6);assert.match(await page.textContent('#ip-latency-result'),/5\/5/);
+    await page.click('#ex-baseline');ip='198.51.100.7';await page.click('#ip-refresh');await page.locator('#ip-address',{hasText:ip}).waitFor();await page.click('#ip-latency-run');await page.locator('#ip-latency-result .ip-compare').waitFor();assert.equal(requests,12);
+    await page.fill('#ip-dns-name','example.com');await page.click('#ip-dns-run');await page.locator('#ip-dns-results',{hasText:'192.0.2.1'}).waitFor();
+    await page.click('#ip-dns-own');assert.equal(await page.inputValue('#ip-dns-name'),ip);assert.equal(await page.inputValue('#ip-dns-type'),'PTR');await page.click('#ip-dns-run');await page.locator('#ip-dns-results',{hasText:'host.example.'}).waitFor();assert.match(await page.textContent('#ip-dns-results'),/7.100.51.198.in-addr.arpa/);
+    await page.fill('#ip-dns-name','not an IP');await page.click('#ip-dns-run');assert.match(await page.textContent('#ip-dns-status'),/valid IPv4 or IPv6/);
+    await page.unroute(endpoint);await page.unroute('https://cloudflare-dns.com/dns-query?**');
   });
 
   await check('Instagram: multi-file exports, searchable results, HTML inert and clear', async () => {

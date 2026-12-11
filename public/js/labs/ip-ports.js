@@ -1,5 +1,6 @@
 import { copyWithFeedback } from '../ui.js?v=4';
 import * as exposure from './exposure.js?v=3';
+import {initNetwork,resetNetwork,setConnection} from './network-diagnostics.js?v=2';
 
 const api = '/api/ip-ports/';
 const el = id => document.getElementById('ip-' + id);
@@ -21,7 +22,7 @@ export async function show(force=false) {
   el('address').textContent = 'Checking…';el('copy').hidden=true;
   el('location').textContent='';el('retry').hidden=true;
   el('checked').textContent='';el('results').hidden=true;el('rows').replaceChildren();el('status').textContent='';
-  exposure.reset();
+  exposure.reset();resetNetwork();
   try {
     const connection = await request('connection');
     if(typeof connection.ip!=='string'||!connection.ip)throw Error('No public IP returned.');
@@ -32,13 +33,13 @@ export async function show(force=false) {
     detected=ip;
     el('checked').textContent='Checked '+new Date().toLocaleTimeString();
     el('copy').hidden=false;loaded=true;
-    await exposure.start(connection);
+    await exposure.start(connection);setConnection(connection);
   } catch {
-    loaded=false;el('address').textContent='Public IP unavailable';el('copy').hidden=true;el('retry').hidden=false;exposure.reset();
+    loaded=false;el('address').textContent='Public IP unavailable';el('copy').hidden=true;el('retry').hidden=false;exposure.reset();resetNetwork();
   } finally {loading=false;buttons();}
 }
 export function init() {
-  exposure.init();
+  exposure.init();initNetwork();
   el('copy').onclick=()=>copyWithFeedback(el('copy'),el('address').textContent);
   el('retry').onclick=()=>show(true);
   el('refresh').onclick=document.getElementById('ex-refresh').onclick=()=>show(true);
