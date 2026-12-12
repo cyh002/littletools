@@ -1,3 +1,4 @@
+import {treeCommands} from './git-core.js?v=2';
 import { copyWithFallback as copyWithFeedback } from './clipboard.js?v=2';
 import { $, el,  status, download } from '../ui.js?v=4';
 import { parseRepo, parseLines, renderTree, githubLines, markdownTree, annotatedRows, checkNote, serializeRows, annotatedTree, subtreeEnd, parentIndex, moveBefore, readProject } from './repotree-core.js?v=2';
@@ -17,7 +18,7 @@ const storageKey='littletools.tree.project.v1';
 export function init() {
   const root=$('rt-root'), editor=$('rt-editor'), output=$('rt-output'), run=$('rt-import'), repo=$('rt-repo'), branch=$('rt-branch');
   const copy=$('rt-copy'), md=$('rt-markdown'), tree=$('rt-nodes'), name=$('rt-name'), note=$('rt-note'), include=$('rt-include'), remember=$('rt-remember');
-  const controls=['rt-name','rt-rename','rt-note','rt-add-file','rt-add-folder','rt-delete','rt-indent','rt-outdent','rt-up','rt-down','rt-copy','rt-markdown','rt-json','rt-save'].map($);
+  const controls=['rt-name','rt-rename','rt-note','rt-add-file','rt-add-folder','rt-delete','rt-indent','rt-outdent','rt-up','rt-down','rt-copy','rt-markdown','rt-shell','rt-json','rt-save'].map($);
   let controller, rows=[], rootNote='', selected=-1, rendered='', valid=true, drag=-1;
   const data=()=>({version:1,root:root.value,rootNote,rows});
   function persist(){
@@ -173,6 +174,7 @@ export function init() {
     }
   });
   copy.onclick=()=>copyWithFeedback(copy,rendered,{fallback:$('rt-manual')});
+  $('rt-shell').onclick=()=>{try{copyWithFeedback($('rt-shell'),treeCommands(root.value,rows),{fallback:$('rt-manual')});}catch(e){status('rt-status',e.message,true);}};
   md.onclick=()=>copyWithFeedback(md,markdownTree(rendered),{fallback:$('rt-manual')});
   $('rt-json').onclick=()=>copyWithFeedback($('rt-json'),JSON.stringify(data(),null,2),{fallback:$('rt-manual')});
   $('rt-save').onclick=()=>download('tree-project.json',JSON.stringify(data(),null,2),'application/json');

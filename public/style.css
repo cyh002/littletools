@@ -1263,3 +1263,11 @@ button.wc-op-card{display:grid;gap:.3rem;text-align:left;white-space:normal;min-
 .mock-modes a {padding:.65rem 1.15rem;text-decoration:none;color:var(--muted)}
 .mock-modes a[aria-current="page"] {background:var(--panel-hi);color:var(--gold-text);box-shadow:inset 0 -2px var(--gold)}
 .mock-modes a:focus-visible {outline:2px solid var(--gold);outline-offset:-3px}
+/* Git history: scroll within the canvas, not the page. */
+#gg-canvas{overflow-x:auto;border:1px solid var(--line, #888);border-radius:8px;margin:8px 0;max-width:100%;}
+.gg-surface{position:relative;min-width:100%;}
+.gg-surface svg{position:absolute;inset:0;pointer-events:none;}
+.gg-node.secondary{position:absolute;transform:translate(-50%,-50%);padding:0;width:36px;height:36px;border:1px solid transparent;border-radius:50%;background:transparent;font-size:22px;line-height:1;}
+.gg-node.secondary[aria-pressed=true],#gg-labels button[aria-pressed=true],#gg-mode-graph[aria-pressed=true],#gg-mode-tree[aria-pressed=true]{outline:2px solid currentColor;outline-offset:2px;}
+#gg-detail{white-space:pre-wrap;overflow-wrap:anywhere;max-height:10rem;overflow:auto;}
+#gg-branches{max-height:12rem;overflow:auto;}

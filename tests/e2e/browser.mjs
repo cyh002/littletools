@@ -161,6 +161,7 @@ try {
     assert.match(await page.locator('#scratch-history-list').innerText(),/#123456/);
     await page.click('#scratch-close');
     await page.locator('[data-tab=tree]').click();
+    await page.click('#gg-mode-tree');
     // Navigate by hash rather than reload to preserve tab-only History.
     await page.click('#rt-copy');
     await page.locator('#rt-copy',{hasText:'Copied'}).waitFor();
