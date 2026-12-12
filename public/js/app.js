@@ -1,4 +1,5 @@
 // Entry point: wires up every lab and switches between them with the URL hash (#regex, #sql, …).
+import * as characters from './labs/characters.js?v=2';
 import * as word from './labs/word.js?v=5';
 import * as raid from './labs/raid.js?v=16';
 import * as color from './labs/color.js?v=3';
@@ -29,7 +30,7 @@ import * as files from './labs/files.js?v=8';
 import {jsonEditor} from './pretty-json.js?v=3';
 
 const DIFF_MODES = ['words', 'lines', 'json'];
-const LABS = ['generate', 'regex', 'sql', 'json', 'decode', 'mock', 'webhook', 'endpoint', 'paste', 'calc', 'vram', 'cost', 'devices', 'convert', 'prompts', 'har', 'mcp', 'diff', 'cron', 'hash', 'data', 'algorithms', 'instagram', 'ip-ports', 'security', 'files', 'tree', 'color', 'raid', 'word'];
+const LABS = ['generate', 'regex', 'sql', 'json', 'decode', 'mock', 'webhook', 'endpoint', 'paste', 'calc', 'vram', 'cost', 'devices', 'convert', 'prompts', 'har', 'mcp', 'diff', 'cron', 'hash', 'data', 'algorithms', 'instagram', 'ip-ports', 'security', 'files', 'tree', 'color', 'raid', 'word', 'characters'];
 
 // Mock API, Webhooks and Transfer run on their own isolated origins and are embedded here.
 // A frame may only tell us its height; anything else is ignored.
@@ -97,6 +98,7 @@ function show() {
   quick.show(id);cronPlan.show(id);
   if (id === 'ip-ports') ipPorts.show();
   if (id === 'files') files.show();
+  if (id === 'characters') characters.show();
   if (id === 'sql') sql.load(); // the SQLite WASM only downloads when someone opens SQL
 }
 
@@ -131,6 +133,7 @@ const tools = [
   ['Git','git','Visualize Git operations and repository trees','commit branch merge revert'],
   ['Color','color','Pick colors and explore palettes','hex rgb hsl contrast'],
   ['RAID','raid','Plan and simulate storage arrays','nas disk truenas unraid vdev'],
+  ['Characters','characters','Copy emoji, rare Unicode symbols, kaomoji, ASCII art and terminal banners','emoji glyph ascii figlet ansi text art unicode border spinner kaomoji'],
   ['Word Counter','word','Count words and inspect text frequency','writing characters sentences filler']
 ];
 const search = document.getElementById('tool-search');
@@ -199,7 +202,7 @@ search.addEventListener('keydown', e => {
   }
 });
 
-for (const lab of [ipPorts, regex, sql, json, decode, endpoint, generate, calc, vram, cost, devices, convert, prompts, har, quick, cronPlan, algorithms, instagram, security, scratchpad, files, repotree, gitGraph, color, raid, word]) lab.init();
+for (const lab of [ipPorts, regex, sql, json, decode, endpoint, generate, calc, vram, cost, devices, convert, prompts, har, quick, cronPlan, algorithms, instagram, security, scratchpad, files, repotree, gitGraph, color, raid, word, characters]) lab.init();
 for (const id of ['vr-ai-json','vr-config','co-ai-json']) jsonEditor(document.getElementById(id));
 document.getElementById('qd-mode').addEventListener('change', e => {
   const mode = e.target.value;

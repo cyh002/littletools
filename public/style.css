@@ -1450,3 +1450,31 @@ button.wc-rank[aria-pressed=true] .wc-rank-label{font-weight:700;text-decoration
 @media(max-width:600px){.policy-map{grid-template-columns:1fr}.policy-host{grid-row:2}.policy-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.policy-rule-main{min-height:44px}}
 
 .policy-topology{width:100%;max-height:560px;color:var(--text, currentColor);border:1px solid currentColor;border-radius:10px}.policy-link{color:#16803d}.policy-edge-label{font-size:12px;fill:currentColor;paint-order:stroke;stroke:var(--bg,#fff);stroke-width:3px}.policy-node{cursor:pointer;outline:none}.policy-node rect{fill:var(--panel,#eee);stroke:currentColor;stroke-width:1.5}.policy-node text{fill:currentColor;font-size:12px;pointer-events:none}.policy-node[aria-pressed=true] rect,.policy-node:focus rect{stroke-width:3;stroke:#16803d}.policy-node[aria-pressed=true] text{font-weight:bold}
+
+/* Characters: compact, touch-friendly, actual glyphs as the copy surfaces. */
+.ch-tabs,.ch-modes,.ch-categories,.ch-options,.ch-controls{flex-wrap:wrap;gap:.4rem}
+.ch-tabs button[aria-pressed=true],.ch-modes button[aria-pressed=true],.ch-categories button[aria-pressed=true],#ch-favorites[aria-pressed=true],#ch-recent[aria-pressed=true]{border-color:var(--gold);color:var(--gold-hi);background:var(--panel-hi)}
+.ch-controls input{flex:1 1 16rem;min-width:0;margin:0}
+.ch-categories{margin:.7rem 0}
+.ch-categories button{font-size:12px;padding:.35rem .55rem;min-height:36px}
+.ch-options label,.ch-options span{margin:0}
+.ch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:5px;margin:.65rem 0}
+.ch-grid.ch-wide{grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))}
+.ch-grid button{min-height:48px;min-width:0;display:grid;place-items:center;padding:.35rem;font-size:25px;line-height:1.4;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere}
+.ch-grid.ch-wide button{font-family:var(--mono);font-size:13px;white-space:pre;overflow:auto;min-height:68px}
+.ch-grid button:focus-visible{outline-offset:-2px}
+.ch-grid button[aria-current=true]{border-color:var(--gold)}
+.ch-selected{display:flex;align-items:center;flex-wrap:wrap;gap:.65rem;margin-top:.7rem;border-top:1px solid var(--line);padding-top:.6rem}
+.ch-selected pre{font-size:18px;white-space:pre-wrap;max-width:100%;overflow-wrap:anywhere;margin:0}
+.ch-output,.ch-ansi-preview{white-space:pre;overflow:auto;max-width:100%;background:#101010;color:#ddd;border:1px solid var(--line);padding:.8rem;border-radius:var(--radius);min-height:3rem}
+.ch-ansi-preview{color:var(--ansi-color,#8fb5a0)}
+.ch-ansi-preview.ch-bold{font-weight:bold}
+#ch-builder input[type=range]{max-width:180px}
+#ch-more{width:100%}
+#ch-composer{margin-top:1rem}
+@media(max-width:500px){.ch-grid{grid-template-columns:repeat(auto-fill,minmax(44px,1fr))}.ch-grid.ch-wide{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}.ch-controls input{flex-basis:100%}.ch-tabs button,.ch-modes button{flex:1 1 auto}.ch-categories{max-height:9rem;overflow:auto}}
+.ch-ansi-30{color:#808080}.ch-ansi-31{color:#ff6f6f}.ch-ansi-32{color:#81e69b}.ch-ansi-33{color:#f5d86e}.ch-ansi-34{color:#84aaff}.ch-ansi-35{color:#e9a2ef}.ch-ansi-36{color:#7fe3e5}.ch-ansi-37{color:#eee}
+
+.ch-selected{position:sticky;top:0;z-index:2;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:.45rem .65rem;margin:.5rem 0}
+.ch-grid button.ch-copied{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
+.ch-selected pre{max-height:5rem;overflow:auto}

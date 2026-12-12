@@ -1,7 +1,7 @@
 {
  "js/app.js": {
-  "v": 105,
-  "sha": "32d9b7e1e3e5ece9"
+  "v": 107,
+  "sha": "5594f0501e0b1eb1"
  },
  "js/credential-patterns.js": {
   "v": 1,
@@ -38,6 +38,18 @@
  "js/labs/calc.js": {
   "v": 4,
   "sha": "d58c9d4fc9199f89"
+ },
+ "js/labs/characters-core.js": {
+  "v": 2,
+  "sha": "63088826bde4b46a"
+ },
+ "js/labs/characters-data.js": {
+  "v": 1,
+  "sha": "626d73f0c7917277"
+ },
+ "js/labs/characters.js": {
+  "v": 2,
+  "sha": "05a324ecc1f33fee"
  },
  "js/labs/clipboard.js": {
   "v": 2,
@@ -324,7 +336,7 @@
   "sha": "10466b408f7ef68d"
  },
  "style.css": {
-  "v": 71,
-  "sha": "6527057efcc0165b"
+  "v": 73,
+  "sha": "f4f63cf833179fb8"
  }
 }

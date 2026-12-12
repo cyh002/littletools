@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=71">
-  <script type="module" src="/js/app.js?v=105"></script>
+  <link rel="stylesheet" href="/style.css?v=73">
+  <script type="module" src="/js/app.js?v=107"></script>
 </head>
 <body>
 <header class="top">
@@ -1376,6 +1376,48 @@ ORDER BY total_spend DESC;</textarea>
         <p id="rt-storage-status" class="status" role="status"></p><p class="muted">Local saving is optional and unencrypted. Export JSON for a portable backup. No notes are uploaded.</p>
       </details>
     </div>
+    </div>
+  </section>
+
+  <section id="characters" class="lab" hidden>
+    <div class="section-head"><h2>Characters</h2><span class="tag local">in browser</span></div>
+    <div class="actions ch-tabs" role="group" aria-label="Character tools">
+      <button type="button" class="secondary" data-ch-tab="emoji" aria-pressed="true">Emoji</button>
+      <button type="button" class="secondary" data-ch-tab="symbols">Symbols</button>
+      <button type="button" class="secondary" data-ch-tab="kaomoji">Kaomoji</button>
+      <button type="button" class="secondary" data-ch-tab="art">ASCII Art</button>
+      <button type="button" class="secondary" data-ch-tab="terminal">Terminal</button>
+    </div>
+    <div class="panel">
+      <div class="actions ch-controls" id="ch-search-controls">
+        <input id="ch-query" type="search" placeholder="Search emoji, names, meanings…" aria-label="Search characters" autocomplete="off">
+        <button type="button" id="ch-random" class="secondary">Surprise me</button>
+        <button type="button" id="ch-favorites" class="secondary" aria-pressed="false">☆ Favorites</button>
+        <button type="button" id="ch-recent" class="secondary" aria-pressed="false">Recent</button>
+      </div>
+      <div class="actions ch-categories" id="ch-categories" role="group" aria-label="Categories"></div>
+      <div class="actions ch-modes" id="ch-art-modes" hidden role="group" aria-label="ASCII art modes">
+        <button type="button" class="secondary" data-ch-mode="gallery" aria-pressed="true">Gallery</button><button type="button" class="secondary" data-ch-mode="banner">Text banner</button><button type="button" class="secondary" data-ch-mode="frame">Frame</button><button type="button" class="secondary" data-ch-mode="image">Image → ASCII</button>
+      </div>
+      <div class="actions ch-modes" id="ch-terminal-modes" hidden role="group" aria-label="Terminal modes"><button type="button" class="secondary" data-ch-mode="gallery" aria-pressed="true">Symbols &amp; templates</button><button type="button" class="secondary" data-ch-mode="ansi">ANSI colors</button></div>
+      <div id="ch-gallery">
+        <div class="actions ch-options"><label><input type="checkbox" id="ch-ascii"> ASCII only</label><label><input type="checkbox" id="ch-compose"> Compose instead of copy</label><span id="ch-count" class="muted"></span></div>
+        <div id="ch-selected" class="ch-selected" hidden><pre id="ch-selected-value"></pre><span id="ch-selected-name"></span><button type="button" id="ch-star" class="secondary">☆ Save</button></div>
+        <div id="ch-grid" class="ch-grid" aria-label="Character results"></div>
+        <button id="ch-more" type="button" class="secondary" hidden>Show more</button>
+      </div>
+      <div id="ch-builder" hidden>
+        <div id="ch-text-controls"><label for="ch-text">Text</label><textarea id="ch-text" rows="2" maxlength="120" spellcheck="false">HELLO</textarea></div>
+        <div id="ch-banner-controls" class="actions" hidden><label>Font <select id="ch-font"><option>Standard</option><option>Small</option><option>Slant</option></select></label></div>
+        <div id="ch-frame-controls" class="actions" hidden><label>Border <select id="ch-border"><option value="single">Single ┌─┐</option><option value="double">Double ╔═╗</option><option value="ascii">ASCII +--+</option></select></label></div>
+        <div id="ch-image-controls" hidden><label for="ch-image">Local PNG, JPEG or WebP (up to 5 MiB)</label><input type="file" id="ch-image" accept="image/png,image/jpeg,image/webp"><div class="actions"><label>Width <input id="ch-width" type="range" min="20" max="100" value="60"><output id="ch-width-value">60</output></label><label><input type="checkbox" id="ch-invert"> Invert</label></div></div>
+        <div id="ch-ansi-controls" hidden><div class="actions"><label>Color <select id="ch-color"><option value="31">Red</option><option value="32" selected>Green</option><option value="33">Yellow</option><option value="34">Blue</option><option value="35">Magenta</option><option value="36">Cyan</option><option value="37">White</option><option value="30">Black</option></select></label><label><input type="checkbox" id="ch-bold"> Bold</label><label>Language <select id="ch-language"><option value="bash">Bash</option><option value="python">Python</option><option value="javascript">JavaScript</option></select></label></div><pre id="ch-ansi-preview" class="ch-ansi-preview"></pre></div>
+        <pre id="ch-output" class="ch-output" tabindex="0"></pre><button type="button" class="secondary" id="ch-copy-output">Copy output</button>
+      </div>
+      <div id="ch-composer" hidden><label for="ch-composition">Composition</label><textarea id="ch-composition" rows="3" maxlength="20000"></textarea><div class="actions"><button type="button" id="ch-copy-composition" class="secondary">Copy composition</button><button type="button" id="ch-clear" class="secondary">Clear</button></div></div>
+      <p id="ch-status" class="status" role="status" aria-live="polite"></p>
+      <textarea id="ch-manual" hidden readonly rows="4" aria-label="Clipboard fallback"></textarea>
+      <p class="muted">Click a character to copy. Glyphs depend on your device font; ASCII only excludes Unicode. Favorites and recent characters stay in this browser.</p>
     </div>
   </section>
 
