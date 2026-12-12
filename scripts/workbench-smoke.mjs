@@ -5,8 +5,8 @@ if(!/^[a-f0-9]{64}$/.test(token||''))throw Error('Set LITTLETOOLS_MCP_TOKEN priv
 let id=0;
 async function rpc(method,params,auth=token){
  const r=await fetch(url,{method:'POST',headers:{Authorization:'Bearer '+auth,Accept:'application/json, text/event-stream','Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:++id,method,params}),signal:AbortSignal.timeout(25000),redirect:'error'});
- if(!r.ok)throw Error('MCP HTTP '+r.status);
- const v=await r.json();if(v.error||v.result?.isError)throw Error('MCP rejected '+method);return v.result;
+ if(!r.ok)throw Error('MCP HTTP '+r.status+' during '+(params?.name??method));
+ const v=await r.json();if(v.error||v.result?.isError){const detail=v.error?.message??v.result?.content?.[0]?.text??'Unknown error';throw Error('MCP rejected '+(params?.name??method)+': '+String(detail).replace(/[a-f0-9]{32,}/gi,'[redacted]').slice(0,240));}return v.result;
 }
 const call=async(name,args)=>(await rpc('tools/call',{name,arguments:args})).structuredContent;
 assert.equal((await rpc('initialize',{protocolVersion:'2025-11-25',capabilities:{},clientInfo:{name:'workbench-smoke',version:'1'}})).protocolVersion,'2025-11-25');

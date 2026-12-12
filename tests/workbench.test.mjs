@@ -36,7 +36,7 @@ test('fixed destinations and pointer restrictions',()=>{
 test('existing registry and DO used for create, no upstream credentials',async()=>{
  const calls=[];
  const ns={idFromName:x=>x,get:id=>({fetch:async(url,init)=>{calls.push({id,url:String(url),data:JSON.parse(init.body)});return Response.json({ok:true});}})};
- const fake=async(url,init)=>{assert.equal(url,'https://mock.chriscyanya.com/config');assert.equal(init.redirect,'error');assert.equal(init.headers,undefined);return Response.json({enabled:true});};
+ const fake=async(url,init)=>{assert.equal(url,'https://mock.chriscyanya.com/config');assert.equal(init.redirect,'manual');assert.equal(init.headers,undefined);return Response.json({enabled:true});};
  const a=await execute('mock_create',{endpoints:[endpoint]},{...env,WORKBENCH_MOCKS:ns,WORKBENCH_MOCK_REGISTRY:ns},fake);
  assert.equal(calls[0].id,'global');assert.equal(calls[1].id,a.id);
  assert.equal(calls[1].data.hash.length,64);assert.notEqual(calls[1].data.hash,a.token);
@@ -54,7 +54,7 @@ test('no raw webhook creation, disabled labs or quota bypass',async()=>{
 });
 test('request returns HTTP failures and rejects arbitrary destinations before fetch',async()=>{
  const id='b'.repeat(32),url='https://mock.chriscyanya.com/m/'+id+'/orders';
- const r=await execute('http_request',{url,method:'GET'},env,async(u,init)=>{assert.equal(u,url);assert.equal(init.redirect,'error');return Response.json({error:'synthetic'},{status:429});});
+ const r=await execute('http_request',{url,method:'GET'},env,async(u,init)=>{assert.equal(u,url);assert.equal(init.redirect,'manual');return Response.json({error:'synthetic'},{status:429});});
  assert.equal(r.status,429);assert.equal(r.body.error,'synthetic');
  await assert.rejects(execute('http_request',{url:'https://example.org/',method:'GET'},env,()=>assert.fail('must not fetch')));
  await assert.rejects(execute('http_request',{url,method:'POST',body:'x'.repeat(9000)},env,()=>assert.fail('must not fetch')));
@@ -95,4 +95,16 @@ test('raw browser webhook sessions cannot return raw payloads through MCP',async
  const ns={idFromName:x=>x,get:()=>({fetch:async()=>({status:101,webSocket:ws})})};
  await assert.rejects(execute('webhook_wait',{id:'b'.repeat(32),token:'c'.repeat(64)},{...env,WORKBENCH_HOOKS:ns},async()=>Response.json({enabled:true})),/Raw capture/);
  assert.equal(closed,true);
+});
+
+test('redirect responses are rejected without contacting their destination',async()=>{
+ const url='https://mock.chriscyanya.com/m/'+'b'.repeat(32)+'/orders';
+ let calls=0;
+ for(const status of [301,302,303,307,308]){
+  await assert.rejects(execute('http_request',{url,method:'GET'},env,async(u,init)=>{
+   calls++;assert.equal(u,url);assert.equal(init.redirect,'manual');
+   return new Response(null,{status,headers:{Location:'https://example.org/private'}});
+  }),/Lab redirect rejected/);
+ }
+ assert.equal(calls,5);
 });
