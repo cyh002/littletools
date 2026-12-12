@@ -31,3 +31,28 @@ test('Markdown fences cannot be closed by a filename',()=>{
   assert.equal(markdownTree('root\n└── file'),'```text\nroot\n└── file\n```');
   assert.equal(markdownTree('file```name'),'````text\nfile```name\n````');
 });
+
+import {annotatedRows,serializeRows,annotatedTree,moveBefore,readProject,checkNote} from '../public/js/labs/repotree-core.js';
+test('notes are lossless, stay with moved subtrees, and can be omitted',()=>{
+  const rows=[{depth:0,name:'src/',note:'Code'},{depth:1,name:'app.js',note:'Router "main" \ path'},{depth:0,name:'README.md',note:'Docs'}];
+  const encoded=serializeRows(rows);
+  assert.deepEqual(annotatedRows(encoded),rows);
+  const moved=moveBefore(rows,0,2);
+  assert.equal(moved.index,0); // already immediately before the destination
+  const reordered=moveBefore(rows,2,0).rows;
+  assert.deepEqual(reordered,[rows[2],rows[0],rows[1]]);
+  assert.equal(moveBefore(rows,1,2),null);
+  assert.match(annotatedTree('project/',reordered,'Root'),/project\/  # Root/);
+  assert.match(annotatedTree('project/',reordered,'Root'),/app\.js  # Router/);
+  assert.equal(annotatedTree('project/',reordered,'Root',false),renderTree('project/',reordered));
+});
+test('project JSON roundtrip and rejects malformed input',()=>{
+  const project={version:1,root:'project/',rootNote:'Root',rows:[{depth:0,name:'file',note:'💡 note'}]};
+  assert.deepEqual(readProject(JSON.parse(JSON.stringify(project))),project);
+  for(const bad of [{...project,version:2},{...project,rows:[{depth:1,name:'file'}]},{...project,rootNote:'a\nb'},{...project,rows:[{depth:0,name:'x',note:'x'.repeat(501)}]}])
+    assert.throws(()=>readProject(bad));
+  assert.throws(()=>annotatedRows('a\t# invalid'));
+  assert.throws(()=>checkNote('x'.repeat(501)));
+  const rows=Array.from({length:1000},(_,i)=>({depth:0,name:'file-'+i,note:'x'.repeat(500)}));
+  assert.deepEqual(annotatedRows(serializeRows(rows)),rows);
+});
