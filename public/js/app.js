@@ -2,8 +2,8 @@
 import * as word from './labs/word.js?v=5';
 import * as raid from './labs/raid.js?v=16';
 import * as color from './labs/color.js?v=2';
-import * as gitGraph from './labs/git-graph.js?v=5';
-import * as repotree from './labs/repotree.js?v=9';
+import * as gitGraph from './labs/git-graph.js?v=11';
+import * as repotree from './labs/repotree.js?v=12';
 import * as security from './labs/security.js?v=2';
 import * as ipPorts from './labs/ip-ports.js?v=6';
 import * as regex from './labs/regex.js?v=4';
