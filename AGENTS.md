@@ -10,6 +10,10 @@ Enrich the representation before expanding the interface: make important informa
 
 For any proposed tool or feature addition, apply the friction-first weighted scoring rubric and hard complexity ceiling in DESIGN.md. Compare existing tools first; include the score, concrete use case, current workaround or abandonment, interactive controls and minimal implementation. A high score does not authorize implementation or override security and maintenance constraints.
 
+## Interaction design release gate
+
+Before merging, inspect the actual primary workflow at phone and desktop widths, not merely whether it fits. Do not hide frequent actions inside long native dropdowns to make the screen look sparse. Prefer directly recognizable compact controls, examples as labels, and grouped actions; disclose genuinely secondary operations only. Compare the number of taps, scanning effort, and feedback visibility against the prior design. A control must earn its place, but hiding a needed control also has a cost.
+
 ## Functional release gate
 
 Do not claim a capability, size, compatibility or ROI based on implementation alone. Exercise the entire visible workflow in real supported browsers with real inputs and verify downloaded bytes or independently opened artifacts. Test the maximum advertised size, actual browser downloads and error recovery; mocked destinations and unit tests are not evidence of end-to-end support. If a workflow cannot be verified, remove/disable it or narrow the claim before merge. Report exactly which browsers, sizes, operations and deployment were verified, and what remains untested. Never silently widen an existing limit or promise a theoretical maximum. For fixes, audit adjacent workflows sharing the same code. Do not ship new features ahead of broken core workflows.
