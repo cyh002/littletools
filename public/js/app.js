@@ -31,7 +31,7 @@ import * as files from './labs/files.js?v=8';
 import {jsonEditor} from './pretty-json.js?v=3';
 
 const DIFF_MODES = ['words', 'lines', 'json'];
-const LABS = ['generate', 'regex', 'sql', 'json', 'decode', 'mock', 'webhook', 'endpoint', 'paste', 'calc', 'vram', 'cost', 'devices', 'convert', 'prompts', 'har', 'mcp', 'diff', 'cron', 'hash', 'data', 'algorithms', 'instagram', 'ip-ports', 'security', 'files', 'tree', 'color', 'raid', 'word', 'characters', 'xml'];
+const LABS = ['generate', 'regex', 'sql', 'python', 'json', 'decode', 'mock', 'webhook', 'endpoint', 'paste', 'calc', 'vram', 'cost', 'devices', 'convert', 'prompts', 'har', 'mcp', 'diff', 'cron', 'hash', 'data', 'algorithms', 'instagram', 'ip-ports', 'security', 'files', 'tree', 'color', 'raid', 'word', 'characters', 'xml'];
 
 // Mock API, Webhooks and Transfer run on their own isolated origins and are embedded here.
 // A frame may only tell us its height; anything else is ignored.
@@ -108,6 +108,7 @@ const tools = [
   ['Generate','generate','Passwords, PINs, UUIDs, random numbers and characters','token secrets openssl random'],
   ['Regex','regex','Match, extract or replace text; credential patterns','regular expression secrets aws github ssh'],
   ['SQL','sql','Query tables and CSV data with SQLite','database spreadsheet query'],
+  ['Python','python','Run Python, import packages and process local files','pyodide pandas numpy script console interpreter playground'],
   ['JSON','json','Format, minify, inspect and validate JSON','beautify tree parse'],
   ['XML','xml','Format, minify, validate and query XML','xpath markup soap tree'],
   ['HAR','har','Inspect browser network requests and waterfalls','http capture network latency'],

@@ -7,6 +7,7 @@ A small developer workbench at **https://tools.chriscyanya.com**, reached from t
 | Generate | Passwords with exact character counts, random integers, PINs, UUID v4, OpenSSL-style tokens, exact-length character strings | Browser (Web Crypto) |
 | Regex | Paste CSV or text for live matches, groups, replace preview, pattern-only links and a searchable credential regex catalogue | Browser (Web Worker) |
 | SQL | SQLite with a sample shop, an Add table editor for generating queryable test data and exporting CSV or Excel, schema cards (columns, types, keys, click to insert, per-column profile), paste spreadsheet cells (Excel, Google Sheets) or CSV, or import a CSV file, an automatic chart of each result, histograms included (SVG / PNG), CSV / Markdown export | Browser (sql.js WASM) |
+| Python | Browser Python playground with console, Stop, local file input and generated file downloads, supported imports and compatible PyPI packages | Isolated static origin (Pyodide WASM) |
 | JSON / XML | Color-coded input and output; JSON formatting, paths and tree; XML formatting, minification, well-formedness validation, XPath, tree and raw export (UTF-8, 1 MiB, no DTD) | Browser |
 | Decode | JWTs, Base64/Base64URL, URLs, percent-encoding, timestamps; URL builder with editable query parameters | Browser |
 | HTTP → Receive → API / MCP | Paste or edit up to 10 synthetic JSON routes and serve them at a temporary URL; MCP mode provides tool schemas, fault injection and live traces | `littletools-mock` Worker, embedded |
@@ -34,6 +35,8 @@ A small developer workbench at **https://tools.chriscyanya.com**, reached from t
 | Security | HIBP candidate password range check, public DNS/email records (MX, SPF, DMARC, CAA, DS, optional DKIM), OSV exact-version advisory lookup | Browser (direct keyless APIs) |
 
 The standalone HTTP reference moved to [LittleDumps Explorables](https://dumps.chriscyanya.com/explorables/http-status.html). Endpoint Lab retains diagnostic guidance and links directly to status explanations. The #http hash opens HTTP → Request (Endpoint Lab); no user data is sent to the reference.
+
+Python is isolated at python.chriscyanya.com; the static origin executes no server-side Python. See [deployment and security](workers/python/README.md). Deploy the Python origin before Pages. No MCP tool or existing Worker changes are needed.
 
 How to use each tool: https://tools.chriscyanya.com/docs (source: `public/docs/`).
 

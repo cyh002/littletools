@@ -1,0 +1,13 @@
+name = "littletools-python"
+compatibility_date = "2026-02-24"
+workers_dev = false
+preview_urls = false
+[observability]
+enabled = false
+[assets]
+directory = "./assets"
+html_handling = "auto-trailing-slash"
+not_found_handling = "none"
+[[routes]]
+pattern = "python.chriscyanya.com"
+custom_domain = true
