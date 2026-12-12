@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=43">
-  <script type="module" src="/js/app.js?v=65"></script>
+  <link rel="stylesheet" href="/style.css?v=44">
+  <script type="module" src="/js/app.js?v=68"></script>
 </head>
 <body>
 <header class="top">
@@ -1363,71 +1363,29 @@ ORDER BY total_spend DESC;</textarea>
   </section>
 
   <section id="raid" class="lab" hidden data-no-history>
-    <div class="panel-head"><div><h2>RAID</h2><p>Build a NAS, pull drives, recover and compare storage layouts. <a href="/docs/#raid">Guide</a></p></div></div>
-    <div class="raid-workbench">
-      <div class="panel raid-settings">
-        <h3>Configuration</h3>
-        <label for="ra-type">Layout</label><select id="ra-type"></select>
-        <div class="raid-fields">
-          <div><label for="ra-count">Data drives</label><input id="ra-count" type="number" min="1" max="60" value="6"></div>
-          <div><label for="ra-size">Size per drive (TB)</label><input id="ra-size" type="number" min=".001" max="1000" step="any" value="8"></div>
-          <div id="ra-width-wrap"><label for="ra-width">Drives / group</label><input id="ra-width" type="number" min="2" max="60" value="6"></div>
-          <div><label for="ra-spares">Hot spares</label><input id="ra-spares" type="number" min="0" max="59" value="1"></div>
-          <div id="ra-dcols-wrap" hidden><label for="ra-dcols">dRAID data columns</label><input id="ra-dcols" type="number" min="1" max="58" value="3"></div>
-          <div id="ra-dsp-wrap" hidden><label for="ra-dsp">Distributed spares / vdev</label><input id="ra-dsp" type="number" min="0" max="58" value="1"></div>
+    <div class="section-head"><h2>RAID</h2><span class="tag local">in browser</span></div>
+    <div class="panel rc-shell">
+      <div class="rc-top"><div><h3>Storage enclosure</h3><p class="muted" id="ra-hint">Select drives to configure them. Ctrl / Cmd-click for multiple.</p></div><div class="rc-tools"><button id="ra-multi" class="secondary small" type="button" aria-pressed="false">Multi-select</button><button id="ra-undo" class="secondary small" type="button">↶ Undo</button><button id="ra-reset" class="secondary small" type="button">Reset</button></div></div>
+      <div id="ra-bays" class="rc-canvas" aria-label="Storage drive bays"></div>
+      <div id="ra-legend" class="rc-legend" aria-label="Storage groups"></div>
+      <div id="ra-overview" class="rc-overview" role="status"></div>
+      <div id="ra-context" class="rc-context" hidden></div>
+      <p id="ra-message" class="status" role="status"></p>
+      <div id="ra-detail" class="rc-detail" hidden></div>
+      <details id="ra-settings" class="rc-settings"><summary>Simulation settings</summary>
+        <div class="rc-fields">
+          <label>Drive profile<select id="ra-media"><option value="hdd">HDD</option><option value="ssd">SATA SSD</option><option value="nvme">NVMe SSD</option><option value="custom">Custom</option></select></label>
+          <label>Read MB/s<input id="ra-read" type="number" min="1" max="50000" value="200"></label>
+          <label>Write MB/s<input id="ra-write" type="number" min="1" max="50000" value="180"></label>
+          <label>4K IOPS / disk<input id="ra-iops" type="number" min="1" max="10000000" value="100"></label>
+          <label>Network Gbit/s<select id="ra-network"><option value="0">Local</option><option>1</option><option>2.5</option><option>10</option><option>25</option><option>40</option><option>100</option></select></label>
+          <label>Rebuild MB/s<input id="ra-speed" type="number" min="1" max="50000" value="150"></label>
+          <label>Occupancy <output id="ra-fill-out">50%</output><input id="ra-fill" type="range" min="1" max="100" value="50"></label>
+          <label class="rc-check"><input id="ra-auto" type="checkbox"> Auto-activate spare on failure</label>
         </div>
-        <button id="ra-create" type="button">Build / reset pool</button>
-        <p class="muted" id="ra-config-msg" role="status">Building replaces the simulation.</p>
-        <details open><summary>Drive and workload</summary>
-          <label for="ra-media">Drive preset</label><select id="ra-media"><option value="hdd">HDD</option><option value="ssd">SATA SSD</option><option value="nvme">NVMe SSD</option><option value="custom">Custom</option></select>
-          <div class="raid-fields"><div><label for="ra-read">Read MB/s</label><input id="ra-read" type="number" min="1" max="50000" value="200"></div><div><label for="ra-write">Write MB/s</label><input id="ra-write" type="number" min="1" max="50000" value="180"></div><div><label for="ra-iops">4K IOPS / disk</label><input id="ra-iops" type="number" min="1" max="10000000" value="100"></div><div><label for="ra-network">Link Gbit/s</label><select id="ra-network"><option value="0">Local (uncapped)</option><option value="1">1</option><option value="2.5">2.5</option><option value="10">10</option><option value="25">25</option><option value="40">40</option><option value="100">100</option></select></div></div>
-          <label for="ra-fill">Data occupancy: <output id="ra-fill-out">50%</output></label><input id="ra-fill" type="range" min="1" max="100" value="50">
-          <label for="ra-speed">Effective rebuild rate (MB/s)</label><input id="ra-speed" type="number" min="1" max="50000" value="150">
-        </details>
-      </div>
-      <div class="panel raid-main">
-        <div class="panel-head"><h3>Storage enclosure</h3><button id="ra-undo" class="secondary small" type="button">Undo</button></div>
-        <div id="ra-health" class="raid-health" role="status"></div>
-        <p id="ra-health-desc" class="muted"></p>
-        <div id="ra-bays"></div>
-        <div class="panel-head"><h3>Hot spares</h3><button id="ra-add-spare" class="secondary small" type="button">+ Put in spare</button></div>
-        <div id="ra-spare-bays" class="raid-bays"></div>
-        <label class="raid-check"><input id="ra-auto" type="checkbox"> Automatically activate spare after simulated failure</label>
-        <div class="raid-selected">
-          <h3 id="ra-selected">Select a drive</h3>
-          <label for="ra-replace-size">Replacement / new disk size (TB)</label><input id="ra-replace-size" type="number" min=".001" max="1000" step="any" value="8">
-          <div class="actions" id="ra-actions"><button id="ra-disconnect" type="button" class="secondary">Disconnect</button><button id="ra-reconnect" type="button" class="secondary">Reconnect</button><button id="ra-fail" type="button" class="secondary">Fail permanently</button><button id="ra-replace" type="button">Put in drive</button><button id="ra-use-spare" type="button" class="secondary">Activate hot spare</button><button id="ra-use-distributed" type="button" class="secondary" hidden>Use distributed spare</button></div>
-          <p class="muted" id="ra-action-msg" role="status"></p>
-        </div>
-        <div id="ra-zexpand" hidden>
-          <div class="actions"><button id="ra-scrub" type="button" class="secondary">Scrub pool</button><button id="ra-expand" type="button" class="secondary">+ Expand selected RAIDZ vdev</button></div>
-          <details><summary>Add a ZFS data vdev</summary><div class="raid-fields"><div><label for="ra-group-type">Layout</label><select id="ra-group-type"></select></div><div><label for="ra-group-width">Drives</label><input id="ra-group-width" type="number" min="1" max="60" value="2"></div></div><button id="ra-add-group" class="secondary" type="button">+ Add vdev</button><p class="muted">Adding a vdev increases capacity and creates another pool-critical group. Existing data is not automatically rebalanced.</p></details>
-          <details><summary>Advanced ZFS devices</summary><div class="raid-fields"><div><label for="ra-aux-role">Role</label><select id="ra-aux-role"><option value="cache">L2ARC cache</option><option value="log">SLOG</option><option value="special">Special vdev</option></select></div><div><label for="ra-aux-width">Drives</label><input id="ra-aux-width" type="number" min="1" max="3" value="1"></div></div><button id="ra-add-aux" type="button" class="secondary">+ Add device group</button><p class="muted">Cache loss is nonfatal. SLOG loss can affect pending synchronous writes; replay/import behavior is not modeled. Losing a complete special vdev can lose the whole pool. Special capacity is not counted as ordinary data storage here.</p></details>
-        </div>
-        <div id="ra-job" class="raid-job" hidden>
-          <div class="panel-head"><h3 id="ra-job-title"></h3><strong id="ra-job-percent"></strong></div>
-          <progress id="ra-progress" value="0" max="100"></progress>
-          <p class="muted" id="ra-eta"></p>
-          <div class="actions"><button id="ra-play" type="button" class="secondary">Play accelerated</button><button id="ra-step" type="button" class="secondary">Advance 25%</button><button id="ra-complete" type="button">Finish simulation</button></div>
-        </div>
-        <details><summary>Event log</summary><ol id="ra-log" class="raid-log"></ol></details>
-      </div>
-      <div class="panel raid-analysis">
-        <h3>Live analysis</h3>
-        <div class="raid-metrics" id="ra-capacity"></div>
-        <div id="ra-cap-bar" class="raid-bar" aria-label="Capacity breakdown"></div><p class="muted" id="ra-cap-legend"></p>
-        <h3>Sequential throughput</h3><div id="ra-performance"></div>
-        <h3>Random 4K IOPS</h3><div id="ra-random"></div>
-        <p id="ra-perf-note" class="muted"></p>
-        <details><summary>Performance assumptions</summary><p>Healthy, uncached, balanced parallel workload estimates; RAIDZ parity groups model random IOPS near one disk per vdev. Mirror reads assume parallel requests; single-stream reads may be slower. Conventional parity writes model small random write penalties. Network cap is theoretical line rate, not measured throughput. No caching, compression, controller, protocol or rebuild contention model.</p></details>
-        <div id="ra-memory">
-          <h3>ZFS memory planner</h3>
-          <div class="raid-fields"><div><label for="ra-ram">Installed RAM (GiB)</label><input id="ra-ram" type="number" min="1" max="16384" value="16"></div><div><label for="ra-workload">Workload</label><select id="ra-workload"><option value="home">Home NAS</option><option value="multi">Multi-user</option><option value="heavy">VM / heavy I/O</option></select></div></div>
-          <details><summary>ARC, L2ARC and dedup</summary><div class="raid-fields"><div><label for="ra-apps">Apps / VMs (GiB)</label><input id="ra-apps" type="number" min="0" max="16384" value="0"></div><div><label for="ra-cache">L2ARC (GiB)</label><input id="ra-cache" type="number" min="0" max="1000000" value="0"></div><div><label for="ra-block">Avg block (KiB)</label><input id="ra-block" type="number" min="4" max="1024" value="128"></div><div><label for="ra-unique">Unique dedup data (TiB)</label><input id="ra-unique" type="number" min="0" max="60000" step="any" placeholder="Auto from occupancy"></div></div><label class="raid-check"><input id="ra-dedup" type="checkbox"> Dedup enabled</label><label class="raid-check"><input id="ra-ecc" type="checkbox"> ECC RAM</label><p class="muted">Planning estimates, not requirements. ARC adapts to available RAM. L2ARC assumes 100 B/header, DDT 320 B/unique block; blank unique data estimates from pool occupancy. Real metadata varies. ECC is recommended, not required.</p></details>
-          <div id="ra-memory-result"></div>
-        </div>
-        <p class="muted">Simulation only. RAID is not backup.</p>
-      </div>
+      </details>
+      <details id="ra-events" hidden><summary>Event log</summary><ol id="ra-log" class="raid-log"></ol></details>
+      <p class="muted">Simulation only · RAID is not backup · <a href="/docs/#raid">Guide &amp; assumptions</a></p>
     </div>
   </section>
 </main>
