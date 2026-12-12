@@ -1,6 +1,6 @@
 # LittleTools
 
-A small developer workbench at **https://tools.chriscyanya.com**, reached from the Tools key on link.chriscyanya.com. Twenty-eight tool tabs, no accounts, nothing for visitors to configure, no tracking.
+A small developer workbench at **https://tools.chriscyanya.com**, reached from the Tools key on link.chriscyanya.com. Twenty-seven tool tabs, no accounts, nothing for visitors to configure, no tracking.
 
 | Key | Tool | What it does | Runs on |
 |---|---|---|---|
@@ -9,7 +9,7 @@ A small developer workbench at **https://tools.chriscyanya.com**, reached from t
 | 3 | SQL | SQLite with a sample shop, an Add table editor for generating queryable test data and exporting CSV or Excel, schema cards (columns, types, keys, click to insert, per-column profile), paste spreadsheet cells (Excel, Google Sheets) or CSV, or import a CSV file, an automatic chart of each result, histograms included (SVG / PNG), CSV / Markdown export | Browser (sql.js WASM) |
 | 4 | JSON | Color-coded input and output; format, minify, sort, escape, errors, paths, collapsible tree and raw view | Browser |
 | 5 | Decode | JWTs, Base64/Base64URL, URLs, percent-encoding, timestamps; URL builder with editable query parameters | Browser |
-| 6 | Mock API | Paste or edit up to 10 synthetic JSON routes and serve them at a temporary URL | `littletools-mock` Worker, embedded |
+| 6 | Mock (API / MCP) | Paste or edit up to 10 synthetic JSON routes and serve them at a temporary URL; MCP mode provides tool schemas, fault injection and live traces | `littletools-mock` Worker, embedded |
 | 7 | Webhooks | Temporary URL, editable JSON samples and live captures with collapsible JSON | `littletools-live-webhook` Worker, embedded |
 | 8 | Endpoint Lab | OpenAI-compatible model, REST and MCP diagnostics, conditional authentication and request fields, color-coded JSON, gateway comparison; load check that ramps parallel requests and flags what breaks, from the browser or `node loadcheck.mjs` | Browser (direct requests); terminal |
 | 9 | Transfer | Text (64 KiB) and/or one file (25 MiB), encrypted in the browser, picked up once with a six-digit code within 5 minutes | `littletools-paste` Worker, embedded |
@@ -18,17 +18,14 @@ A small developer workbench at **https://tools.chriscyanya.com**, reached from t
 | C | Cost | What a batch of LLM calls costs: text generation with prompt caching and the batch API, or embeddings with chunk overlap; tokens from a pasted document; budget at a percentile, per document and for the whole batch. Optional AI-assisted setup fills in current prices as JSON | Browser |
 | D | Devices | Keyboard (every key, how many held at once), webcam (resolution, fps, snapshot), mic (level, 10-second record and playback) and left/right speaker tones. Nothing is uploaded; streams stop when you switch tools | Browser |
 | X | Convert | Images between PNG, JPG and WebP (reads HEIC, SVG, AVIF), images to one PDF, spreadsheets between XLSX, CSV, TSV and JSON, Markdown to HTML | Browser (SheetJS, marked, libheif WASM; vendored) |
-| P | Prompts | Save each version of a prompt and diff any two: timeline of versions sized by tokens, word or line diff, ignore whitespace, the unsaved draft compared live, secret warning on save, JSON export and import. Kept in localStorage | Browser |
-| M | Mock MCP | Troubleshooting workspace: temporary MCP endpoint, auth and transport controls, color-coded tool schemas/responses, raw configuration, fault injection, live traffic filters and 12 optional examples | `littletools-mcp` Worker, embedded |
 | H | HAR | Drop a browser network export: requests by status (click to filter), a timeline you drag to zoom, calls grouped by route with p50/p95, a plain-language likely cause per error (empty 401, expired token, CORS, blocked by an extension), decoded bearer claims and request IDs. Copy any request as curl, Python or a ticket block, and download a redacted HAR. Third parties and known trackers contacted, with cookies they set. Nothing is uploaded or saved | Browser |
-| F | Diff | Disposable text or JSON comparison; line/word modes, JSON key-order normalization, highlighted changes | Browser |
+| F | Diff | Words, Lines and JSON comparison; Instagram relationship exports and Versions (saved prompt history with token timeline and diff) | Browser |
 | N | Cron | Color-coded day/week/month cron planner, expression copy/import, presets and next ten runs in UTC and browser local time | Browser |
 | B | Hash | SHA-256/384/512 or legacy SHA-1 for text and files, optional checksum verification | Browser (Web Crypto) |
 | T | Data | CSV/TSV/JSON array preview, filtering, sorting, column selection, CSV/JSON export; Profile (missing values, types, quick stats, warnings, drop/fill) and hand-off via Scratchpad copy history | Browser |
 | A | Algorithms | Interactive split/sample, weighted ranking, fuzzy matching, preference allocation, exact budget selection, balanced groups, binary classification threshold explorer, availability matching, proportional allocation, expense settlement, ranked voting, Monte Carlo, outlier detection and A/B testing with sample size planning; CSV/TSV/JSON input and CSV export | Browser |
 
 | U | IP & Ports | See what any site learns from a visit (network, IP location, TLS and headers, browser fingerprint, refreshable VPN-off baseline comparison, network/timezone heuristics, WebRTC candidate test, rough uniqueness score), HTTPS latency/jitter with baseline comparison, DNS/PTR lookup via public Cloudflare resolver, port presets; then check up to six TCP ports on your own IP or a configured homelab IP | Isolated Worker ([configuration](workers/ip-ports/README.md)) + browser |
-| I | Instagram | Compare followers and following exports; non-reciprocal accounts and mutuals, search, copy and CSV export | Browser |
 | L | Files | Local large file split/join, batch rename copies, duplicate fingerprint groups, CSV/JSONL split/merge, dummy files, PDF merge/extract/reorder, ZIP creation/extraction, file signature inspection and authenticated password encryption | Browser (PDF-lib, zip.js vendored) |
 | K | Color | Dual light/dark semantic palettes, color picking and HEX/RGB/HSL conversion, live previews, contrast, harmonies, local image sampling, CSS/Tailwind/JSON/AI export and theme import | Browser |
 | J | RAID | Interactive RAID/JBOD/ZFS layout, capacity and performance planner, drive failures, spares, resilver and expansion simulation, memory estimates | Browser |
@@ -59,6 +56,12 @@ Instagram comparison accepts named followers/following JSON or HTML files from a
 Algorithms uses the existing Data parser and CSV export, with no new dependencies or services. Inputs remain in tab memory. General Data limits apply; ranking and groups cap at 1,000 rows, fuzzy matching at 200 values per list (128 characters each and bounded comparison work), preferences at 100 people / 30 choices, budget at 24 items, classification is binary. Availability caps at 500 intervals and 100 people; proportional allocation at 200 recipients; expenses at 100 people; voting at 1,000 ballots / 30 candidates; simulation at 50 components / 4,000 samples; A/B at two variants. See the public guide for algorithms and assumptions.
 
 The global Scratchpad is a non-modal notes/checklist overlay outside the tab router. It keeps content while switching tools, uses tab memory by default, and optionally persists to localStorage only after explicit opt-in. No uploads or sync; saved text is not encrypted. The panel resizes diagonally from a top-left grip (pointer, arrow keys, double-click to reset), clamped to the window; the size is kept only with Remember. Up to ten renameable note tabs, 20,000 characters per note, and 100 tasks of 300 characters each. Markdown preview supports highlighted fenced code; Beautify explicitly formats closed top-level fences for JSON, YAML, SQL (dialect labels supported), Python, JavaScript, TypeScript, HTML, CSS/SCSS and Markdown. Unsupported/invalid blocks remain unchanged. Highlight.js, Prettier, SQL Formatter and Ruff WASM are pinned, locally vendored and loaded on demand; no code is executed. Existing single notes migrate automatically. Random characters support 1–1,000 characters per result; quantity up to 100. No LLM or external corpus.
+
+## Consolidated navigation
+
+Diff has Words, Lines, JSON, Instagram and Versions in one selector. Instagram compares followers and following; Versions retains the existing local prompt library, timeline, import/export and draft comparison. Mock has API and MCP mode buttons; the existing isolated Workers and their lifetimes, authentication and limits are unchanged. Switching modes does not reset inputs or reload existing frames. Legacy #instagram (I), #prompts (P), #mcp (M) links and shortcuts remain; F and 6 open Diff and Mock.
+
+Smoke test: switch every Diff mode, check JSON Example, save and compare two prompt versions, load Instagram Example, return to text without losing input, check old links and shortcuts. Switch Mock API/MCP and back without losing the frame, check selected navigation and phone/desktop layout.
 
 ## Layout
 

@@ -14,7 +14,7 @@ const defer=(fn,ms=180)=>{let timer;return()=>{clearTimeout(timer);timer=setTime
 const sampleA='{\n  "status": "pending",\n  "items": [1, 2],\n  "retry": false\n}';
 const sampleB='{\n  "status": "paid",\n  "items": [1, 2, 3],\n  "retry": true\n}';
 function renderDiff(){
-  const mode=value('qd-mode');$('qd-ws').disabled=mode==='json';
+  const mode=value('qd-mode');if(!['words','lines','json'].includes(mode))return;$('qd-ws').disabled=mode==='json';
   const a=value('qd-a'),b=value('qd-b'),left=$('qd-left'),right=$('qd-right');
   left.replaceChildren();right.replaceChildren();
   if(!a&&!b){status('qd-status','Paste two inputs.');return;}
@@ -37,7 +37,7 @@ function initDiff(){
   const later=defer(renderDiff);
   for(const id of ['qd-a','qd-b'])listen(id,'input',later);
   for(const id of ['qd-mode','qd-ws'])listen(id,'change',renderDiff);
-  $('qd-sample').onclick=()=>{set('qd-mode','json');set('qd-a',sampleA);set('qd-b',sampleB);renderDiff();};
+  $('qd-sample').onclick=()=>{set('qd-mode','json');set('qd-a',sampleA);set('qd-b',sampleB);renderDiff();$('qd-mode').dispatchEvent(new Event('change'));};
   $('qd-swap').onclick=()=>{const a=value('qd-a');set('qd-a',value('qd-b'));set('qd-b',a);renderDiff();};
   $('qd-clear').onclick=()=>{set('qd-a','');set('qd-b','');renderDiff();};
   renderDiff();
@@ -326,3 +326,5 @@ function initData(){
 }
 export function show(id){if(id==='cron'&&!value('qc-start'))renderCron();}
 export function init(){initDiff();initCron();initHash();initUrl();initData();}
+
+export function refreshDiff(){renderDiff();}

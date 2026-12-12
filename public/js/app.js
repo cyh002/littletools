@@ -20,13 +20,14 @@ import * as prompts from './labs/prompts.js?v=2';
 import * as har from './labs/har.js?v=3';
 
 import * as cronPlan from './labs/cron-plan.js?v=2';
-import * as quick from './labs/quick.js?v=6';
+import * as quick from './labs/quick.js?v=7';
 import * as algorithms from './labs/algorithms.js?v=6';
 import * as instagram from './labs/instagram.js?v=2';
 import * as scratchpad from './scratchpad.js?v=5';
 import * as files from './labs/files.js?v=8';
 import {jsonEditor} from './pretty-json.js?v=3';
 
+const DIFF_MODES = ['words', 'lines', 'json'];
 const LABS = ['generate', 'regex', 'sql', 'json', 'decode', 'mock', 'webhook', 'endpoint', 'paste', 'calc', 'vram', 'cost', 'devices', 'convert', 'prompts', 'har', 'mcp', 'diff', 'cron', 'hash', 'data', 'algorithms', 'instagram', 'ip-ports', 'security', 'files', 'tree', 'color', 'raid', 'word'];
 
 // Mock API, Webhooks and Transfer run on their own isolated origins and are embedded here.
@@ -55,9 +56,29 @@ function show() {
   if (id === 'repotree') id = 'tree'; // Legacy bookmark.
   if (id === 'http') id = 'endpoint'; // Legacy bookmark: reference now linked from Endpoint Lab.
   if (!LABS.includes(id)) id = LABS[0];
+  const diffMode = document.getElementById('qd-mode');
+  const diffGroup = ['diff', 'instagram', 'prompts'].includes(id);
+  const mockGroup = ['mock', 'mcp'].includes(id);
+  if (id === 'diff') {
+    const requested = new URLSearchParams(location.hash.split('?')[1] || '').get('mode');
+    diffMode.value = DIFF_MODES.includes(requested) ? requested : (DIFF_MODES.includes(diffMode.value) ? diffMode.value : 'lines');
+  } else if (id === 'instagram') diffMode.value = 'instagram';
+  else if (id === 'prompts') diffMode.value = 'versions';
+  const groupHeader = document.getElementById('diff-heading');
+  const mockHeader = document.getElementById('mock-heading');
+  groupHeader.hidden = !diffGroup;
+  mockHeader.hidden = !mockGroup;
+  if (diffGroup) document.getElementById(id).before(groupHeader);
+  if (mockGroup) document.getElementById(id).before(mockHeader);
+  for (const link of mockHeader.querySelectorAll('[data-mock-mode]')) {
+    if (link.dataset.mockMode === id) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  const navId = diffGroup ? 'diff' : mockGroup ? 'mock' : id;
+  if (id === 'diff') quick.refreshDiff();
   for (const lab of document.querySelectorAll('.lab')) lab.hidden = lab.id !== id;
   for (const t of document.querySelectorAll('[data-tab]')) {
-    if (t.dataset.tab === id) {
+    if (t.dataset.tab === navId) {
       t.setAttribute('aria-current', 'page');
       t.scrollIntoView({ block: 'nearest', inline: 'nearest' }); // keeps the key visible in the phone's scrolling row
     }
@@ -90,6 +111,10 @@ document.addEventListener('keydown', (e) => {
 
 for (const lab of [ipPorts, regex, sql, json, decode, endpoint, generate, calc, vram, cost, devices, convert, prompts, har, quick, cronPlan, algorithms, instagram, security, scratchpad, files, repotree, color, raid, word]) lab.init();
 for (const id of ['vr-ai-json','vr-config','co-ai-json']) jsonEditor(document.getElementById(id));
+document.getElementById('qd-mode').addEventListener('change', e => {
+  const mode = e.target.value;
+  location.hash = mode === 'instagram' ? 'instagram' : mode === 'versions' ? 'prompts' : 'diff?mode=' + mode;
+});
 window.addEventListener('hashchange', show);
 show();
 
