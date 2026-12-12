@@ -20,7 +20,7 @@ import * as convert from './labs/convert.js?v=4';
 import * as prompts from './labs/prompts.js?v=2';
 import * as har from './labs/har.js?v=3';
 
-import * as cronPlan from './labs/cron-plan.js?v=2';
+import * as cronPlan from './labs/cron-plan.js?v=3';
 import * as quick from './labs/quick.js?v=7';
 import * as algorithms from './labs/algorithms.js?v=6';
 import * as instagram from './labs/instagram.js?v=2';
