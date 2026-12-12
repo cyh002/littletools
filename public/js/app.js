@@ -1,5 +1,5 @@
 // Entry point: wires up every lab and switches between them with the URL hash (#regex, #sql, …).
-import * as repotree from './labs/repotree.js?v=1';
+import * as repotree from './labs/repotree.js?v=2';
 import * as security from './labs/security.js?v=2';
 import * as ipPorts from './labs/ip-ports.js?v=6';
 import * as regex from './labs/regex.js?v=4';
@@ -23,7 +23,7 @@ import * as scratchpad from './scratchpad.js?v=5';
 import * as files from './labs/files.js?v=8';
 import {jsonEditor} from './pretty-json.js?v=3';
 
-const LABS = ['generate', 'regex', 'sql', 'json', 'decode', 'mock', 'webhook', 'endpoint', 'paste', 'calc', 'vram', 'cost', 'devices', 'convert', 'prompts', 'har', 'mcp', 'diff', 'cron', 'hash', 'data', 'algorithms', 'instagram', 'ip-ports', 'security', 'files', 'repotree'];
+const LABS = ['generate', 'regex', 'sql', 'json', 'decode', 'mock', 'webhook', 'endpoint', 'paste', 'calc', 'vram', 'cost', 'devices', 'convert', 'prompts', 'har', 'mcp', 'diff', 'cron', 'hash', 'data', 'algorithms', 'instagram', 'ip-ports', 'security', 'files', 'tree'];
 
 // Mock API, Webhooks and Transfer run on their own isolated origins and are embedded here.
 // A frame may only tell us its height; anything else is ignored.
@@ -48,6 +48,7 @@ function loadFrame(id) {
 function show() {
   // The hash can carry lab state after a "?", e.g. #regex?p=…
   let id = location.hash.slice(1).split('?')[0];
+  if (id === 'repotree') id = 'tree'; // Legacy bookmark.
   if (id === 'http') id = 'endpoint'; // Legacy bookmark: reference now linked from Endpoint Lab.
   if (!LABS.includes(id)) id = LABS[0];
   for (const lab of document.querySelectorAll('.lab')) lab.hidden = lab.id !== id;
@@ -76,7 +77,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'p' || e.key === 'P') { location.hash = 'prompts'; return; }
   if (e.key === 'h' || e.key === 'H') { location.hash = 'har'; return; }
   if (e.key === 'm' || e.key === 'M') { location.hash = 'mcp'; return; }
-  const quickKeys={f:'diff',n:'cron',b:'hash',t:'data',a:'algorithms',i:'instagram',u:'ip-ports',s:'security',l:'files',r:'repotree'};
+  const quickKeys={f:'diff',n:'cron',b:'hash',t:'data',a:'algorithms',i:'instagram',u:'ip-ports',s:'security',l:'files',r:'tree'};
   if (Object.hasOwn(quickKeys,e.key.toLowerCase())) { location.hash=quickKeys[e.key.toLowerCase()]; return; }
   if (!/^\d$/.test(e.key)) return;
   const n = e.key === '0' ? 10 : Number(e.key);
