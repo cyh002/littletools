@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=48">
-  <script type="module" src="/js/app.js?v=72"></script>
+  <link rel="stylesheet" href="/style.css?v=49">
+  <script type="module" src="/js/app.js?v=73"></script>
 </head>
 <body>
 <header class="top">
@@ -1367,11 +1367,30 @@ ORDER BY total_spend DESC;</textarea>
     <div class="section-head"><h2>Word Counter</h2><span class="tag local">in browser</span></div>
     <div class="panel wc-shell">
       <div class="wc-metrics"><button id="wc-words" class="secondary small">0 words</button><span id="wc-chars">0 chars</span><button id="wc-fillers" class="secondary small">0 potential fillers</button><span id="wc-read">0 min read</span></div>
-      <div class="wc-toolbar"><label>Lens <select id="wc-lens"><option value="edit">Edit</option><option value="focus">Focus reading</option><option value="speech">Speech</option><option value="ai">AI patterns</option><option value="frequency">Frequency</option></select></label><button id="wc-copy" class="secondary small">Copy</button><button id="wc-undo" class="secondary small" disabled>Undo</button><button id="wc-clear" class="secondary small">Clear</button></div>
+      <div class="wc-toolbar"><div id="wc-lens" class="wc-lenses" role="group" aria-label="Reading lens"><button class="secondary small" data-wc-lens="edit" aria-pressed="true">Edit</button><button class="secondary small" data-wc-lens="focus" aria-pressed="false">Focus</button><button class="secondary small" data-wc-lens="speech" aria-pressed="false">Speech</button><button class="secondary small" data-wc-lens="ai" aria-pressed="false">AI patterns</button><button class="secondary small" data-wc-lens="frequency" aria-pressed="false">Frequency</button></div><button id="wc-copy" class="secondary small">Copy</button><button id="wc-undo" class="secondary small" disabled>Undo</button><button id="wc-clear" class="secondary small">Clear</button></div>
+      <div id="wc-transform" class="wc-actions" aria-label="Text transformations">
+        <div class="wc-action-group"><span class="wc-group-label">Cleanup</span><div class="wc-action-row">
+          <button class="secondary" data-wc-op="deai" title="Normalize em dashes, smart quotes, bold markup and blank lines">De-AI cleanup</button>
+          <button class="secondary" data-wc-op="dashes" aria-label="Replace em dashes with commas">— → ,</button>
+          <button class="secondary" data-wc-op="spaces">Tidy spaces</button>
+          <button class="secondary" data-wc-op="hesitation">Remove um / uh</button>
+          <button class="secondary" data-wc-op="timestamps">Strip timestamps</button>
+          <button class="secondary" data-wc-op="punctuation">Strip punctuation</button>
+        </div></div>
+        <div class="wc-action-group"><span class="wc-group-label">Case</span><div class="wc-action-row">
+          <button class="secondary" data-wc-op="lower" aria-label="Lowercase">abc</button>
+          <button class="secondary" data-wc-op="upper" aria-label="Uppercase">ABC</button>
+          <button class="secondary" data-wc-op="title" aria-label="Title case">Title Case</button>
+          <button class="secondary" data-wc-op="sentence">Sentence case</button>
+          <button class="secondary" data-wc-op="invert" aria-label="Invert case">aBc ↔ AbC</button>
+        </div></div>
+        <details><summary>Code naming &amp; line operations</summary><div class="wc-action-row">
+          <button class="secondary" data-wc-op="snake">snake_case</button><button class="secondary" data-wc-op="kebab">kebab-case</button><button class="secondary" data-wc-op="camel">camelCase</button><button class="secondary" data-wc-op="pascal">PascalCase</button><button class="secondary" data-wc-op="constant">CONSTANT_CASE</button><button class="secondary" data-wc-op="sort">Sort lines</button><button class="secondary" data-wc-op="dedupe">Deduplicate lines</button>
+        </div></details>
+      </div>
       <textarea id="wc-source" rows="12" maxlength="50000" placeholder="Paste writing or an interview transcript…" aria-label="Text to analyze"></textarea>
       <div id="wc-view" class="wc-reading" tabindex="0" aria-label="Reading lens preview" hidden></div>
       <p id="wc-selection" class="muted" aria-live="polite"></p><p id="wc-status" role="status"></p>
-      <div class="wc-toolbar"><label>Transform <select id="wc-transform"><option value="">Choose action…</option><optgroup label="Cleanup"><option value="deai">De-AI punctuation / bold</option><option value="dashes">Replace em dashes</option><option value="spaces">Normalize whitespace</option><option value="hesitation">Remove um / uh / erm</option><option value="timestamps">Remove timestamp lines</option><option value="punctuation">Remove punctuation</option></optgroup><optgroup label="Case"><option value="lower">lowercase</option><option value="upper">UPPERCASE</option><option value="title">Title Case</option><option value="sentence">Sentence case</option><option value="invert">Invert case</option><option value="snake">snake_case</option><option value="kebab">kebab-case</option><option value="camel">camelCase</option><option value="pascal">PascalCase</option><option value="constant">CONSTANT_CASE</option></optgroup><optgroup label="Lines"><option value="sort">Sort lines</option><option value="dedupe">Deduplicate lines</option></optgroup></select></label></div>
       <details id="wc-detail"><summary>Inspect words and phrases</summary><p id="wc-rate" class="muted"></p><label>Report <select id="wc-report"><option value="frequency">Content words</option><option value="fillers">Potential fillers</option><option value="phrases">Repeated phrases (2–5 words)</option><option value="ai">AI-style expressions</option></select></label><div id="wc-ranks" class="wc-ranks"></div><p class="muted">Phrase matches are not a judgment of speech quality or evidence of AI authorship.</p></details>
       <details><summary>Find, replace and custom fillers</summary><label>Find (literal)<input id="wc-find"></label><label>Replace with<input id="wc-replacement"></label><button id="wc-replace" class="secondary small">Replace all</button><label>Custom filler phrase<input id="wc-custom" maxlength="120"></label><button id="wc-add" class="secondary small">Add phrase</button><div id="wc-dictionary" class="wc-ranks"></div></details>
       <p class="muted">Focus dims common function words; logic words remain emphasized. Speech and AI lenses highlight candidate phrases. Text is not saved or uploaded; custom phrases are stored locally. Transformations can be undone.</p>

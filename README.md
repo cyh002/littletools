@@ -158,4 +158,4 @@ Keep tools independent: no shared databases or credentials, no sensitive data, n
 
 ### Word Counter
 
-Browser-local text counting, English filler and phrase frequency, focus/speech/AI/frequency reading lenses, literal replacement, case and cleanup transformations with undo. No transcript persistence or upload; custom dictionary stored locally. Candidate phrases are not AI detection. Reading time assumes 220 words/minute.
+Browser-local text counting, English filler and phrase frequency, focus/speech/AI/frequency reading lenses, literal replacement, direct grouped case and cleanup transformations with undo. No transcript persistence or upload; custom dictionary stored locally. Candidate phrases are not AI detection. Reading time assumes 220 words/minute.
