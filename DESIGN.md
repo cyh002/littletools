@@ -4,6 +4,8 @@ Maximize utility while minimizing the user's cognitive effort. The interface sho
 
 ## Core principles
 
+- **Enrich the representation before expanding the interface.** Optimize total human perceptual and operational effort, not the number of visible elements or actions. Encode meaningful distinctions into existing surfaces (color, weight, spatial grouping, direct interaction) so important information is difficult to overlook. Every persistent control must earn its place through a distinct recurring user need; prefer useful defaults, contextual actions and progressive disclosure. Preserve accessibility, raw data fidelity and legibility; color alone must never carry essential meaning. Visual density is welcome when it reduces cognitive friction, not when it merely adds decoration.
+
 - **Tools do; Dumps teach.** Keep standalone educational references and animated conceptual explainers in LittleDumps. LittleTools retains actionable diagnostic feedback and contextual links to those explanations, not separate reference-only tabs.
 
 - **Convenience over comprehensiveness.** Optimize for time to useful result, like a disposable troubleshooting utility rather than a full professional suite. No install, registration or setup where avoidable; keep common paths short, preserve safety gates, and favor sensible limits over unnecessary complexity.
