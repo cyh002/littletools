@@ -62,3 +62,13 @@ test('Btrfs distinct-copy capacity and conversion waits for balance',()=>{
 test('reserved device failure cancels operation, independent disk identities remain unique',()=>{
  const t=newT();M.assign(t,[1,2,3],'raidz1',3);t.mode='simulate';M.extend(t,1,4,opt);assert.ok(M.diskAction(t,4,'fail'));assert.equal(q(t).job,null);assert.equal(M.locate(t,4).d.state,'failed');assert.equal(M.health(q(t)).state,'ONLINE');assert.equal(M.members(t).length,8);
 });
+
+test('new NAS enclosures start with four free drives and can grow',()=>{
+ for(const platform of ['', 'truenas', 'unraid']){
+  const t=M.topology(platform);
+  assert.equal(M.members(t).length,4);
+  assert.equal(t.pools.length,0);
+  assert.ok(M.addDisk(t,8));
+  assert.equal(M.members(t).length,5);
+ }
+});

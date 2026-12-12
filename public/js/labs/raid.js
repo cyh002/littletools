@@ -1,4 +1,4 @@
-import {layouts,MAX_DRIVES,health,capacity,perf,memory,startScrub,topology,members,locate,compatible,addDisk,assign,setSpare,dissolve,addRole,diskAction,replace,activateSpare,extend,canExtend,canAdd,combine,replaceWith,canReplace,returnSpare,canReturn,selectParity,addParity,canAddParity,step,totals} from './nas-model.js?v=2';
+import {layouts,MAX_DRIVES,health,capacity,perf,memory,startScrub,topology,members,locate,compatible,addDisk,assign,setSpare,dissolve,addRole,diskAction,replace,activateSpare,extend,canExtend,canAdd,combine,replaceWith,canReplace,returnSpare,canReturn,selectParity,addParity,canAddParity,step,totals} from './nas-model.js?v=3';
 const $=id=>document.getElementById('ra-'+id);
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const fmt=(n,d=1)=>Number(n).toLocaleString('en-US',{maximumFractionDigits:d});
@@ -308,7 +308,7 @@ export function init(){
  $('export').onclick=()=>{const content=JSON.stringify({version:1,events:records.map(r=>({message:r.message,topology:r.state.t,settings:r.state.settings,ram:r.state.ram}))},null,2),url=URL.createObjectURL(new Blob([content],{type:'application/json'})),a=el('a');a.href=url;a.download='nas-upgrade-plan.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  $('multi').onclick=()=>{if(touchPinned||multi){multi=false;selection([]);}else{multi=true;lastTap=null;draw();}};
  $('undo').onclick=()=>{stop();const h=history.pop();if(h){restore(h);record('Rewound one operation (simulation history).');report('Rewound one operation.');draw();}};
- $('reset').onclick=()=>{if(!confirm('Reset to eight unallocated drives? This abandons the current scenario.'))return;stop();act('Reset enclosure.',()=>{t=topology(t.platform);baseline=null;selected.clear();groupRefs=[];inspect=null;return true;});};
+ $('reset').onclick=()=>{if(!confirm('Reset to four unallocated drives? This abandons the current scenario.'))return;stop();act('Reset enclosure.',()=>{t=topology(t.platform);baseline=null;selected.clear();groupRefs=[];inspect=null;return true;});};
  $('media').onchange=()=>{const a={hdd:[200,180,100],ssd:[550,500,50000],nvme:[3500,3000,200000]}[$('media').value];if(a)['read','write','iops'].forEach((k,i)=>$(k).value=a[i]);drawDetails();};
  for(const k of ['read','write','iops','network','fill'])$(k).oninput=()=>{if(['read','write','iops'].includes(k))$('media').value='custom';$('fill-out').textContent=$('fill').value+'%';drawDetails();};
  for(const k of settingKeys)$(k).addEventListener('change',()=>{if(preview===null){record('Updated simulation setting: '+k+'.');drawHistory();}});

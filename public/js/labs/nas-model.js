@@ -14,7 +14,7 @@ const data=p=>p.groups[0].disks.filter(d=>!parity(d));
 const all=p=>p.groups[0].disks;
 export const isZ=p=>!!layouts[p.type]?.z;
 export const members=T.members,locate=T.locate,addDisk=T.addDisk;
-export function topology(platform='',n=8){return {...T.topology(n),platform,mode:'design'};}
+export function topology(platform='',n=4){return {...T.topology(n),platform,mode:'design'};}
 export function compatible(t,ids){
  const n=ids.length;if(!n||!t.platform||!ids.every(id=>{const x=locate(t,id);return x.free&&good(x.d)&&!x.d.spare;}))return [];
  const sizes=ids.map(id=>locate(t,id).d.size),equal=sizes.every(s=>s===sizes[0]);
