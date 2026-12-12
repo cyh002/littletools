@@ -53,3 +53,23 @@ jobs:
         env:
           FILE_BROWSER: ${{ matrix.browser }}
         run: node tests/e2e/files-real.mjs
+  python-real:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm i --no-save playwright@1.63.0
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Real Python, PyPI, file downloads, cancellation and network CSP
+        env:
+          PYTHON_BROWSER: ${{ matrix.browser }}
+        run: node tests/e2e/python-real.mjs
