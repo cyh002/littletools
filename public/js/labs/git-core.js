@@ -1,4 +1,4 @@
-export const palette=['#218739','#3478d4','#a855c9','#c07812'];
+export const palette=['#218739','#3478d4','#a855c9','#c07812','#df557c','#148b8b'];
 export const quote=s=>"'"+String(s).replaceAll("'","'\\''")+"'";
 export function sample(){
   const commits=[['a',[],'Initial commit'],['b',['a'],'Set up project'],['c',['b'],'Update README'],['d',['b'],'Add feature'],['e',['d'],'Test feature']].map(([id,parents,message])=>({id,parents,message}));
@@ -55,6 +55,43 @@ export function operation(state,kind,source,target){
     note='Source commits may get new IDs; target stays unchanged.';
   }else throw Error('Unknown operation.');
   return {state:next,commands,note};
+}
+// Connect exact commits. Never silently move a branch which points past the selected node.
+export function nodeOperation(state,kind,from,to){
+  const a=state.commits.find(c=>c.id===from),b=state.commits.find(c=>c.id===to);
+  if(!a||!b||from===to)throw Error('Select two different original commits.');
+  const existing=id=>state.branches.find(x=>x.tip===id);
+  const used=new Set(state.branches.map(x=>x.name));
+  const fresh=id=>{let name='git-plan-'+id.slice(0,12);while(used.has(name))name+='-new';used.add(name);return name;};
+  const source=existing(from),target=existing(to),sourceName=source?.name||fresh(from),targetName=target?.name||fresh(to);
+  const checkout=(branch,name,id)=>branch?'git switch '+quote(branch.name):'git switch -c '+quote(name)+' '+quote(id);
+  const ref=(branch,id)=>quote(branch?.name||id);
+  const replay=kind==='rebase',destination=replay?sourceName:targetName;
+  let commands;
+  if(replay)commands=checkout(source,sourceName,from)+' &&\ngit rebase '+ref(target,to);
+  else if(kind==='merge')commands=checkout(target,targetName,to)+' &&\ngit merge --no-ff '+ref(source,from);
+  else if(kind==='squash')commands=checkout(target,targetName,to)+' &&\ngit merge --squash '+ref(source,from)+' &&\ngit commit -m '+quote('Merge '+from.slice(0,12));
+  else if(kind==='cherry-pick')commands=checkout(target,targetName,to)+' &&\ngit cherry-pick '+quote(from);
+  else throw Error('Unknown operation.');
+  const note=(replay?!source:!target)?'Creates local branch '+destination+' at the selected commit; existing branch tips stay intact.':'Updates local branch '+destination+'.';
+  if(kind==='cherry-pick'&&a.parents.length>1)return {state,commands:'',unverified:true,note:'A merge commit needs a mainline parent; cherry-pick is unavailable for this node.'};
+  const next=structuredClone(state);
+  if(kind==='cherry-pick'){
+    const dest=next.branches.find(x=>x.name===targetName)||{name:targetName,tip:to};
+    if(!target)next.branches.push(dest);
+    let id='preview-'+(next.commits.length+1);while(next.commits.some(c=>c.id===id))id+='x';
+    next.commits.push({id,parents:[to],message:a.message});dest.tip=id;
+    return {state:next,commands,note:note+' Patch conflicts are not checked.'};
+  }
+  const fromAnc=ancestors(state,from),toAnc=ancestors(state,to);
+  if(![...fromAnc].some(id=>toAnc.has(id)))return {state,commands,unverified:true,note:note+' Common ancestor outside loaded history; commands only.'};
+  if(!source)next.branches.push({name:sourceName,tip:from});
+  if(!target)next.branches.push({name:targetName,tip:to});
+  try{
+    const result=operation(next,kind,sourceName,targetName);
+    result.state.branches=result.state.branches.filter(x=>x.name!==(!source&&!replay?sourceName:!target&&replay?targetName:null));
+    return {...result,commands:result.commands?commands:'',note:note+' '+result.note};
+  }catch(e){return {state,commands,unverified:true,note:note+' '+e.message+' Commands only.'};}
 }
 export function treeCommands(root,rows){
   const clean=s=>{const t=String(s).replace(/\/$/,'');if(!t||t==='.'||t==='..'||t.includes('/')||/[\u0000-\u001f\u007f]/.test(t))throw Error('Use single safe file or folder names.');return t;};

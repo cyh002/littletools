@@ -1295,3 +1295,6 @@ button.wc-rank[aria-pressed=true] .wc-rank-label{font-weight:700;text-decoration
 #gg-branches{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));max-height:9rem;gap:4px 12px;}
 #gg-branches label{min-width:0;overflow-wrap:anywhere;}
 #gg-filter{margin:8px 0;}
+
+#gg-panel .gg-node.gg-drop{outline:3px dashed currentColor;outline-offset:3px;}
+#gg-connection:empty{display:none;}
