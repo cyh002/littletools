@@ -54,7 +54,9 @@ export function extract(data,pointer){
  return data;
 }
 async function fetchBounded(fetcher,url,init={}){
- const response=await fetcher(url,{...init,redirect:'error',signal:AbortSignal.timeout(8000)});
+ const response=await fetcher(url,{...init,redirect:'manual',signal:AbortSignal.timeout(8000)});
+ // Older Workers runtimes lack redirect:error. Never follow or disclose redirect destinations.
+ if(response.status>=300&&response.status<400){if(response.body)await response.body.cancel().catch(()=>{});throw Error('Lab redirect rejected');}
  const raw=new TextDecoder().decode(await readBounded(response,24576));
  let body=raw;try{body=JSON.parse(raw);}catch{}
  return {status:response.status,body:raw===''?null:body,contentType:response.headers.get('content-type'),remaining:response.headers.get('x-mock-remaining')};
