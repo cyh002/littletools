@@ -705,9 +705,20 @@ try {
     await page.waitForFunction(()=>document.getElementById('qh-result').value.startsWith('ba7816bf'));
     await page.fill('#qh-expected','ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
     await page.locator('#qh-match',{hasText:'✓ Match'}).waitFor();
-    await page.goto(TOOLS+'#http'); // old bookmark goes to Endpoint Lab
+    await page.goto(TOOLS+'#http'); // HTTP defaults to Request
     await page.locator('#endpoint').waitFor();
-    assert.equal(await page.locator('[data-tab="http"]').count(),0);
+    assert.equal(await page.locator('[data-tab="http"][aria-current="page"]').count(),1);
+    assert.equal(await page.locator('#receive-modes').isVisible(),false);
+    await page.locator('[data-http-direction="receive"]').click();
+    await page.locator('#mock').waitFor();
+    assert.equal(await page.locator('#receive-modes a').count(),3);
+    await page.locator('[data-mock-mode="webhook"]').click();
+    await page.locator('#webhook').waitFor();
+    assert.equal(await page.locator('[data-mock-mode="webhook"][aria-current="page"]').count(),1);
+    await page.locator('[data-mock-mode="mcp"]').click();
+    await page.locator('#mcp').waitFor();
+    await page.locator('[data-http-direction="request"]').click();
+    await page.locator('#endpoint').waitFor();
     assert.equal(await page.locator('#ep-http-reference').getAttribute('href'),'https://dumps.chriscyanya.com/explorables/http-status.html');
     await page.goto(TOOLS+'#decode');
     await page.locator('.quick-url > summary').click();

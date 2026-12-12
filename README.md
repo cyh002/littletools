@@ -9,9 +9,9 @@ A small developer workbench at **https://tools.chriscyanya.com**, reached from t
 | 3 | SQL | SQLite with a sample shop, an Add table editor for generating queryable test data and exporting CSV or Excel, schema cards (columns, types, keys, click to insert, per-column profile), paste spreadsheet cells (Excel, Google Sheets) or CSV, or import a CSV file, an automatic chart of each result, histograms included (SVG / PNG), CSV / Markdown export | Browser (sql.js WASM) |
 | 4 | JSON | Color-coded input and output; format, minify, sort, escape, errors, paths, collapsible tree and raw view | Browser |
 | 5 | Decode | JWTs, Base64/Base64URL, URLs, percent-encoding, timestamps; URL builder with editable query parameters | Browser |
-| 6 | Mock (API / MCP) | Paste or edit up to 10 synthetic JSON routes and serve them at a temporary URL; MCP mode provides tool schemas, fault injection and live traces | `littletools-mock` Worker, embedded |
-| 7 | Webhooks | Temporary URL, editable JSON samples and live captures with collapsible JSON | `littletools-live-webhook` Worker, embedded |
-| 8 | Endpoint Lab | OpenAI-compatible model, REST and MCP diagnostics, conditional authentication and request fields, color-coded JSON, gateway comparison; load check that ramps parallel requests and flags what breaks, from the browser or `node loadcheck.mjs` | Browser (direct requests); terminal |
+| 6 / M | HTTP → Receive → API / MCP | Paste or edit up to 10 synthetic JSON routes and serve them at a temporary URL; MCP mode provides tool schemas, fault injection and live traces | `littletools-mock` Worker, embedded |
+| 7 | HTTP → Receive → Webhooks | Temporary URL, editable JSON samples and live captures with collapsible JSON | `littletools-live-webhook` Worker, embedded |
+| 8 | HTTP → Request (Endpoint Lab) | OpenAI-compatible model, REST and MCP diagnostics, conditional authentication and request fields, color-coded JSON, gateway comparison; load check that ramps parallel requests and flags what breaks, from the browser or `node loadcheck.mjs` | Browser (direct requests); terminal |
 | 9 | Transfer | Text (64 KiB) and/or one file (25 MiB), encrypted in the browser, picked up once with a six-digit code within 5 minutes | `littletools-paste` Worker, embedded |
 | 0 | Calc | Notepad calculator: one sum per line, named values, `k`/`M` suffixes, money and percentages, running totals; totals a pasted column | Browser |
 | V | VRAM | GPU memory to serve a model: weights, KV cache (GQA, MLA, sliding window), activations and overhead; max concurrent requests; presets, optional AI-assisted setup or a pasted config.json | Browser |
@@ -33,7 +33,7 @@ A small developer workbench at **https://tools.chriscyanya.com**, reached from t
 | — | Word Counter | Text cleanup with before/after previews, speech and frequency analysis, custom word groups, random sentences | Browser |
 | S | Security | HIBP candidate password range check, public DNS/email records (MX, SPF, DMARC, CAA, DS, optional DKIM), OSV exact-version advisory lookup | Browser (direct keyless APIs) |
 
-The standalone HTTP reference moved to [LittleDumps Explorables](https://dumps.chriscyanya.com/explorables/http-status.html). Endpoint Lab retains diagnostic guidance and links directly to status explanations. The old #http hash opens Endpoint Lab; no user data is sent to the reference.
+The standalone HTTP reference moved to [LittleDumps Explorables](https://dumps.chriscyanya.com/explorables/http-status.html). Endpoint Lab retains diagnostic guidance and links directly to status explanations. The #http hash opens HTTP → Request (Endpoint Lab); no user data is sent to the reference.
 
 How to use each tool: https://tools.chriscyanya.com/docs (source: `public/docs/`).
 
@@ -59,9 +59,9 @@ The global Scratchpad is a non-modal notes/checklist overlay outside the tab rou
 
 ## Consolidated navigation
 
-Diff has Words, Lines, JSON, Instagram and Versions in one selector. Instagram compares followers and following; Versions retains the existing local prompt library, timeline, import/export and draft comparison. Mock has API and MCP mode buttons; the existing isolated Workers and their lifetimes, authentication and limits are unchanged. Switching modes does not reset inputs or reload existing frames. Legacy #instagram (I), #prompts (P), #mcp (M) links and shortcuts remain; F and 6 open Diff and Mock.
+Diff has Words, Lines, JSON, Instagram and Versions in one selector. Instagram compares followers and following; Versions retains the existing local prompt library, timeline, import/export and draft comparison. HTTP groups Request (Endpoint Lab) and Receive (API, MCP, Webhooks); the existing isolated Workers and their lifetimes, authentication and limits are unchanged. Switching modes does not reset inputs or reload existing frames. Legacy #instagram (I), #prompts (P), #mcp (M) links and shortcuts remain; F opens Diff, 8 opens HTTP Request, 6 opens Receive API, and 7 opens Receive Webhooks.
 
-Smoke test: switch every Diff mode, check JSON Example, save and compare two prompt versions, load Instagram Example, return to text without losing input, check old links and shortcuts. Switch Mock API/MCP and back without losing the frame, check selected navigation and phone/desktop layout.
+Smoke test: switch every Diff mode, check JSON Example, save and compare two prompt versions, load Instagram Example, return to text without losing input, check old links and shortcuts. Switch HTTP Request and each Receive subtab and back without losing frames or inputs; check selected navigation, legacy hashes, shortcuts and phone/desktop layout.
 
 ## Layout
 
