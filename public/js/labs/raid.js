@@ -16,13 +16,13 @@ const val=(id,min,max)=>{const e=$(id),v=Number(e.value);if(!e.value.trim()||!Nu
 function metric(label,value){const n=el('div',undefined,'rc-metric');n.append(el('span',label),el('strong',value));return n;}
 function meter(label,v,max,unit,kind){const n=el('div',undefined,'rc-meter');n.dataset.kind=kind;const line=el('div',undefined,'rc-meter-label');line.append(el('span',label),el('strong',fmt(v)+' '+unit));const bar=el('progress');bar.max=Math.max(1,max);bar.value=v;bar.setAttribute('aria-label',label);n.append(line,bar);return n;}
 export function init(){
- let t=topology(),selected=new Set(),inspect=null,groupRefs=[],lastGroup=null,baseline=null,recording=false,records=[],preview=null,live=null,multi=false,anchor=null,modifierHeld=false,history=[],events=[],timer=null,activeMenu=null,dragId=null,ramPrefs={ram:16,workload:'home',apps:0,cache:null,block:128,unique:null,dedup:false,ecc:false};
+ let t=topology(),selected=new Set(),inspect=null,groupRefs=[],lastGroup=null,lastTap=null,touchPinned=false,touchInput=false,pointerBusy=false,redrawAfter=0,baseline=null,recording=false,records=[],preview=null,live=null,multi=false,anchor=null,modifierHeld=false,history=[],events=[],timer=null,activeMenu=null,dragId=null,ramPrefs={ram:16,workload:'home',apps:0,cache:null,block:128,unique:null,dedup:false,ecc:false};
  const report=msg=>$('message').textContent=msg;
  const opts=()=>({fill:val('fill',1,100)/100,speed:val('speed',1,50000)});
  const stop=()=>{if(timer!==null){clearInterval(timer);timer=null;}};
  const settingKeys=['media','read','write','iops','network','speed','fill','auto'];
  function snapshot(){return {t:structuredClone(t),selected:[...selected],inspect:inspect?{...inspect}:null,groupRefs:structuredClone(groupRefs),base:baseline?structuredClone(baseline.t):null,events:[...events],settings:Object.fromEntries(settingKeys.map(k=>[k,k==='auto'?$(k).checked:$(k).value])),ram:structuredClone(ramPrefs)};}
- function restore(s){t=structuredClone(s.t);selected=new Set(s.selected);inspect=s.inspect?{...s.inspect}:null;groupRefs=structuredClone(s.groupRefs||[]);events=[...s.events];for(const [k,v] of Object.entries(s.settings||{})){if(k==='auto')$(k).checked=v;else $(k).value=v;}if(s.ram)ramPrefs=structuredClone(s.ram);baseline=s.base?{...s,t:structuredClone(s.base),base:null,selected:[],groupRefs:[],inspect:null,events:[]}:null;}
+ function restore(s){touchPinned=false;lastTap=null;t=structuredClone(s.t);selected=new Set(s.selected);inspect=s.inspect?{...s.inspect}:null;groupRefs=structuredClone(s.groupRefs||[]);events=[...s.events];for(const [k,v] of Object.entries(s.settings||{})){if(k==='auto')$(k).checked=v;else $(k).value=v;}if(s.ram)ramPrefs=structuredClone(s.ram);baseline=s.base?{...s,t:structuredClone(s.base),base:null,selected:[],groupRefs:[],inspect:null,events:[]}:null;}
  function record(msg){if(!recording)return;if(records.length>=160){recording=false;report('Recording limit (160 events) reached. Export or clear history to continue.');return;}records.push({message:msg,state:snapshot()});}
  function transitions(before,msg){
   const notes=[];
@@ -42,28 +42,45 @@ export function init(){
  function act(msg,fn,{keep=false}={}){
   if(preview!==null){report('Return to live or branch from this snapshot first.');return false;}
   const before=snapshot();
-  try{if(!fn()){restore(before);report('Unavailable for this selection or state.');draw();return false;}save(before);const sentence=transitions(before,msg);log(sentence);record(sentence);if(!keep)activeMenu=null;report(sentence);draw();return true;}
+  try{if(!fn()){restore(before);report('Unavailable for this selection or state.');draw();return false;}save(before);touchPinned=false;lastTap=null;lastGroup=null;const sentence=transitions(before,msg);log(sentence);record(sentence);if(!keep)activeMenu=null;report(sentence);draw();return true;}
   catch(e){restore(before);report(e.message);draw();return false;}
  }
  function selectedIds(){return [...selected].sort((a,b)=>a-b);}
- function selection(ids,view=null){selected=new Set(ids);inspect=view;groupRefs=view?[view]:[];activeMenu=null;report('');draw();}
+ function clearPin(){touchPinned=false;lastTap=null;lastGroup=null;}
+ function selection(ids,view=null){selected=new Set(ids);inspect=view;groupRefs=view?[view]:[];if(!ids.length){clearPin();multi=false;}activeMenu=null;report('');draw();}
+ const refIds=r=>{const p=t.pools.find(x=>x.id===r.pid);return p?(r.g===null?allGroups(p):[allGroups(p)[r.g]]).filter(Boolean).flatMap(g=>g.disks.map(d=>d.id)):[];};
+ function syncRefs(){
+  groupRefs=groupRefs.filter(r=>{const ids=refIds(r);return ids.length&&ids.every(id=>selected.has(id));});
+  inspect=groupRefs.length===1&&refIds(groupRefs[0]).length===selected.size?groupRefs[0]:null;
+ }
+ // Touch clicks can replace their DOM node between taps. Track object identity,
+ // not a native dblclick event, and never run destructive desktop gestures on touch.
+ function tapGesture(key,e,ensure){
+  const touch=e&&(e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents||touchInput&&e.detail>0);
+  if(!touch){lastTap=null;return false;}
+  touchInput=true;lastGroup=null;
+  const now=performance.now(),second=lastTap?.key===key&&now-lastTap.at<=500;
+  if(second){lastTap=null;if(!multi&&!touchPinned){touchPinned=true;ensure();}report('');draw();return true;}
+  lastTap={key,at:now};return false;
+ }
  function choose(id,e){
-  const additive=e.ctrlKey||e.metaKey||multi;
+  if(tapGesture('disk:'+id,e,()=>{selected=new Set([id]);groupRefs=[];inspect=null;anchor=id;}))return;
+  const additive=e.ctrlKey||e.metaKey||multi||touchPinned;
   if(e.shiftKey&&anchor!==null){const order=[...$('bays').querySelectorAll('[data-disk]')].map(b=>Number(b.dataset.disk));const a=order.indexOf(anchor),b=order.indexOf(id);if(a>=0&&b>=0)for(const x of order.slice(Math.min(a,b),Math.max(a,b)+1))selected.add(x);}
   else if(additive){selected.has(id)?selected.delete(id):selected.add(id);anchor=id;}
   else{selected=selected.size===1&&selected.has(id)?new Set():new Set([id]);anchor=id;groupRefs=[];}
-  groupRefs=groupRefs.filter(r=>{const p=t.pools.find(x=>x.id===r.pid);return p&&(r.g===null?allGroups(p):[allGroups(p)[r.g]]).every(g=>g&&g.disks.every(d=>selected.has(d.id)));});
-  inspect=null;activeMenu=null;report('');draw();$('bays').querySelector('[data-disk="'+id+'"]')?.focus({preventScroll:true});
+  syncRefs();activeMenu=null;report('');draw();if(!touchInput)$('bays').querySelector('[data-disk="'+id+'"]')?.focus({preventScroll:true});
  }
  function groupView(p,g=null,e=null){
-  const ref={pid:p.id,g:g?allGroups(p).indexOf(g):null},ids=(g?g.disks:allGroups(p).flatMap(x=>x.disks)).map(d=>d.id),key=ref.pid+':'+ref.g;
-  if(g&&e&&!e.ctrlKey&&!e.metaKey&&!multi&&t.mode==='design'&&preview===null&&lastGroup?.key===key&&performance.now()-lastGroup.at<420){lastGroup=null;ungroup(p,ref.g);return;}
-  lastGroup=g&&e?{key,at:performance.now()}:null;
-  if(e&&(e.ctrlKey||e.metaKey||multi)){
-   const has=groupRefs.some(r=>r.pid===ref.pid&&r.g===ref.g);
-   if(has){groupRefs=groupRefs.filter(r=>!(r.pid===ref.pid&&r.g===ref.g));for(const id of ids)selected.delete(id);}
+  const ref={pid:p.id,g:g?allGroups(p).indexOf(g):null},ids=refIds(ref),key=ref.pid+':'+ref.g;
+  if(tapGesture('group:'+key,e,()=>{selected=new Set(ids);groupRefs=[ref];inspect=ref;}))return;
+  if(g&&e&&!touchInput&&!e.ctrlKey&&!e.metaKey&&!multi&&!touchPinned&&t.mode==='design'&&preview===null&&lastGroup?.key===key&&performance.now()-lastGroup.at<420){lastGroup=null;ungroup(p,ref.g);return;}
+  lastGroup=g&&e&&!touchInput?{key,at:performance.now()}:null;
+  if(e&&(e.ctrlKey||e.metaKey||multi||touchPinned)){
+   const has=groupRefs.some(r=>r.pid===ref.pid&&(r.g===ref.g||r.g===null));
+   if(has){for(const id of ids)selected.delete(id);}
    else{groupRefs=groupRefs.filter(r=>r.pid!==ref.pid||r.g!==null&&ref.g!==null);groupRefs.push(ref);for(const id of ids)selected.add(id);}
-   inspect=groupRefs.length===1&&selected.size===ids.length?ref:null;draw();return;
+   syncRefs();report('');draw();return;
   }
   selection(ids,ref);
  }
@@ -90,14 +107,14 @@ export function init(){
   const bad=cat||p?.pool.lostIds?.includes(d.id)||['failed','offline'].includes(d.state),warn=['rebuilding','copyback','distributed','reserved'].includes(d.state)||h?.state==='DEGRADED';
   b.dataset.tone=bad?'bad':warn?'warn':'ok';
   b.style.setProperty('--member',p?hue(p):d.spare?'#d5a52e':'#69717d');if(d.role)b.dataset.role=d.role;
-  b.setAttribute('aria-pressed',String(selected.has(d.id)));
+  b.setAttribute('aria-pressed',String(selected.has(d.id)));b.dataset.pinned=String((touchPinned||multi)&&selected.has(d.id));
   const membership=p?name(p)+(g?.z?' · '+role(g):''):d.spare?'Hot spare':'JBOD';
   b.setAttribute('aria-label','D'+d.id+', '+fmt(d.size)+' TB, '+membership+', '+(cat?'pool unavailable':labels[d.state]));
   const graphic=el('span',undefined,'rc-drive-icon');graphic.innerHTML=icon;
   const pending=d.state==='reserved'?t.pools.find(p=>p.pool.job?.physicalId===d.id)?.pool.job:null;
   b.append(el('span','D'+d.id,'rc-drive-id'),graphic,el('strong',fmt(d.size)+' TB','rc-drive-size'),el('span',(bad?'✕':warn?'⚠':'✓')+(d.state==='rebuilding'||d.state==='copyback'?' '+fmt(d.progress*100,0)+'%':pending?' '+fmt(pending.elapsed/pending.seconds*100,0)+'%':''),'rc-drive-status'));
   if(d.role||d.activeSpare)b.append(el('span',d.role==='parity'?'Parity':d.activeSpare?'Spare in use':'Data','rc-drive-role'));if(d.state==='offline'||d.state==='failed')b.title=labels[d.state];
-  b.draggable=preview===null&&!p&&d.state==='online';
+  b.draggable=preview===null&&!touchInput&&!p&&d.state==='online';
   b.ondragstart=e=>{dragId=d.id;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',String(d.id));};
   b.ondragend=()=>{dragId=null;};
   b.ondragover=e=>{if(dragId!==null&&p){e.preventDefault();e.dataTransfer.dropEffect='move';}};
@@ -111,9 +128,9 @@ export function init(){
   for(const d of flat){const {p,g}=locate(t,d.id);frag.append(bay(d,p,g));}
   for(const {p,g,i} of vdevs){
    const v=el('div',undefined,'rc-vdev');v.style.setProperty('--member',hue(p));v.dataset.vdev=p.id+'-'+i;
-   v.dataset.selected=String(groupRefs.some(r=>r.pid===p.id&&(r.g===i||r.g===null)));
+   v.dataset.selected=String(groupRefs.some(r=>r.pid===p.id&&(r.g===i||r.g===null)));v.dataset.pinned=String((touchPinned||multi)&&v.dataset.selected==='true');
    const header=button('ZFS '+p.id+' · '+role(g),e=>groupView(p,g,e),'rc-vdev-label');
-   v.onclick=e=>{if(e.target===v||e.target.classList.contains('rc-vdev-drives'))groupView(p,g,e);};
+   header.setAttribute('aria-pressed',v.dataset.selected);v.onclick=e=>{if(e.target===v||e.target.classList.contains('rc-vdev-drives'))groupView(p,g,e);};
    const row=el('div',undefined,'rc-vdev-drives');for(const d of g.disks)row.append(bay(d,p,g));
    v.append(header,row);frag.append(v);
   }
@@ -123,7 +140,7 @@ export function init(){
   const chip=(text,c,fn,pressed=false)=>{const b=button(text,fn,'rc-chip');b.style.setProperty('--member',c);b.setAttribute('aria-pressed',String(pressed));legend[0].append(b);};
   if(t.free.some(d=>!d.spare))chip('Unallocated','#69717d',()=>selection(t.free.filter(d=>!d.spare&&d.state!=='reserved').map(d=>d.id)));
   if(t.free.some(d=>d.spare))chip('Hot spare','#d5a52e',()=>selection(t.free.filter(d=>d.spare).map(d=>d.id)));
-  for(const p of t.pools)chip(name(p)+(health(p.pool).state==='ONLINE'?'':' · '+health(p.pool).state.toLowerCase()),hue(p),e=>groupView(p,null,e),inspect?.pid===p.id&&inspect.g===null);
+  for(const p of t.pools)chip(name(p)+(health(p.pool).state==='ONLINE'?'':' · '+health(p.pool).state.toLowerCase()),hue(p),e=>groupView(p,null,e),groupRefs.some(r=>r.pid===p.id&&r.g===null));
  }
  function drawOverview(){
   const v=totals(t),hs=t.pools.map(p=>health(p.pool)),lost=hs.filter(h=>h.lost).length,faulted=hs.filter(h=>(h.unavailable||h.partial)&&!h.lost).length,degraded=hs.filter(h=>h.state==='DEGRADED').length,missing=t.free.filter(d=>['failed','offline'].includes(d.state)).length;
@@ -237,6 +254,7 @@ export function init(){
    if(preview===null){
     const a=el('div',undefined,'rc-actions'),play=button(timer?'Pause':'Play accelerated',()=>{if(timer){stop();draw();return;}save(snapshot());timer=setInterval(()=>{
      if(document.getElementById('raid').hidden||document.hidden){stop();draw();return;}
+     if(pointerBusy||performance.now()<redrawAfter)return;
      const current=t.pools.find(x=>x.id===p.id),before=snapshot(),old=current?.pool.job;
      if(!old||!step(t,p.id,old.seconds/40)){stop();draw();return;}
      if(!current.pool.job){stop();const msg=transitions(before,'Recovery finished.');log(msg);record(msg);report(msg);}
@@ -247,7 +265,7 @@ export function init(){
    $('detail').before(row);
   }
  }
- function previewAt(i){
+ function previewAt(i){clearPin();multi=false;
   if(!records.length)return;stop();if(preview===null)live=snapshot();preview=Math.max(0,Math.min(records.length-1,i));restore(records[preview].state);selected.clear();inspect=null;groupRefs=[];report('History preview · read only.');draw();
  }
  function returnLive(){if(preview===null)return;restore(live);preview=null;live=null;report('Returned to live simulation.');draw();}
@@ -272,13 +290,13 @@ export function init(){
   $('settings').inert=preview!==null;
   $('design').setAttribute('aria-pressed',String(t.mode==='design'));$('simulate').setAttribute('aria-pressed',String(t.mode==='simulate'));
   for(const k of ['design','simulate','record','reset'])$(k).disabled=preview!==null;
-  $('undo').disabled=preview!==null||!history.length;$('multi').setAttribute('aria-pressed',String(multi));
-  $('hint').textContent=!ready?'Choose a NAS platform.':preview!==null?'Read-only history preview.':multi?'Tap drives or vdevs to select.':t.mode==='design'?'Ctrl / Cmd-click to compose. Double-click vdev to dissolve.':'Ctrl / Cmd-click to select. Simulated data loss is permanent.';
+  $('undo').disabled=preview!==null||!history.length;const pinMode=touchPinned||multi;$('multi').setAttribute('aria-pressed',String(pinMode));$('multi').textContent=pinMode?'Pinned · '+selected.size+' drives':'Multi-select';$('multi').disabled=preview!==null;
+  $('hint').textContent=!ready?'Choose a NAS platform.':preview!==null?'Read-only history preview.':pinMode?'Tap to add or remove. Tap Pinned to clear.':touchInput||matchMedia('(pointer: coarse)').matches?'Double-tap a drive or vdev to pin; tap more to select.':t.mode==='design'?'Ctrl / Cmd-click to compose. Double-click vdev to dissolve.':'Ctrl / Cmd-click to select. Simulated data loss is permanent.';
   $('auto').closest('label').hidden=t.platform!=='truenas';if(ready){drawCanvas();drawOverview();contextual();drawDetails();}else{$('context').hidden=true;$('detail').hidden=true;}
   for(const j of document.querySelectorAll('#raid .rc-job'))j.remove();if(ready)jobs();
   $('events').hidden=!events.length;$('log').replaceChildren(...events.map(e=>el('li',e)));$('fill-out').textContent=$('fill').value+'%';drawHistory();
  }
- $('platform').onchange=()=>{const platform=$('platform').value;if(t.pools.length&&!confirm('Changing platform discards this topology and simulation. Continue?')){$('platform').value=t.platform;return;}stop();t=topology(platform);baseline=null;selected.clear();groupRefs=[];inspect=null;history=[];events=[];records=[];recording=false;report('');draw();};
+ $('platform').onchange=()=>{const platform=$('platform').value;if(t.pools.length&&!confirm('Changing platform discards this topology and simulation. Continue?')){$('platform').value=t.platform;return;}stop();clearPin();multi=false;t=topology(platform);baseline=null;selected.clear();groupRefs=[];inspect=null;history=[];events=[];records=[];recording=false;report('');draw();};
  $('simulate').onclick=()=>{if(t.mode==='simulate')return;if(!t.pools.length){report('Design at least one storage pool or array first.');return;}act('Simulation started: initial storage populated.',()=>{baseline=snapshot();t.mode='simulate';selected.clear();groupRefs=[];inspect=null;return true;});};
  $('design').onclick=()=>{if(t.mode==='design')return;if(!confirm('Discard simulated changes and return to the initial design?'))return;stop();act('Returned to initial design.',()=>{if(!baseline)return false;restore(baseline);t.mode='design';return true;});};
  $('record').onclick=()=>{if(preview!==null)return;if(recording){recording=false;report('Recording stopped.');draw();return;}if(records.length>=160){report('Export or clear the 160-event recording first.');return;}recording=true;record(records.length?'Recording resumed.':'Initial '+(t.mode==='design'?'design':'simulation')+' snapshot.');draw();};
@@ -288,13 +306,16 @@ export function init(){
  $('branch').onclick=()=>{if(preview===null)return;if(!confirm('Branch from this recorded snapshot? Later recorded events will be discarded.'))return;records=records.slice(0,preview+1);preview=null;live=null;history=[];recording=true;record('Branched from recorded snapshot.');report('Branched into a new simulation path.');draw();};
  $('clear-history').onclick=()=>{if(!confirm('Clear the recorded history?'))return;returnLive();records=[];recording=false;draw();};
  $('export').onclick=()=>{const content=JSON.stringify({version:1,events:records.map(r=>({message:r.message,topology:r.state.t,settings:r.state.settings,ram:r.state.ram}))},null,2),url=URL.createObjectURL(new Blob([content],{type:'application/json'})),a=el('a');a.href=url;a.download='nas-upgrade-plan.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);};
- $('multi').onclick=()=>{multi=!multi;draw();};
+ $('multi').onclick=()=>{if(touchPinned||multi){multi=false;selection([]);}else{multi=true;lastTap=null;draw();}};
  $('undo').onclick=()=>{stop();const h=history.pop();if(h){restore(h);record('Rewound one operation (simulation history).');report('Rewound one operation.');draw();}};
  $('reset').onclick=()=>{if(!confirm('Reset to eight unallocated drives? This abandons the current scenario.'))return;stop();act('Reset enclosure.',()=>{t=topology(t.platform);baseline=null;selected.clear();groupRefs=[];inspect=null;return true;});};
  $('media').onchange=()=>{const a={hdd:[200,180,100],ssd:[550,500,50000],nvme:[3500,3000,200000]}[$('media').value];if(a)['read','write','iops'].forEach((k,i)=>$(k).value=a[i]);drawDetails();};
  for(const k of ['read','write','iops','network','fill'])$(k).oninput=()=>{if(['read','write','iops'].includes(k))$('media').value='custom';$('fill-out').textContent=$('fill').value+'%';drawDetails();};
  for(const k of settingKeys)$(k).addEventListener('change',()=>{if(preview===null){record('Updated simulation setting: '+k+'.');drawHistory();}});
  const raid=document.getElementById('raid');
+ raid.addEventListener('pointerdown',e=>{pointerBusy=true;redrawAfter=performance.now()+550;if(e.pointerType==='touch'){touchInput=true;const b=e.target.closest('.rc-drive');if(b)b.draggable=false;}else if(e.pointerType==='mouse'||e.pointerType==='pen'){touchInput=false;}},{capture:true});
+ const releasePointer=()=>{if(pointerBusy){pointerBusy=false;redrawAfter=performance.now()+550;}};
+ window.addEventListener('pointerup',releasePointer,{capture:true});window.addEventListener('pointercancel',releasePointer,{capture:true});window.addEventListener('blur',releasePointer);
  document.addEventListener('keydown',e=>{if(!raid.hidden&&['Control','Meta'].includes(e.key)&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)){modifierHeld=true;contextual();drawDetails();}});
  document.addEventListener('keyup',e=>{if(['Control','Meta'].includes(e.key)&&modifierHeld){modifierHeld=false;contextual();drawDetails();}});
  window.addEventListener('blur',()=>{if(modifierHeld){modifierHeld=false;contextual();drawDetails();}});
