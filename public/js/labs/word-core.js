@@ -12,7 +12,7 @@ function count(items){const m=new Map();for(const x of items)m.set(x,(m.get(x)||
 export function analyze(s,custom=[]){if(s.length>LIMIT)throw Error('Text exceeds 50,000 UTF-16 units.');const tokens=tokenize(s),fillers=hits(s,tokens,[...filler,...custom]),aiHits=hits(s,tokens,ai);
 const words=tokens.length,frequency=count(tokens.filter(t=>!stop.has(t.key)).map(t=>t.key)),phrases=new Map();
 for(let i=0;i<words;i++)for(let n=2;n<=5&&i+n<=words;n++){const a=tokens.slice(i,i+n);if(!/^\s+$/.test(s.slice(a[n-2].end,a[n-1].start)))break;if(a.every(t=>stop.has(t.key)))continue;const k=a.map(t=>t.key).join(' ');phrases.set(k,(phrases.get(k)||0)+1);}
-return {tokens,words,characters:[...s].length,unique:new Set(tokens.map(t=>t.key)).size,fillers,aiHits,frequency,phrases:rank(phrases).filter(x=>x[1]>1),fillerFrequency:count(fillers.map(h=>h.key)),aiFrequency:count(aiHits.map(h=>h.key))};}
+return {tokens,words,characters:[...s].length,unique:new Set(tokens.map(t=>t.key)).size,allFrequency:count(tokens.map(t=>t.key)),fillers,aiHits,frequency,phrases:rank(phrases).filter(x=>x[1]>1),fillerFrequency:count(fillers.map(h=>h.key)),aiFrequency:count(aiHits.map(h=>h.key))};}
 export function role(t){return logic.has(t.key)?'logic':stop.has(t.key)?'muted':/^\p{N}/u.test(t.key)?'number':'content';}
 export function transform(s,op,find='',replacement=''){switch(op){
 case 'deai':return s.replace(/\s*—\s*/g,', ').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/\*\*([^*\n]+)\*\*/g,'$1').replace(/\n{3,}/g,'\n\n');

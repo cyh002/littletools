@@ -1,7 +1,7 @@
 {
  "js/app.js": {
   "v": 83,
-  "sha": "e49db432443c9b93"
+  "sha": "f0a44916898e81c2"
  },
  "js/csv.js": {
   "v": 3,
@@ -252,12 +252,12 @@
   "sha": "1092a870ef846695"
  },
  "js/labs/word-core.js": {
-  "v": 2,
-  "sha": "72e39062ecf5a146"
+  "v": 3,
+  "sha": "724212d42b325038"
  },
  "js/labs/word.js": {
-  "v": 4,
-  "sha": "47941e6f49b0781a"
+  "v": 5,
+  "sha": "b8f48da62bc9824c"
  },
  "js/pdf-security-worker.js": {
   "v": 4,
@@ -296,7 +296,7 @@
   "sha": "10466b408f7ef68d"
  },
  "style.css": {
-  "v": 55,
-  "sha": "639f852951bf4caf"
+  "v": 56,
+  "sha": "ef05a292d2af72e1"
  }
 }
