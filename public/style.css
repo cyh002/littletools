@@ -1033,3 +1033,18 @@ button.scratch-resize:active { transform:none; box-shadow:none; }
 .scratch-hist-actions { display:flex; gap:.35rem; }
 #scratch-history-button[aria-pressed=true] { border-color:var(--gold); color:var(--gold-text); background:var(--panel-hi); }
 .scratch-panel.sized #scratch-history-view:not([hidden]) { flex:1; min-height:0; overflow:auto; }
+
+/* Tree: compact selectable hierarchy and component inspector. */
+.rt-columns { margin-block:1rem; }
+.rt-nodes { display:grid; gap:2px; max-height:52vh; min-height:6rem; overflow:auto; padding:.3rem; border:1px solid var(--line); border-radius:6px; background:var(--field); }
+button.rt-node { display:flex; align-items:center; justify-content:space-between; gap:.5rem; text-align:left; border:1px solid transparent; border-radius:4px; padding:.28rem .45rem; box-shadow:none; background:transparent; font:12px/1.5 var(--mono); min-width:max-content; }
+button.rt-node[aria-pressed=true] { border-color:var(--gold); color:var(--gold-text); background:var(--panel-hi); }
+button.rt-node.rt-drop { border-top:2px solid var(--gold); }
+.rt-node-line { white-space:pre; }
+.rt-note-mark { color:var(--gold-text); }
+.rt-path { overflow-wrap:anywhere; }
+.rt-output { max-height:48vh; overflow:auto; white-space:pre; background:var(--field); border:1px solid var(--line); border-radius:6px; padding:.7rem; }
+#tree .actions { flex-wrap:wrap; }
+#tree .panel-head { flex-wrap:wrap; }
+#tree details { margin-top:.6rem; }
+#tree summary { cursor:pointer; }
