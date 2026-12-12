@@ -114,6 +114,7 @@
       </li>
     </ol>
 
+    <h3>Secrets &amp; credentials</h3><p>Expand the catalogue and choose All Secrets to scan your own pasted text for potential exposed credentials, or search by provider. Click a row to load its expression, or Copy to copy its expression and flags without changing the editor. The combined detector identifies the credential type; SSH public keys have a separate non-secret preset. Use Replace with a placeholder to redact matches (best effort only). Contextual rules can miss unusual formats or flag placeholders; a clean result does not prove text is safe. The scan is local and Regex copies bypass Scratchpad history. Custom expressions are limited to 1,000 characters; only the exact built-in combined expression is exempt.</p>
     <details class="more">
       <summary>Flags, cheatsheet, sharing</summary>
       <table class="ref">
@@ -122,7 +123,7 @@
         <tr><th><code>m</code></th><td><code>^</code> and <code>$</code> match at each line</td></tr>
         <tr><th><code>s</code></th><td><code>.</code> also matches newlines</td></tr>
         <tr><th>Cheatsheet</th><td>open it under the flags; click a token to insert it at the cursor</td></tr>
-        <tr><th>Copy share link</th><td>puts pattern, flags and text in the link (text up to 2,000 characters). That's how the Try it links above work.</td></tr>
+        <tr><th>Copy pattern link</th><td>Includes only the pattern and flags, not sample or replacement text. Existing synthetic Try it links can still load sample text. Never put actual secrets in the expression itself if sharing it.</td></tr>
         <tr><th>"Timed out"</th><td>the pattern backtracks badly (e.g. <code>(a+)+$</code>). It's stopped after 1 s so the page never freezes.</td></tr>
       </table>
     </details>
@@ -591,7 +592,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
       <li><a href="/#files">Files</a>: split a small sample into numbered parts, download all as ZIP, extract and join them, preview a rename, and split CSV records with a repeated header. Merge two sample PDFs, create/extract a ZIP, inspect a signature, and encrypt/decrypt a synthetic file.</li>
       <li><a href="/#generate">Generate</a>: create a password and a 32-character string; verify lengths and selected sets.</li>
       <li>Open Scratchpad, add/rename a note tab, paste fenced JSON and Beautify, preview highlighting, add a task, switch tools, complete the task and copy the result.</li>
-      <li><a href="/#regex">Regex</a>: the default text shows <b>2 matches</b>.</li>
+      <li><a href="/#regex">Regex</a>: the default text shows <b>2 matches</b>. Expand credentials, search GitHub, load and copy a preset, run All Secrets against synthetic values, and verify the pattern link excludes sample text.</li>
       <li><a href="/#sql">SQL</a>: status says <b>Done in … ms</b> and 5 rows appear. (If it says the engine failed to load, the build step didn't run.)</li>
       <li><a href="/#json">JSON</a>: the right side is formatted and says <b>17 keys</b>.</li>
       <li><a href="/#decode">Decode</a>: the sample says <b>Looks like JWT</b>.</li>

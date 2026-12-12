@@ -1365,3 +1365,18 @@ button.wc-rank[aria-pressed=true] .wc-rank-label{font-weight:700;text-decoration
 #qc-fields .cron-field input{min-width:0;width:100%;padding:.35rem}
 #qc-fields .cron-field{min-width:0}
 @media(max-width:500px){.cp-edit-grid{width:max(100%,calc(135px + var(--cp-columns)*max(24px,var(--cp-cell-width))))}.cp-edit-axis .cp-slot{min-height:44px}.cp-design-toolbar{justify-content:flex-start}}
+
+/* Credential catalogue */
+#regex-secret-catalogue { margin-block: .65rem; }
+#regex-credential-search { width: 100%; margin-block: .45rem; }
+#regex .credential-row { display:flex; align-items:stretch; gap:.4rem; margin-block:.3rem; }
+#regex .credential-load { flex:1; min-width:0; text-align:left; white-space:normal; overflow-wrap:anywhere; }
+#regex .credential-section { margin-block:.5rem; }
+#regex .credential-section summary { cursor:pointer; }
+#regex mark[data-secret-group] { color:#151515; }
+#regex mark[data-secret-group="0"] { background:#ffb3a7; }
+#regex mark[data-secret-group="1"] { background:#cfb8ff; }
+#regex mark[data-secret-group="2"] { background:#a1e6bd; }
+#regex mark[data-secret-group="3"] { background:#abd7ff; }
+#regex mark[data-secret-group="4"] { background:#ffd38b; }
+#regex mark[data-secret-group="5"] { background:#f5b5df; }
