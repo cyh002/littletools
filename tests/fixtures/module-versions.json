@@ -1,7 +1,7 @@
 {
  "js/app.js": {
-  "v": 60,
-  "sha": "a1fb79f1e44a5088"
+  "v": 61,
+  "sha": "44d4f08211986e9c"
  },
  "js/csv.js": {
   "v": 3,
@@ -166,6 +166,14 @@
  "js/labs/regex.js": {
   "v": 4,
   "sha": "f7688e244fa49ae3"
+ },
+ "js/labs/repotree-core.js": {
+  "v": 1,
+  "sha": "0c53ae78378efb5e"
+ },
+ "js/labs/repotree.js": {
+  "v": 1,
+  "sha": "52ae8780ab53d6b8"
  },
  "js/labs/security-core.js": {
   "v": 2,
