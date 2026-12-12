@@ -1,7 +1,11 @@
 {
  "js/app.js": {
-  "v": 98,
-  "sha": "6686c1f82546b8b8"
+  "v": 101,
+  "sha": "69b0a298e01613d1"
+ },
+ "js/credential-patterns.js": {
+  "v": 1,
+  "sha": "65d09bf7e5c533c8"
  },
  "js/csv.js": {
   "v": 3,
@@ -28,8 +32,8 @@
   "sha": "17c214a6030cb95e"
  },
  "js/labs/algorithms.js": {
-  "v": 6,
-  "sha": "44cc4ce5266b35ea"
+  "v": 7,
+  "sha": "23e5acb9e98d385f"
  },
  "js/labs/calc.js": {
   "v": 4,
@@ -60,12 +64,12 @@
   "sha": "085ea1cf20f78d0a"
  },
  "js/labs/cron-plan-core.js": {
-  "v": 3,
-  "sha": "6292614b867a7bf5"
+  "v": 4,
+  "sha": "bd22eccd9e4e167f"
  },
  "js/labs/cron-plan.js": {
-  "v": 6,
-  "sha": "f9b51facae9bdc8e"
+  "v": 7,
+  "sha": "e862dee13d163377"
  },
  "js/labs/decode.js": {
   "v": 6,
@@ -196,8 +200,8 @@
   "sha": "74f25cadf0d475f1"
  },
  "js/labs/quick.js": {
-  "v": 9,
-  "sha": "9ed8fe59b2c2326d"
+  "v": 10,
+  "sha": "a19380abdc8eb6e5"
  },
  "js/labs/raid-core.js": {
   "v": 2,
@@ -216,8 +220,8 @@
   "sha": "b5a38ae402c2878d"
  },
  "js/labs/regex.js": {
-  "v": 4,
-  "sha": "f7688e244fa49ae3"
+  "v": 5,
+  "sha": "cf1efc2613a71649"
  },
  "js/labs/repotree-core.js": {
   "v": 2,
@@ -276,8 +280,8 @@
   "sha": "7e200fbd5da7f2a0"
  },
  "js/regex-worker.js": {
-  "v": 3,
-  "sha": "c1745f85938aeb41"
+  "v": 4,
+  "sha": "13ce791d8bd36640"
  },
  "js/scratch-blocks.js": {
   "v": 3,
@@ -304,7 +308,7 @@
   "sha": "10466b408f7ef68d"
  },
  "style.css": {
-  "v": 64,
-  "sha": "5d3d0543cbdce14b"
+  "v": 67,
+  "sha": "349065b7ff4deda2"
  }
 }

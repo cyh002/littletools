@@ -753,7 +753,7 @@ try {
     await page.goto(TOOLS+'#cron');
     await page.fill('#qc-expression','0 9 * * MON-FRI');
     await page.fill('#qc-start','2026-12-11T09:00:00Z');
-    await page.locator('#qc-runs .quick-run').first().filter({hasText:'2026-12-14 09:00 UTC'}).waitFor();
+    await page.locator('#qc-runs .quick-run').first().locator('time[datetime="2026-12-14T09:00:00.000Z"]').waitFor();
     assert.equal(await page.locator('#qc-runs .quick-run').count(),10);
     await page.goto(TOOLS+'#hash');
     await page.fill('#qh-text','abc');
@@ -796,6 +796,14 @@ try {
 
   await check('Algorithms: live split, interactive classification and task switching', async () => {
     await page.goto(TOOLS+'#algorithms');
+    assert.equal(await page.locator('#al-gallery .al-card:visible').count(),14);
+    assert.equal(await page.locator('#al-workspace').isVisible(),false);
+    await page.fill('#al-search','money');
+    assert.ok(await page.locator('#al-gallery .al-card:visible').count()>=2);
+    await page.fill('#al-search','zzzz-no-match');
+    assert.equal(await page.locator('#al-empty').isVisible(),true);
+    await page.fill('#al-search','');
+    await page.locator('#al-gallery [data-mode="split"]').click();
     await page.locator('#al-results .al-tile',{hasText:'Dataset A'}).waitFor();
     assert.match(await page.textContent('#al-results'),/Dataset A7/);
     await page.locator('#al-controls input[type=range]').fill('50');
@@ -803,7 +811,7 @@ try {
     await page.locator('#al-results button',{hasText:'Copy CSV'}).first().click();
     assert.equal((await page.evaluate(()=>navigator.clipboard.readText())).split('\r\n').length,6);
     for(const mode of ['rank','fuzzy','pref','budget','groups','eval']){
-      await page.selectOption('#al-mode',mode);
+      await page.locator('#al-back').click();await page.locator('#al-gallery [data-mode="'+mode+'"]').click();
       assert.ok(await page.locator('#al-results table').count(),mode+' has results');
     }
     const before=await page.textContent('#al-results .al-matrix');
@@ -812,7 +820,7 @@ try {
     await page.locator('#al-controls select').first().selectOption('counts');
     assert.equal(await page.locator('#al-source').isVisible(),false);
     assert.match(await page.textContent('#al-results .al-matrix'),/85/);
-    await page.selectOption('#al-mode','split');
+    await page.locator('#al-back').click();await page.locator('#al-gallery [data-mode="split"]').click();
     assert.equal(await page.locator('#al-controls input[type=range]').inputValue(),'50');
     await page.fill('#al-input','a,b\n1');
     await page.locator('#al-status[data-error="true"]').waitFor();
@@ -822,7 +830,7 @@ try {
   await check('Algorithms: next ROI modes have live controls and export', async () => {
     await page.goto(TOOLS+'#algorithms');
     const results=page.locator('#al-results');
-    const choose=async mode=>{await page.selectOption('#al-mode',mode);assert.equal(await page.locator('#al-status').getAttribute('data-error'),'false',mode);assert.ok(await results.locator('button',{hasText:'Copy CSV'}).count(),mode+' export');};
+    const choose=async mode=>{if(await page.locator('#al-workspace').isVisible())await page.locator('#al-back').click();await page.locator('#al-gallery [data-mode="'+mode+'"]').click();assert.equal(await page.locator('#al-status').getAttribute('data-error'),'false',mode);assert.ok(await results.locator('button',{hasText:'Copy CSV'}).count(),mode+' export');};
     const change=async (selector,value)=>{const before=await results.textContent();await page.locator(selector).first().fill(value);assert.notEqual(await results.textContent(),before);};
     await choose('availability');await change('#al-controls input[type=range]','2');
     await choose('proportional');await change('#al-controls input[type=number]','101');

@@ -20,9 +20,9 @@ import * as convert from './labs/convert.js?v=4';
 import * as prompts from './labs/prompts.js?v=2';
 import * as har from './labs/har.js?v=4';
 
-import * as cronPlan from './labs/cron-plan.js?v=6';
-import * as quick from './labs/quick.js?v=9';
-import * as algorithms from './labs/algorithms.js?v=6';
+import * as cronPlan from './labs/cron-plan.js?v=7';
+import * as quick from './labs/quick.js?v=10';
+import * as algorithms from './labs/algorithms.js?v=7';
 import * as instagram from './labs/instagram.js?v=2';
 import * as scratchpad from './scratchpad.js?v=5';
 import * as files from './labs/files.js?v=8';
@@ -101,7 +101,7 @@ function show() {
     else t.removeAttribute('aria-current');
   }
   loadFrame(id);
-  quick.show(id);
+  quick.show(id);cronPlan.show(id);
   if (id === 'ip-ports') ipPorts.show();
   if (id === 'files') files.show();
   if (id === 'sql') sql.load(); // the SQLite WASM only downloads when someone opens SQL

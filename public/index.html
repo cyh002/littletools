@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=64">
-  <script type="module" src="/js/app.js?v=98"></script>
+  <link rel="stylesheet" href="/style.css?v=67">
+  <script type="module" src="/js/app.js?v=101"></script>
 </head>
 <body>
 <header class="top">
@@ -197,7 +197,133 @@
         <textarea id="sample" rows="10" spellcheck="false" autocomplete="off" placeholder="Paste the contents of a CSV or text file">Write to hello@example.com or test@little.tools.</textarea>
         <label class="check"><input id="regex-replace-on" type="checkbox"> Replace</label>
         <div id="regex-replace-box">
+          <label for="replacement">Replace with <span class="muted">($1, <section id="regex" class="lab" hidden>
+    <div class="section-head">
+      <div><h2>Regex</h2></div>
+      <span class="tag local">in browser</span>
+    </div>
+    <div class="columns">
+      <div class="panel">
+        <label for="preset">Start from</label>
+        <select id="preset">
+          <option value="">Custom pattern</option>
+          <option value="email">Email (basic)</option>
+          <option value="url">HTTP URL</option>
+          <option value="date">ISO date</option>
+          <option value="time">Time (HH:MM[:SS])</option>
+          <option value="uuid">UUID</option>
+          <option value="ipv4">IPv4 address</option>
+          <option value="sgphone">SG phone number</option>
+          <option value="postal">6-digit postal code</option>
+          <option value="hex">Hex colour</option>
+          <option value="logline">Log line (named groups)</option>
+          <option value="digits">Digits</option>
+          <option value="whitespace">Whitespace</option>
+        </select>
+        <label for="pattern">Expression</label>
+        <div class="regex-input"><span>/</span><input id="pattern" value="(\w+)@(\w+\.\w+)" spellcheck="false" autocomplete="off"><span>/</span></div>
+        <fieldset>
+          <legend>Flags</legend>
+          <div class="flags">
+            <label title="global: find every match"><input type="checkbox" value="g" checked> g</label>
+            <label title="ignore case"><input type="checkbox" value="i"> i</label>
+            <label title="multiline: ^ and $ match each line"><input type="checkbox" value="m"> m</label>
+            <label title="dotAll: . also matches newlines"><input type="checkbox" value="s"> s</label>
+            <label title="unicode"><input type="checkbox" value="u"> u</label>
+          </div>
+        </fieldset>
+        <details class="cheatsheet">
+          <summary>Cheatsheet <span class="muted">click to insert</span></summary>
+          <div id="regex-cheatsheet" class="tokens"></div>
+        </details>
+        <div class="panel-head"><label for="sample">Test text</label><button id="regex-clear" class="secondary small" type="button">Clear text</button></div>
+        <textarea id="sample" rows="10" spellcheck="false" autocomplete="off" placeholder="Paste the contents of a CSV or text file">Write to hello@example.com or test@little.tools.</textarea>
+        <label class="check"><input id="regex-replace-on" type="checkbox"> Replace</label>
+        <div id="regex-replace-box">
           <label for="replacement">Replace with <span class="muted">($1, $&lt;name&gt;, $&amp;)</span></label>
+          <input id="replacement" value="[$1 at $2]" spellcheck="false" autocomplete="off">
+        </div>
+        <div class="actions">
+          <button id="regex-copy" class="secondary" type="button">Copy /regex/</button>
+          <button id="regex-share" class="secondary" type="button">Copy share link</button>
+        </div>
+        <p class="status" id="regex-status" role="status"></p>
+      </div>
+      <div class="panel">
+        <h3>Matches</h3>
+        <pre id="regex-highlight" class="preview"></pre>
+        <div id="regex-replaced-box">
+          <div class="panel-head"><h3>After replace</h3><button id="regex-copy-out" class="secondary small" type="button">Copy</button></div>
+          <pre id="regex-replaced" class="preview"></pre>
+        </div>
+        <h3>Groups</h3>
+        <div id="regex-results" class="results"></div>
+      </div>
+    </div>
+  </section>lt;name&gt;, <section id="regex" class="lab" hidden>
+    <div class="section-head">
+      <div><h2>Regex</h2></div>
+      <span class="tag local">in browser</span>
+    </div>
+    <div class="columns">
+      <div class="panel">
+        <label for="preset">Start from</label>
+        <select id="preset">
+          <option value="">Custom pattern</option>
+          <option value="email">Email (basic)</option>
+          <option value="url">HTTP URL</option>
+          <option value="date">ISO date</option>
+          <option value="time">Time (HH:MM[:SS])</option>
+          <option value="uuid">UUID</option>
+          <option value="ipv4">IPv4 address</option>
+          <option value="sgphone">SG phone number</option>
+          <option value="postal">6-digit postal code</option>
+          <option value="hex">Hex colour</option>
+          <option value="logline">Log line (named groups)</option>
+          <option value="digits">Digits</option>
+          <option value="whitespace">Whitespace</option>
+        </select>
+        <label for="pattern">Expression</label>
+        <div class="regex-input"><span>/</span><input id="pattern" value="(\w+)@(\w+\.\w+)" spellcheck="false" autocomplete="off"><span>/</span></div>
+        <fieldset>
+          <legend>Flags</legend>
+          <div class="flags">
+            <label title="global: find every match"><input type="checkbox" value="g" checked> g</label>
+            <label title="ignore case"><input type="checkbox" value="i"> i</label>
+            <label title="multiline: ^ and $ match each line"><input type="checkbox" value="m"> m</label>
+            <label title="dotAll: . also matches newlines"><input type="checkbox" value="s"> s</label>
+            <label title="unicode"><input type="checkbox" value="u"> u</label>
+          </div>
+        </fieldset>
+        <details class="cheatsheet">
+          <summary>Cheatsheet <span class="muted">click to insert</span></summary>
+          <div id="regex-cheatsheet" class="tokens"></div>
+        </details>
+        <div class="panel-head"><label for="sample">Test text</label><button id="regex-clear" class="secondary small" type="button">Clear text</button></div>
+        <textarea id="sample" rows="10" spellcheck="false" autocomplete="off" placeholder="Paste the contents of a CSV or text file">Write to hello@example.com or test@little.tools.</textarea>
+        <label class="check"><input id="regex-replace-on" type="checkbox"> Replace</label>
+        <div id="regex-replace-box">
+          <label for="replacement">Replace with <span class="muted">($1, $&lt;name&gt;, $&amp;)</span></label>
+          <input id="replacement" value="[$1 at $2]" spellcheck="false" autocomplete="off">
+        </div>
+        <div class="actions">
+          <button id="regex-copy" class="secondary" type="button">Copy /regex/</button>
+          <button id="regex-share" class="secondary" type="button">Copy share link</button>
+        </div>
+        <p class="status" id="regex-status" role="status"></p>
+      </div>
+      <div class="panel">
+        <h3>Matches</h3>
+        <pre id="regex-highlight" class="preview"></pre>
+        <div id="regex-replaced-box">
+          <div class="panel-head"><h3>After replace</h3><button id="regex-copy-out" class="secondary small" type="button">Copy</button></div>
+          <pre id="regex-replaced" class="preview"></pre>
+        </div>
+        <h3>Groups</h3>
+        <div id="regex-results" class="results"></div>
+      </div>
+    </div>
+  </section>amp;)</span></label>
           <input id="replacement" value="[$1 at $2]" spellcheck="false" autocomplete="off">
         </div>
         <div class="actions">
@@ -1046,14 +1172,14 @@ ORDER BY total_spend DESC;</textarea>
     <div class="columns">
       <div class="panel">
         <label for="qc-expression">Expression (one per line)</label><textarea id="qc-expression" rows="2" placeholder="0 9 * * *" spellcheck="false" autocomplete="off"></textarea>
-        <div id="qc-fields" class="cron-fields"></div>
+        <div id="qc-fields" class="cron-fields"></div><p id="qc-expression-status" class="status" role="status"></p>
         <div class="actions"><button data-cron="*/5 * * * *" class="secondary small" type="button">Every 5 min</button><button data-cron="0 * * * *" class="secondary small" type="button">Hourly</button><button data-cron="0 9 * * MON-FRI" class="secondary small" type="button">Weekdays 09:00</button><button data-cron="0 0 1 * *" class="secondary small" type="button">Monthly</button></div>
         <div class="actions cp-add"><label for="cp-color">Job colour</label><input id="cp-color" type="color" value="#6598e9"><button id="cp-add" type="button">+ Add</button><button id="cp-update" type="button" class="secondary" disabled>Update selected</button></div>
         <label for="qc-start">After (UTC ISO timestamp)</label><input id="qc-start" spellcheck="false" placeholder="Now (UTC)">
         <div class="actions"><button id="qc-now" class="secondary" type="button">Now</button><button id="qc-copy" class="secondary" type="button">Copy expression</button></div>
         <details class="context-help"><summary>Syntax</summary><p>Minute · hour · day of month · month · weekday. Supports *, lists, ranges, steps and English month/day names. Restricted day-of-month and weekday match with OR. UTC only; no seconds, special macros or Quartz syntax.</p></details>
       </div>
-      <div class="panel"><div class="panel-head"><h3>Next 10 runs</h3><span id="qc-status" class="status" role="status"></span></div><div id="qc-runs" class="quick-runs"></div></div>
+      <div class="panel"><div class="panel-head"><h3>Next 10 runs</h3><span id="qc-run-zone" class="muted"></span><span id="qc-status" class="status" role="status"></span></div><div id="qc-runs" class="quick-runs"></div></div>
     </div>
   </section>
 
@@ -1150,21 +1276,30 @@ ORDER BY total_spend DESC;</textarea>
 
   <section id="algorithms" class="lab" hidden>
     <div class="section-head"><h2>Algorithms</h2><span class="tag local">in browser</span></div>
-    <div class="columns">
+    <div id="al-directory">
+      <label for="al-search">What do you want to do?</label>
+      <input id="al-search" type="search" placeholder="Search by goal, e.g. money, teams, probability…" autocomplete="off">
+      <div id="al-gallery" class="al-gallery"></div>
+      <p id="al-empty" class="muted" role="status" hidden>No matching algorithms. Try another search.</p>
+    </div>
+    <div id="al-workspace" hidden>
+      <button id="al-back" class="secondary small" type="button">← All algorithms</button>
+      <h3 id="al-title" class="al-work-title" tabindex="-1"></h3>
+      <p id="al-purpose" class="muted"></p>
+      <div class="al-work-flow">
       <div class="panel">
-        <label for="al-mode">Task</label><select id="al-mode"></select>
         <div id="al-source"><div class="panel-head al-input-head"><label for="al-input">CSV, TSV or JSON array</label><div class="actions tight"><button id="al-example" class="secondary small" type="button">Example</button><button id="al-clear" class="secondary small" type="button">Clear</button></div></div>
         <select id="al-from" aria-label="Load a data block from the Scratchpad"></select>
         <textarea id="al-input" rows="8" spellcheck="false" autocomplete="off" placeholder="Paste data with headers"></textarea>
         <label class="cv-drop" for="al-file"><strong>Open data file</strong><span class="muted">CSV · TSV · JSON · 1 MiB</span></label><input id="al-file" class="cv-file" type="file" accept=".csv,.tsv,.json,.txt,text/csv,application/json,text/plain">
         <div id="al-other-box" hidden><label for="al-other">List B · paste with headers</label><textarea id="al-other" rows="6" spellcheck="false" autocomplete="off"></textarea></div>
-        </div><div id="al-controls"></div><p id="al-status" class="status" role="status"></p>
+        </div><p id="al-description" class="muted al-control-hint"></p><div id="al-controls"></div><p id="al-status" class="status" role="status"></p>
       </div>
       <div class="panel">
         <div class="panel-head"><h3>Results</h3><span class="pill ok">Live</span></div>
-        <p id="al-description" class="muted"></p>
         <div id="al-results"></div>
       </div>
+    </div>
     </div>
   </section>
 

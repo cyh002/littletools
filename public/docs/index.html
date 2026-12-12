@@ -7,7 +7,7 @@
   <meta name="color-scheme" content="dark">
   <title>little tools · docs</title>
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=64">
+  <link rel="stylesheet" href="/style.css?v=66">
   <script type="module" src="/js/docs.js?v=4"></script>
 </head>
 <body class="docs">
@@ -509,7 +509,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
   </section>
   <section id="cron" class="doc">
     <div class="doc-head"><h2><kbd>N</kbd> Cron</h2><span class="tag local">UTC</span></div>
-    <p><a class="try" href="/#cron">Open Cron →</a> The timeline is the editor: click or drag horizontally on the New job row or an existing row to add/remove executions. Choose a finer interval to zoom in; swipe horizontally on mobile. Click the job name to edit it inline. Day edits preserve the job's existing date constraints; Week and Month edit compatible recurring weekdays or month dates, while mixed rules are editable via EXPR. The five form fields and expression input also preview the selected row; Add creates a job and Update selected saves the form. A logical job may contain multiple exact cron lines. EXPR includes a copy-ready AI example when empty; Apply schedule replaces the plan after validation. Undo restores the previous saved schedule. Up to 50 jobs, optional browser-local Remember; no jobs are executed. Next ten matching runs are shown in UTC and local time.</p>
+    <p><a class="try" href="/#cron">Open Cron →</a> The timeline is the editor: click or drag horizontally on the New job row or an existing row to add/remove executions. Choose a finer interval to zoom in; swipe horizontally on mobile. Click the job name to edit it inline. Day edits preserve the job's existing date constraints; Week and Month edit compatible recurring weekdays or month dates, while mixed rules are editable via EXPR. The five form fields and expression input also preview the selected row; Add creates a job and Update selected saves the form. A logical job may contain multiple exact cron lines. EXPR includes a copy-ready AI example when empty; Apply schedule replaces the plan after validation. Undo restores the previous saved schedule. Up to 50 jobs, optional browser-local Remember; no jobs are executed. Next ten executions across all jobs are shown in browser-local time, with the same name and colour as the timeline.</p>
     <div class="flow"><span>Minute</span><span>Hour</span><span>Day of month</span><span>Month</span><span>Weekday</span></div>
     <p>Example: <code>0 9 * * MON-FRI</code> runs at 09:00 UTC on weekdays. Lists, ranges, steps, English three-letter month/day names, and Sunday 0 or 7 are supported. If day-of-month and weekday are both restricted, either can match. No seconds, special macros, scheduler-specific extensions or timezone scheduling. Search horizon: eight years.</p>
   </section>

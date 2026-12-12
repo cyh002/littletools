@@ -1,4 +1,4 @@
-import {parseCron} from './quick-core.js?v=3';
+import {parseCron,nextCron} from './quick-core.js?v=3';
 export const COLORS=['#6598e9','#37b98a','#df9b39','#ad8ae8','#e46e87','#68b8c5'];
 export function period(date,view){
   const start=new Date(date);start.setUTCHours(0,0,0,0);
@@ -99,4 +99,12 @@ export function paintExpression(pattern,view){
  }
  const values=[...pattern.slots].sort((a,b)=>a-b).join(',');
  return visualCron(pattern.minutes,view==='Month'?values:'*',view==='Week'?values:'*').join('\n');
+}
+
+// Merge all job streams chronologically, deduplicating only within each logical job.
+export function upcomingRuns(jobs,after,count=10){
+ return jobs.flatMap((job,index)=>{
+  const times=[...new Set(draftExpressions(job.expr).flatMap(e=>nextCron(e,after,count).map(d=>+d)))].sort((a,b)=>a-b).slice(0,count);
+  return times.map(ts=>({ts,name:job.name,color:job.color,index,draft:!!job.draft}));
+ }).sort((a,b)=>a.ts-b.ts||a.index-b.index).slice(0,count);
 }

@@ -1,5 +1,5 @@
 import {$,el,status,copyWithFeedback,download,table} from '../ui.js?v=4';
-import {compareText,parseCron,nextCron,digestHex,checksumMatches,splitUrl,buildUrl,dataRows,selectRows,dataObjects,cellText} from './quick-core.js?v=3';
+import {compareText,digestHex,checksumMatches,splitUrl,buildUrl,dataRows,selectRows,dataObjects,cellText} from './quick-core.js?v=3';
 import {toCSV} from '../csv.js?v=3';
 import {highlight} from '../pretty-json.js?v=3';
 import {profileTable,tokenCounts,plainCSV,KINDS,DEFAULT_TOKENS} from './profile-core.js?v=2';
@@ -42,9 +42,9 @@ function initDiff(){
   $('qd-clear').onclick=()=>{set('qd-a','');set('qd-b','');renderDiff();};
   renderDiff();
 }
-import {draftExpressions} from './cron-plan-core.js?v=3';
+import {draftExpressions} from './cron-plan-core.js?v=4';
 function renderCron(){
-  const fields=$('qc-fields'),runs=$('qc-runs');fields.replaceChildren();runs.replaceChildren();
+  const fields=$('qc-fields');fields.replaceChildren();
   const labels=['Minute','Hour','Day of month','Month','Weekday'];
   const rawExpr=value('qc-expression'),parts=rawExpr.trim().split(/\s+/),multiple=rawExpr.trim().includes('\n');
   if(!multiple){
@@ -59,25 +59,14 @@ function renderCron(){
   }else fields.append(el('span','Multiple expressions: edit each line directly.','muted'));
   try{
     const exprs=draftExpressions(rawExpr);
-    if(!exprs.length){status('qc-status','Select a time or enter an expression.');$('qc-copy').disabled=true;return;}
-    const raw=value('qc-start').trim();
-    if(raw&&!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?Z$/i.test(raw))throw Error('Use UTC ISO format, e.g. 2027-01-01T00:00:00Z.');
-    const start=raw?new Date(raw):new Date();
-    if(raw&&Number.isFinite(start.getTime())&&start.toISOString().slice(0,16)!==raw.slice(0,16))throw Error('Invalid calendar date.');
-    const dates=[...new Set(exprs.flatMap(expr=>nextCron(expr,start).map(d=>+d)))].sort((a,b)=>a-b).slice(0,10).map(n=>new Date(n));const fmt=new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'});
-    for(const [i,d] of dates.entries()){
-      const row=el('div',undefined,'quick-run');
-      const info=el('div');info.append(el('strong',d.toISOString().replace('T',' ').slice(0,16)+' UTC'),el('span',fmt.format(d)+' · local','muted'));
-      row.append(el('span',String(i+1).padStart(2,'0'),'mono muted'),info);runs.append(row);
-    }
-    status('qc-status',dates.length<10?dates.length+' runs within 8 years':'');
+    if(!exprs.length){status('qc-expression-status','');$('qc-copy').disabled=true;return;}
+    status('qc-expression-status','');
     $('qc-copy').disabled=false;
-  }catch(e){status('qc-status',e.message,true);$('qc-copy').disabled=true;}
+  }catch(e){status('qc-expression-status',e.message,true);$('qc-copy').disabled=true;}
 }
 function initCron(){
-  for(const id of ['qc-expression','qc-start'])listen(id,'input',defer(renderCron));
+  listen('qc-expression','input',defer(renderCron));
   for(const b of document.querySelectorAll('[data-cron]'))b.onclick=()=>{set('qc-expression',b.dataset.cron);$('qc-expression').dispatchEvent(new Event('input'));renderCron();};
-  $('qc-now').onclick=()=>{set('qc-start','');renderCron();};
   $('qc-copy').onclick=()=>copyWithFeedback($('qc-copy'),value('qc-expression'));
   renderCron();
 }
