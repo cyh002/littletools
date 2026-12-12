@@ -17,7 +17,15 @@ export function ancestors(state,tip){
 export function layout(state){
   const commits=ordered(state.commits), lanes=new Map();
   state.branches.forEach((b,i)=>{for(const id of ancestors(state,b.tip))if(!lanes.has(id))lanes.set(id,i);});
-  return commits.map((c,i)=>({...c,x:32+i*62,y:32+(lanes.get(c.id)??0)*58,lane:lanes.get(c.id)??0}));
+  const columns=new Map(),lastByLane=new Map();
+  return commits.map(c=>{const lane=lanes.get(c.id)??0;const column=Math.max(0,(lastByLane.get(lane)??-1)+1,...c.parents.filter(p=>columns.has(p)).map(p=>columns.get(p)+1));columns.set(c.id,column);lastByLane.set(lane,column);return {...c,column,x:32+column*62,y:32+lane*58,lane};});
+}
+export function commandFor(kind,source,target){
+  const a=quote(source),b=quote(target);
+  if(kind==='merge')return 'git switch '+b+'\ngit merge --no-ff '+a;
+  if(kind==='rebase')return 'git switch '+a+'\ngit rebase '+b;
+  if(kind==='squash')return 'git switch '+b+'\ngit merge --squash '+a+'\ngit commit -m '+quote('Merge '+source);
+  throw Error('Unknown operation.');
 }
 export function operation(state,kind,source,target){
   const a=state.branches.find(b=>b.name===source), b=state.branches.find(b=>b.name===target);

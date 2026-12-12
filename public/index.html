@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=54">
-  <script type="module" src="/js/app.js?v=81"></script>
+  <link rel="stylesheet" href="/style.css?v=55">
+  <script type="module" src="/js/app.js?v=83"></script>
 </head>
 <body>
 <header class="top">
@@ -1277,19 +1277,19 @@ ORDER BY total_spend DESC;</textarea>
     <div class="section-head"><h2>Git</h2><span class="tag">read-only · browser</span></div>
     <div class="actions"><button id="gg-mode-graph" type="button" aria-pressed="true">Graph</button><button id="gg-mode-tree" type="button" class="secondary" aria-pressed="false">Tree</button></div>
     <div id="gg-graph-mode">
-      <div class="panel">
-        <div class="panel-head"><h3>Commit graph</h3><span id="gg-summary" class="status"></span></div>
+      <div class="panel" id="gg-panel">
+        <div class="panel-head"><h3>Commit graph</h3><span id="gg-summary" class="status"></span><button id="gg-expand" type="button" class="secondary small" aria-pressed="false">Expand</button></div>
         <div class="actions"><button id="gg-sample" class="secondary small" type="button">Sample</button><button id="gg-add" class="secondary small" type="button">+ Commit</button><button id="gg-minus" class="secondary small" type="button">− Tip</button><button id="gg-undo" class="secondary small" type="button">Undo / clear</button></div>
-        <details><summary>Import GitHub history</summary>
+        <details id="gg-import-details"><summary>Import GitHub history</summary>
           <label for="gg-repo">Public repository</label><input id="gg-repo" placeholder="owner/repo or GitHub URL" autocomplete="off" spellcheck="false" maxlength="220">
           <div class="actions"><button id="gg-list" type="button">Find branches</button><button id="gg-import" type="button" disabled>Import selected</button></div>
-          <div id="gg-branches" class="actions"></div>
-          <p class="muted">Up to four branches, 50 recent commits per branch. Read-only; no authentication or file contents.</p>
+          <input id="gg-filter" type="search" placeholder="Filter branches" aria-label="Filter branches" hidden><span id="gg-count" class="status"></span><div id="gg-branches" class="actions"></div>
+          <p class="muted">Up to four branches, six recent commits per branch. Read-only; no authentication or file contents.</p>
         </details>
         <div id="gg-labels" class="actions" aria-label="Select source then target branch"></div>
         <div id="gg-canvas" tabindex="0" aria-label="Commit graph"></div>
         <p id="gg-detail" class="mono" aria-live="polite"></p>
-        <p class="muted">Tap a branch, then another branch, or drag between branch labels. Tap commits to inspect. Add or remove sample tips only.</p>
+        <p class="muted">Drag a branch tip or label onto another, or tap the two branches. Tap commits to inspect.</p>
         <p id="gg-status" role="status" class="status"></p>
         <div id="gg-actions" hidden>
           <label for="gg-op">Connect branches</label><select id="gg-op"><option value="merge">Merge (preserve history)</option><option value="rebase">Rebase source onto target</option><option value="squash">Squash into target</option></select>
