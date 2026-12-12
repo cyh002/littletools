@@ -16,6 +16,9 @@ return {tokens,words,characters:[...s].length,unique:new Set(tokens.map(t=>t.key
 export function role(t){return logic.has(t.key)?'logic':stop.has(t.key)?'muted':/^\p{N}/u.test(t.key)?'number':'content';}
 export function transform(s,op,find='',replacement=''){switch(op){
 case 'deai':return s.replace(/\s*—\s*/g,', ').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/\*\*([^*\n]+)\*\*/g,'$1').replace(/\n{3,}/g,'\n\n');
+case 'quotes':return s.replace(/[“”]/g,'"').replace(/[‘’]/g,"'");
+case 'bold':return s.replace(/\*\*([^*\n]+)\*\*/g,'$1');
+case 'blanklines':return s.replace(/\n{3,}/g,'\n\n');
 case 'dashes':return s.replace(/\s*—\s*/g,', ');
 case 'lower':return s.toLowerCase();case 'upper':return s.toUpperCase();
 case 'title':return s.toLowerCase().replace(/\p{L}[\p{L}\p{N}'’]*/gu,w=>w[0].toUpperCase()+w.slice(1));
@@ -30,3 +33,13 @@ case 'sort':return s.split('\n').sort((a,b)=>a.localeCompare(b)).join('\n');
 case 'dedupe':return [...new Set(s.split('\n'))].join('\n');
 case 'replace':return find?s.split(find).join(replacement):s;
 default:return s;}}
+
+export function frequencyGroup(t,n){return role(t)==='muted'?0:n<=1?1:n===2?2:n<=4?3:n<=7?4:n<=12?5:6;}
+export function phraseMatches(s,tokens,phrase){return hits(s,tokens,[phrase]);}
+export function previewDiff(before,after){
+ const a=[...before],b=[...after],d=Array.from({length:a.length+1},()=>Array(b.length+1).fill(0));
+ for(let i=a.length-1;i>=0;i--)for(let j=b.length-1;j>=0;j--)d[i][j]=a[i]===b[j]?1+d[i+1][j+1]:Math.max(d[i+1][j],d[i][j+1]);
+ const left=a.map(text=>({text,changed:true})),right=b.map(text=>({text,changed:true}));let i=0,j=0;
+ while(i<a.length&&j<b.length){if(a[i]===b[j]){left[i++].changed=false;right[j++].changed=false;}else if(d[i+1][j]>=d[i][j+1])i++;else j++;}
+ return [left,right];
+}
