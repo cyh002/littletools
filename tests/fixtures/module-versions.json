@@ -1,7 +1,7 @@
 {
  "js/app.js": {
-  "v": 101,
-  "sha": "e52ccb4d0ff523a6"
+  "v": 102,
+  "sha": "7482c641e5a7c176"
  },
  "js/csv.js": {
   "v": 3,
@@ -40,12 +40,12 @@
   "sha": "99ae63cdcc3854ee"
  },
  "js/labs/color-core.js": {
-  "v": 1,
-  "sha": "3cb260e59f826b01"
+  "v": 2,
+  "sha": "0f7c6fc5c17928ff"
  },
  "js/labs/color.js": {
-  "v": 2,
-  "sha": "eb7a3180d2ea6121"
+  "v": 3,
+  "sha": "17e66854c700c4e7"
  },
  "js/labs/convert-core.js": {
   "v": 2,
@@ -312,7 +312,7 @@
   "sha": "10466b408f7ef68d"
  },
  "style.css": {
-  "v": 67,
-  "sha": "df5faed93631a44d"
+  "v": 68,
+  "sha": "6d9f995bfe4abd04"
  }
 }

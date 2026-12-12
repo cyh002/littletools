@@ -1416,3 +1416,24 @@ button.wc-rank[aria-pressed=true] .wc-rank-label{font-weight:700;text-decoration
 .hl-edit{border:1px solid currentColor;border-radius:8px;padding:.75rem;margin:.75rem 0}
 #hl-main [hidden],#hl-diagnostics[hidden]{display:none!important}
 @media(max-width:480px){.hl-actions,.hl-machines{grid-template-columns:repeat(2,minmax(0,1fr))}.hl-actions button{font-size:.85rem}.hl-flow{gap:.25rem}.hl-machine{padding:.3rem}}
+
+/* Colors: progressive disclosure and touch-friendly palette discovery. */
+#color [hidden] { display:none!important; }
+#color .cl-tabs { margin-bottom:1rem; }
+#color .cl-tabs button[aria-pressed=true],#color .cl-season-btn[aria-pressed=true],#color .cl-tone-btn[aria-pressed=true] { border-color:var(--gold); color:var(--gold-text); }
+#color .cl-plane { height:clamp(160px,30vw,250px); }
+#color .cl-tokens { grid-template-columns:minmax(4rem,.55fr) minmax(0,1fr); }
+#color .cl-season-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.5rem; margin:.7rem 0; }
+#color .cl-season-btn { display:grid; gap:.35rem; min-width:0; padding:.45rem; }
+#color .cl-color-strip { display:flex; overflow:hidden; height:24px; border-radius:4px; }
+#color .cl-color-strip span { flex:1; }
+#color .cl-tone-list { display:grid; gap:.35rem; }
+#color .cl-tone-btn { display:grid; grid-template-columns:minmax(5.5rem,.45fr) minmax(0,1fr); align-items:center; gap:.6rem; text-align:left; }
+#color .cl-harmonies { display:grid; grid-template-columns:repeat(auto-fit,minmax(85px,1fr)); gap:.45rem; }
+#color .cl-palette-cell { display:grid; gap:.2rem; min-width:0; }
+#color .cl-harmony-color { height:64px; width:100%; border:1px solid #8888; box-shadow:none; }
+#color .cl-harmony-color[aria-pressed=true] { outline:2px solid var(--gold); outline-offset:1px; }
+#color .cl-palette-copy { font-family:var(--mono); font-size:11px; padding:.3rem; }
+#color .cl-image { width:auto; height:auto; max-width:100%; max-height:460px; object-fit:initial; }
+#color #cl-photo-result { align-items:center; }
+@media(max-width:540px) { #color .cl-season-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } #color .cl-copy { width:auto; } }

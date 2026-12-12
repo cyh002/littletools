@@ -1,7 +1,7 @@
 // Entry point: wires up every lab and switches between them with the URL hash (#regex, #sql, …).
 import * as word from './labs/word.js?v=5';
 import * as raid from './labs/raid.js?v=16';
-import * as color from './labs/color.js?v=2';
+import * as color from './labs/color.js?v=3';
 import * as gitGraph from './labs/git-graph.js?v=14';
 import * as repotree from './labs/repotree.js?v=14';
 import * as security from './labs/security.js?v=2';

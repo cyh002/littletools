@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {defaults,normalize,rgb,hsv,fromHSV,formats,contrast,onAccent,harmonies,counterpart,exportTheme,importTheme} from '../public/js/labs/color-core.js';
+import {defaults,normalize,rgb,hsv,fromHSV,formats,contrast,onAccent,harmonies,counterpart,exportTheme,importTheme,seasonalPalettes,seasonalVariation} from '../public/js/labs/color-core.js';
 test('HEX parsing and RGB / HSV / HSL conversion',()=>{
   assert.equal(normalize('#abc'),'#AABBCC');assert.throws(()=>normalize('red'));
   assert.deepEqual(rgb('#FF8000'),[255,128,0]);
@@ -20,4 +20,15 @@ test('theme CSS, Tailwind, JSON export round trips; invalid imports rejected',()
   for(const mode of ['css','tailwind','json'])assert.deepEqual(importTheme(exportTheme(p,mode)),p);
   assert.match(exportTheme(p,'css'),/prefers-color-scheme: dark/);assert.match(exportTheme(p,'css'),/data-theme="dark"/);assert.match(exportTheme(p,'ai'),/on-accent/);
   assert.throws(()=>importTheme('{}'));assert.throws(()=>importTheme('x'.repeat(20001)));assert.throws(()=>importTheme(JSON.stringify({...p,dark:{...p.dark,text:'url(evil)'}})));
+});
+
+test('12 seasonal palettes and bounded variations',()=>{
+  assert.equal(Object.values(seasonalPalettes).flatMap(Object.keys).length,12);
+  for(const [season,tones] of Object.entries(seasonalPalettes))for(const [tone,colors] of Object.entries(tones)){
+    assert.equal(colors.length,10);
+    assert.deepEqual(seasonalVariation(season,tone,()=>.5),colors);
+    assert.equal(seasonalVariation(season,tone,()=>.9).length,colors.length);
+    for(const x of seasonalVariation(season,tone,()=>.9))assert.equal(normalize(x),x);
+  }
+  assert.throws(()=>seasonalVariation('Winter','Soft'));
 });
