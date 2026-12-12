@@ -102,7 +102,7 @@ function renderNode(node, depth, budget) {
     line.append(close); return line;
   }
   const branch = el('details'); branch.open = depth < 4;
-  const summary = el('summary'); summary.append(...line.childNodes, el('span', ' ' + children.length + ' nodes ', 'json-count'), close.cloneNode(true));
+  const summary = el('summary'); summary.append(...line.childNodes, el('span', ' ' + children.length + ' nodes ', 'json-count'), el('span', close.textContent, 'json-count'));
   const nested = el('div', undefined, 'json-children');
   for (const n of children) nested.append(renderNode(n, depth + 1, budget));
   const end = el('div'); end.append(close);
@@ -184,7 +184,7 @@ export function init() {
     if (!f) return;
     try {
       if (f.size > LIMIT) throw Error('XML exceeds the 1 MiB input limit.');
-      input.value = new TextDecoder("utf-8", {fatal: true}).decode(await f.arrayBuffer()); refreshIn(); apply();
+      input.value = new TextDecoder("utf-8", {fatal: true}).decode(await f.arrayBuffer()); input.setSelectionRange(0, 0); input.scrollLeft = input.scrollTop = 0; refreshIn(); apply();
     } catch (e) { status('xml-status', e.message, true); }
   }
   $('xml-open').onclick = () => file.click();
