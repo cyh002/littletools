@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=70">
-  <script type="module" src="/js/app.js?v=104"></script>
+  <link rel="stylesheet" href="/style.css?v=71">
+  <script type="module" src="/js/app.js?v=105"></script>
 </head>
 <body>
 <header class="top">
@@ -26,33 +26,13 @@
     
   </div>
 
-  <nav class="keys" aria-label="Tools">
-    <a href="#generate" data-tab="generate"><kbd>1</kbd>Generate</a>
-    <a href="#regex" data-tab="regex"><kbd>2</kbd>Regex</a>
-    <a href="#sql" data-tab="sql"><kbd>3</kbd>SQL</a>
-    <a href="#json" data-tab="json"><kbd>4</kbd>JSON</a>
-    <a href="#decode" data-tab="decode"><kbd>5</kbd>Decode</a>
-    <a href="#http" data-tab="http"><kbd>8</kbd>HTTP</a>
-    <a href="#paste" data-tab="paste" ><kbd>9</kbd>Transfer</a>
-    <a href="#calc" data-tab="calc"><kbd>0</kbd>Calc</a>
-    <a href="#vram" data-tab="vram"><kbd>V</kbd>VRAM</a>
-    <a href="#cost" data-tab="cost"><kbd>C</kbd>Cost</a>
-    <a href="#devices" data-tab="devices"><kbd>D</kbd>Devices</a>
-    <a href="#convert" data-tab="convert"><kbd>X</kbd>Convert</a>
-    <a href="#diff" data-tab="diff"><kbd>F</kbd>Diff</a>
-    <a href="#cron" data-tab="cron"><kbd>N</kbd>Cron</a>
-    <a href="#hash" data-tab="hash"><kbd>B</kbd>Hash</a>
-
-    <a href="#data" data-tab="data"><kbd>T</kbd>Data</a>
-    <a href="#algorithms" data-tab="algorithms"><kbd>A</kbd>Algorithms</a>
-    <a href="#ip-ports" data-tab="ip-ports"><kbd>U</kbd>Network</a>
-    <a href="#security" data-tab="security"><kbd>S</kbd>Security</a>
-    <a href="#files" data-tab="files"><kbd>L</kbd>Files</a>
-    <a href="#git" data-tab="tree"><kbd>R</kbd>Git</a>
-    <a href="#color" data-tab="color"><kbd>K</kbd>Color</a>
-    <a href="#raid" data-tab="raid"><kbd>J</kbd>RAID</a>
-    <a href="#word" data-tab="word">Word Counter</a>
-  </nav>
+  <div class="tool-search" id="tool-search">
+    <div class="tool-search-field">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+      <input id="tool-query" type="search" placeholder="Search tools…" aria-label="Search tools" autocomplete="off" aria-controls="tool-results" aria-expanded="false">
+    </div>
+    <div id="tool-results" class="tool-results" hidden></div>
+  </div>
 
   <div id="diff-heading" class="section-head consolidated-head" hidden>
     <h2>Diff</h2><label class="mode-picker">Compare by <select id="qd-mode"><option value="words">Words</option><option value="lines" selected>Lines</option><option value="json">JSON</option><option value="instagram">Instagram</option><option value="versions">Versions</option></select></label>

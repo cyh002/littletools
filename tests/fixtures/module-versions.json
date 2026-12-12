@@ -1,7 +1,7 @@
 {
  "js/app.js": {
-  "v": 104,
-  "sha": "aa2779e7e9b2919a"
+  "v": 105,
+  "sha": "32d9b7e1e3e5ece9"
  },
  "js/credential-patterns.js": {
   "v": 1,
@@ -324,7 +324,7 @@
   "sha": "10466b408f7ef68d"
  },
  "style.css": {
-  "v": 70,
-  "sha": "a720fa6f5da096ef"
+  "v": 71,
+  "sha": "6527057efcc0165b"
  }
 }

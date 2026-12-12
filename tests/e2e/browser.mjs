@@ -41,6 +41,10 @@ async function context() {
   await c.route('https://static.cloudflareinsights.com/**', r => r.abort());
   return c;
 }
+async function openTool(page, route, term = route) {
+  await page.locator('#tool-query').fill(term);
+  await page.locator('[data-tool-route="' + route + '"]').click();
+}
 const errors = [];
 function watch(page, label) {
   page.on('console', m => { if (m.type() === 'error') errors.push(label + ': ' + m.text()); });
@@ -60,13 +64,15 @@ try {
   });
 
   await check('Generate: password counts, validation and clipboard', async () => {
-    await page.locator('[data-tab="generate"][aria-current="page"]').waitFor();
-    assert.equal(await page.locator('#gen-mode').inputValue(), 'password');
+    await page.locator('#generate').waitFor();
     await page.keyboard.press('2');
+    assert.equal(await page.locator('#generate').isVisible(), true);
+    assert.equal(await page.locator('#gen-mode').inputValue(), 'password');
+    await openTool(page, 'regex', 'regex');
     await page.waitForURL('**/#regex');
-    await page.keyboard.press('3');
+    await openTool(page, 'sql', 'sql');
     await page.waitForURL('**/#sql');
-    await page.keyboard.press('1');
+    await openTool(page, 'generate', 'password');
     await page.waitForURL('**/#generate');
     const output = page.locator('#gen-output');
     const generate = page.getByRole('button', { name: 'Generate', exact: true });
@@ -242,7 +248,7 @@ try {
     await page.click('#scratch-history-button');
     assert.match(await page.locator('#scratch-history-list').innerText(),/#123456/);
     await page.click('#scratch-close');
-    await page.locator('[data-tab=tree]').click();
+    await openTool(page, 'git');
     await page.click('#gg-mode-tree');
     // Navigate by hash rather than reload to preserve tab-only History.
     await page.click('#rt-copy');
@@ -269,7 +275,7 @@ try {
     await page.click('#scratch-toggle');await page.fill('#scratch-notes','Synthetic endpoint note');
     await page.locator('[data-scratch-view="todo"]').click();
     await page.fill('#scratch-new','Verify sample');await page.click('#scratch-add');
-    await page.locator('[data-tab="json"]').click();await page.waitForURL('**/#json');
+    await openTool(page, 'json');await page.waitForURL('**/#json');
     assert.equal(await page.locator('#scratch-panel').isVisible(),true);
     await page.locator('[data-task-check]').check();assert.equal(await page.locator('#scratch-progress').textContent(),'0 open / 1 tasks');
     await page.click('#scratch-copy');assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/Synthetic endpoint note\n\n- \[x\] Verify sample/);
@@ -384,7 +390,7 @@ try {
 
   await check('Calc: key 0, live answers, click to copy, pasted column, share link', async () => {
     await page.goto(TOOLS + '#generate');
-    await page.keyboard.press('0');
+    await openTool(page, 'calc', 'calc');
     await page.waitForURL('**/#calc');
     const results = page.locator('#calc-results > div');
     await page.locator('#calc-results', { hasText: '$1,640.49' }).waitFor();
@@ -410,7 +416,7 @@ try {
 
   await check('VRAM: key V, default verdict, FP8 on two GPUs, pasted config.json', async () => {
     await page.goto(TOOLS + '#generate');
-    await page.keyboard.press('v');
+    await openTool(page, 'vram', 'vram');
     await page.waitForURL('**/#vram');
     await page.locator('#vr-out .verdict.bad', { hasText: '4× H100 80GB would fit' }).waitFor();
     assert.equal(await page.locator('#vr-advanced').getAttribute('open'), null); // advanced starts closed
@@ -463,7 +469,7 @@ try {
 
   await check('Cost: key C, bad JSON rejected, embedding JSON fills in, percentile row, feedback saved', async () => {
     await page.goto(TOOLS + '#generate');
-    await page.keyboard.press('c');
+    await openTool(page, 'cost', 'cost');
     await page.waitForURL('**/#cost');
     await page.locator('#co-out-box .co-tiles').waitFor();
     assert.equal(await page.locator('#cost .ai-box').getAttribute('open'), null);
@@ -650,7 +656,7 @@ try {
   await check('Devices: key D, keys turn green without switching tools, fake camera and mic run, stop on leaving', async () => {
     await page.goto('about:blank'); // a fresh load, so no field or embedded frame from an earlier test still has focus
     await page.goto(TOOLS + '#generate');
-    await page.keyboard.press('d');
+    await openTool(page, 'devices', 'devices');
     await page.waitForURL('**/#devices');
     await page.click('#dev-kb');
     for (const k of ['a', '1', 'c', 'Tab', 'Space']) await page.keyboard.press(k);
@@ -671,7 +677,7 @@ try {
 
   await check('Prompts: key P, save two versions, word diff, history survives reload', async () => {
     await page.evaluate(() => { location.hash = 'generate'; });
-    await page.keyboard.press('p');
+    await openTool(page, 'prompts', 'versions');
     await page.waitForURL('**/#prompts');
     await page.fill('#ph-text', 'Answer in English. Be friendly.');
     await page.click('#ph-save');
@@ -687,10 +693,10 @@ try {
 
   await check('HAR: key H, sample, status filter, route, expired-token hint', async () => {
     await page.evaluate(() => { location.hash = 'generate'; });
-    await page.keyboard.press('h');
+    await openTool(page, 'har', 'har');
     await page.waitForURL('**/#har');
-    assert.equal(await page.locator('[data-tab="har"]').count(), 0);
-    assert.equal(await page.locator('[data-tab="json"]').getAttribute('aria-current'), 'page');
+    assert.equal(await page.locator('nav.keys').count(), 0);
+    assert.equal(await page.locator('#json-heading').isVisible(), true);
     await page.click('#hr-sample');
     await page.locator('#hr-summary', { hasText: '6errors' }).waitFor();
     assert.match(await page.textContent('.hr-hint'), /Not found/);
@@ -783,7 +789,7 @@ try {
     await page.locator('#qh-match',{hasText:'✓ Match'}).waitFor();
     await page.goto(TOOLS+'#http'); // HTTP defaults to Request
     await page.locator('#endpoint').waitFor();
-    assert.equal(await page.locator('[data-tab="http"][aria-current="page"]').count(),1);
+    assert.equal(await page.locator('#http-heading').isVisible(),true);
     assert.equal(await page.locator('#receive-modes').isVisible(),false);
     await page.locator('[data-http-direction="receive"]').click();
     await page.locator('#mock').waitFor();
