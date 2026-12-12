@@ -1,7 +1,7 @@
 {
  "js/app.js": {
-  "v": 112,
-  "sha": "f61202e6ce11c34b"
+  "v": 113,
+  "sha": "43e1ba0d395eabbb"
  },
  "js/credential-patterns.js": {
   "v": 1,
@@ -187,6 +187,14 @@
   "v": 2,
   "sha": "b3365bc8eaf928f2"
  },
+ "js/labs/log-core.js": {
+  "v": 1,
+  "sha": "a4d787cd05ae178d"
+ },
+ "js/labs/logs.js": {
+  "v": 1,
+  "sha": "bb2640bdb1e9b547"
+ },
  "js/labs/nas-model.js": {
   "v": 5,
   "sha": "9c4821cc0141bd3f"
@@ -303,6 +311,10 @@
   "v": 5,
   "sha": "35e58540cc1ef6a5"
  },
+ "js/log-worker.js": {
+  "v": 1,
+  "sha": "70c6f0797c30759d"
+ },
  "js/pdf-security-worker.js": {
   "v": 4,
   "sha": "fe7d30a31f28038f"
@@ -340,7 +352,7 @@
   "sha": "10466b408f7ef68d"
  },
  "style.css": {
-  "v": 73,
-  "sha": "f4f63cf833179fb8"
+  "v": 74,
+  "sha": "167ecdfa124f0080"
  }
 }

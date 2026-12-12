@@ -21,6 +21,7 @@ import * as devices from './labs/devices.js?v=3';
 import * as convert from './labs/convert.js?v=4';
 import * as prompts from './labs/prompts.js?v=2';
 import * as har from './labs/har.js?v=4';
+import * as logs from './labs/logs.js?v=1';
 
 import * as cronPlan from './labs/cron-plan.js?v=7';
 import * as quick from './labs/quick.js?v=10';
@@ -31,7 +32,7 @@ import * as files from './labs/files.js?v=8';
 import {jsonEditor} from './pretty-json.js?v=3';
 
 const DIFF_MODES = ['words', 'lines', 'json'];
-const LABS = ['generate', 'regex', 'sql', 'python', 'json', 'decode', 'mock', 'webhook', 'endpoint', 'paste', 'calc', 'vram', 'cost', 'devices', 'convert', 'prompts', 'har', 'mcp', 'diff', 'cron', 'hash', 'data', 'algorithms', 'instagram', 'ip-ports', 'security', 'files', 'tree', 'color', 'raid', 'word', 'characters', 'xml'];
+const LABS = ['generate', 'regex', 'sql', 'python', 'json', 'decode', 'mock', 'webhook', 'endpoint', 'paste', 'calc', 'vram', 'cost', 'devices', 'convert', 'prompts', 'har', 'mcp', 'diff', 'cron', 'hash', 'data', 'algorithms', 'instagram', 'ip-ports', 'security', 'files', 'tree', 'color', 'raid', 'word', 'characters', 'xml', 'logs'];
 
 // Mock API, Webhooks and Transfer run on their own isolated origins and are embedded here.
 // A frame may only tell us its height; anything else is ignored.
@@ -61,7 +62,7 @@ function show() {
   if (!LABS.includes(id)) id = LABS[0];
   const diffMode = document.getElementById('qd-mode');
   const diffGroup = ['diff', 'instagram', 'prompts'].includes(id);
-  const jsonGroup = ['json', 'xml', 'har'].includes(id);
+  const jsonGroup = ['json', 'xml', 'har', 'logs'].includes(id);
   const receiveGroup = ['mock', 'mcp', 'webhook'].includes(id);
   const httpGroup = receiveGroup || id === 'endpoint';
   if (id === 'diff') {
@@ -111,6 +112,7 @@ const tools = [
   ['Python','python','Run Python, import packages and process local files','pyodide pandas numpy script console interpreter playground'],
   ['JSON','json','Format, minify, inspect and validate JSON','beautify tree parse'],
   ['XML','xml','Format, minify, validate and query XML','xpath markup soap tree'],
+  ['Logs','logs','Inspect application logs, errors and timelines','docker syslog jsonl stack trace request id'],
   ['HAR','har','Inspect browser network requests and waterfalls','http capture network latency'],
   ['Decode','decode','Decode JWT, Base64, URLs and timestamps','encode percent unix'],
   ['HTTP · Request','endpoint','Test REST, MCP and model endpoints','api curl load test latency'],
@@ -205,7 +207,7 @@ search.addEventListener('keydown', e => {
   }
 });
 
-for (const lab of [ipPorts, regex, sql, json, xml, decode, endpoint, generate, calc, vram, cost, devices, convert, prompts, har, quick, cronPlan, algorithms, instagram, security, scratchpad, files, repotree, gitGraph, color, raid, word, characters]) lab.init();
+for (const lab of [ipPorts, regex, sql, json, xml, decode, endpoint, generate, calc, vram, cost, devices, convert, prompts, har, logs, quick, cronPlan, algorithms, instagram, security, scratchpad, files, repotree, gitGraph, color, raid, word, characters]) lab.init();
 for (const id of ['vr-ai-json','vr-config','co-ai-json']) jsonEditor(document.getElementById(id));
 document.getElementById('qd-mode').addEventListener('change', e => {
   const mode = e.target.value;

@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=73">
-  <script type="module" src="/js/app.js?v=112"></script>
+  <link rel="stylesheet" href="/style.css?v=74">
+  <script type="module" src="/js/app.js?v=113"></script>
 </head>
 <body>
 <header class="top">
@@ -42,7 +42,7 @@
     <div id="receive-modes" class="mock-modes" role="group" aria-label="Receive type" hidden><a href="#mock" data-mock-mode="mock">API</a><a href="#mcp" data-mock-mode="mcp">MCP</a><a href="#webhook" data-mock-mode="webhook">Webhooks</a></div>
   </div>
   <div id="json-heading" class="section-head consolidated-head" hidden>
-    <h2>JSON</h2><div class="mock-modes" role="group" aria-label="Structured data format"><a href="#json" data-json-mode="json">JSON</a><a href="#xml" data-json-mode="xml">XML</a><a href="#har" data-json-mode="har">HAR</a></div>
+    <h2>JSON</h2><div class="mock-modes" role="group" aria-label="Structured data format"><a href="#json" data-json-mode="json">JSON</a><a href="#xml" data-json-mode="xml">XML</a><a href="#har" data-json-mode="har">HAR</a><a href="#logs" data-json-mode="logs">Logs</a></div>
   </div>
   <!-- 01 Generate -->
   <section id="generate" class="lab">
@@ -968,6 +968,9 @@ ORDER BY total_spend DESC;</textarea>
     </div>
   </section>
 
+<section id="logs" class="lab" data-no-history hidden>
+<div class="panel"><div class="actions tight"><label for="lg-file">Import log file</label><input type="file" id="lg-file" accept=".log,.txt,.jsonl,.ndjson,.json,text/plain"><button type="button" class="secondary small" id="lg-sample">Load sample</button><button type="button" class="secondary small" id="lg-clear">Clear</button></div><label for="lg-input">Paste logs or drop a file</label><textarea id="lg-input" rows="5" autocomplete="off" spellcheck="false" placeholder="Paste application logs, JSONL or access logs"></textarea><details><summary>Advanced</summary><label for="lg-format">Format</label><select id="lg-format"><option value="auto">Auto detect</option><option value="jsonl">JSONL</option><option value="text">Text</option></select></details><p id="lg-status" role="status" class="status"></p></div>
+<div class="panel"><div id="lg-counts" class="actions tight" aria-label="Filter severity"></div><svg id="lg-chart" viewBox="0 0 800 100" role="img" aria-label="Event counts by time and severity; drag to filter"></svg><p class="muted" id="lg-axis"></p><button id="lg-reset-range" class="secondary small" type="button" hidden>Reset time range</button><div class="lg-filters"><input id="lg-search" type="search" placeholder="Search messages, request IDs…" aria-label="Search logs"><select id="lg-source" aria-label="Source"><option value="">All sources</option></select><label><input id="lg-group" type="checkbox" checked> Group repeats</label></div><p id="lg-result" role="status" class="muted"></p><div id="lg-list"></div><div class="actions tight"><button id="lg-prev" class="secondary small" type="button">Previous</button><button id="lg-next" class="secondary small" type="button">Next</button><button id="lg-copy" class="secondary small" type="button">Copy filtered</button><button id="lg-export" class="secondary small" type="button">Download filtered</button></div><p class="muted">Raw exports may contain secrets. Nothing is uploaded or saved by this tool.</p></div></section>
   <section id="har" class="lab" data-no-history hidden>
     <div class="panel hr-drop-panel" id="hr-drop-panel">
       <label class="cv-drop" for="hr-file"><strong>Drop a .har file or click</strong><span class="muted">DevTools → Network → ⤓ Export HAR (with content)</span></label>
