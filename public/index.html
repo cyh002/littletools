@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=52">
-  <script type="module" src="/js/app.js?v=77"></script>
+  <link rel="stylesheet" href="/style.css?v=53">
+  <script type="module" src="/js/app.js?v=79"></script>
 </head>
 <body>
 <header class="top">
@@ -54,7 +54,7 @@
     <a href="#instagram" data-tab="instagram"><kbd>I</kbd>Instagram</a>
     <a href="#security" data-tab="security"><kbd>S</kbd>Security</a>
     <a href="#files" data-tab="files"><kbd>L</kbd>Files</a>
-    <a href="#tree" data-tab="tree"><kbd>R</kbd>Tree</a>
+    <a href="#git" data-tab="tree"><kbd>R</kbd>Git</a>
     <a href="#color" data-tab="color"><kbd>K</kbd>Color</a>
     <a href="#raid" data-tab="raid"><kbd>J</kbd>RAID</a>
     <a href="#word" data-tab="word">Word Counter</a>
@@ -1274,7 +1274,32 @@ ORDER BY total_spend DESC;</textarea>
   </section>
 
   <section id="tree" class="lab" hidden>
-    <div class="section-head"><h2>Tree</h2><span class="tag">browser · public GitHub API</span></div>
+    <div class="section-head"><h2>Git</h2><span class="tag">read-only · browser</span></div>
+    <div class="actions"><button id="gg-mode-graph" type="button" aria-pressed="true">Graph</button><button id="gg-mode-tree" type="button" class="secondary" aria-pressed="false">Tree</button></div>
+    <div id="gg-graph-mode">
+      <div class="panel">
+        <div class="panel-head"><h3>Commit graph</h3><span id="gg-summary" class="status"></span></div>
+        <div class="actions"><button id="gg-sample" class="secondary small" type="button">Sample</button><button id="gg-add" class="secondary small" type="button">+ Commit</button><button id="gg-minus" class="secondary small" type="button">− Tip</button><button id="gg-undo" class="secondary small" type="button">Undo / clear</button></div>
+        <details><summary>Import GitHub history</summary>
+          <label for="gg-repo">Public repository</label><input id="gg-repo" placeholder="owner/repo or GitHub URL" autocomplete="off" spellcheck="false" maxlength="220">
+          <div class="actions"><button id="gg-list" type="button">Find branches</button><button id="gg-import" type="button" disabled>Import selected</button></div>
+          <div id="gg-branches" class="actions"></div>
+          <p class="muted">Up to four branches, 50 recent commits per branch. Read-only; no authentication or file contents.</p>
+        </details>
+        <div id="gg-labels" class="actions" aria-label="Select source then target branch"></div>
+        <div id="gg-canvas" tabindex="0" aria-label="Commit graph"></div>
+        <p id="gg-detail" class="mono" aria-live="polite"></p>
+        <p class="muted">Tap a branch, then another branch, or drag between branch labels. Tap commits to inspect. Add or remove sample tips only.</p>
+        <p id="gg-status" role="status" class="status"></p>
+        <div id="gg-actions" hidden>
+          <label for="gg-op">Connect branches</label><select id="gg-op"><option value="merge">Merge (preserve history)</option><option value="rebase">Rebase source onto target</option><option value="squash">Squash into target</option></select>
+          <label for="gg-commands">Terminal commands</label><textarea id="gg-commands" rows="4" class="mono" readonly></textarea>
+          <div class="actions"><button id="gg-copy" type="button">Copy commands</button></div>
+          <p class="muted">Graph preview only; conflicts and patch equivalence are not checked. Commands assume matching local branches and a clean working tree. Sample commands are examples. No push or force-push.</p>
+        </div>
+      </div>
+    </div>
+    <div id="gg-tree-mode" hidden>
     <div class="panel">
       <details><summary>Import public GitHub repository</summary>
         <div class="columns"><div><label for="rt-repo">Repository</label><input id="rt-repo" placeholder="owner/repo or GitHub URL" autocomplete="off" spellcheck="false" maxlength="220"></div><div><label for="rt-branch">Branch (optional)</label><input id="rt-branch" placeholder="Default branch" autocomplete="off" spellcheck="false" maxlength="200"></div></div>
@@ -1308,7 +1333,7 @@ ORDER BY total_spend DESC;</textarea>
     <div class="panel">
       <div class="panel-head"><h3>Live output</h3><label class="check"><input id="rt-include" type="checkbox" checked> Include notes</label></div>
       <pre id="rt-output" class="mono rt-output" tabindex="0" aria-label="Generated directory tree"></pre>
-      <div class="actions"><button id="rt-copy" type="button">Copy tree</button><button id="rt-markdown" type="button" class="secondary">Copy Markdown</button></div>
+      <div class="actions"><button id="rt-copy" type="button">Copy tree</button><button id="rt-markdown" type="button" class="secondary">Copy Markdown</button><button id="rt-shell" type="button" class="secondary">Copy mkdir / touch</button></div>
       <p class="muted">Copy actions enter Scratchpad History (this tab only). Clear History if the tree contains private names or descriptions.</p>
       <textarea id="rt-manual" rows="5" readonly hidden aria-label="Clipboard fallback: select and copy tree output"></textarea>
       <details><summary>Save / restore project</summary>
@@ -1317,6 +1342,7 @@ ORDER BY total_spend DESC;</textarea>
         <label class="check"><input id="rt-remember" type="checkbox"> Remember this project in this browser</label>
         <p id="rt-storage-status" class="status" role="status"></p><p class="muted">Local saving is optional and unencrypted. Export JSON for a portable backup. No notes are uploaded.</p>
       </details>
+    </div>
     </div>
   </section>
 

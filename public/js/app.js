@@ -2,7 +2,8 @@
 import * as word from './labs/word.js?v=3';
 import * as raid from './labs/raid.js?v=8';
 import * as color from './labs/color.js?v=2';
-import * as repotree from './labs/repotree.js?v=4';
+import * as gitGraph from './labs/git-graph.js?v=2';
+import * as repotree from './labs/repotree.js?v=6';
 import * as security from './labs/security.js?v=2';
 import * as ipPorts from './labs/ip-ports.js?v=6';
 import * as regex from './labs/regex.js?v=4';
@@ -52,7 +53,7 @@ function loadFrame(id) {
 function show() {
   // The hash can carry lab state after a "?", e.g. #regex?p=…
   let id = location.hash.slice(1).split('?')[0];
-  if (id === 'repotree') id = 'tree'; // Legacy bookmark.
+  if (id === 'repotree' || id === 'git') id = 'tree'; // Legacy bookmark.
   if (id === 'http') id = 'endpoint'; // Legacy bookmark: reference now linked from Endpoint Lab.
   if (!LABS.includes(id)) id = LABS[0];
   for (const lab of document.querySelectorAll('.lab')) lab.hidden = lab.id !== id;
@@ -81,14 +82,14 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'p' || e.key === 'P') { location.hash = 'prompts'; return; }
   if (e.key === 'h' || e.key === 'H') { location.hash = 'har'; return; }
   if (e.key === 'm' || e.key === 'M') { location.hash = 'mcp'; return; }
-  const quickKeys={f:'diff',n:'cron',b:'hash',t:'data',a:'algorithms',i:'instagram',u:'ip-ports',s:'security',l:'files',r:'tree',k:'color',j:'raid'};
+  const quickKeys={f:'diff',n:'cron',b:'hash',t:'data',a:'algorithms',i:'instagram',u:'ip-ports',s:'security',l:'files',r:'git',k:'color',j:'raid'};
   if (Object.hasOwn(quickKeys,e.key.toLowerCase())) { location.hash=quickKeys[e.key.toLowerCase()]; return; }
   if (!/^\d$/.test(e.key)) return;
   const n = e.key === '0' ? 10 : Number(e.key);
   if (n >= 1 && n <= LABS.length) location.hash = LABS[n - 1];
 });
 
-for (const lab of [ipPorts, regex, sql, json, decode, endpoint, generate, calc, vram, cost, devices, convert, prompts, har, quick, cronPlan, algorithms, instagram, security, scratchpad, files, repotree, color, raid, word]) lab.init();
+for (const lab of [ipPorts, regex, sql, json, decode, endpoint, generate, calc, vram, cost, devices, convert, prompts, har, quick, cronPlan, algorithms, instagram, security, scratchpad, files, repotree, gitGraph, color, raid, word]) lab.init();
 for (const id of ['vr-ai-json','vr-config','co-ai-json']) jsonEditor(document.getElementById(id));
 window.addEventListener('hashchange', show);
 show();
