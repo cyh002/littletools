@@ -9,6 +9,7 @@ import * as ipPorts from './labs/ip-ports.js?v=8';
 import * as regex from './labs/regex.js?v=6';
 import * as sql from './labs/sql.js?v=11';
 import * as json from './labs/json.js?v=10';
+import * as xml from './labs/xml.js?v=5';
 import * as decode from './labs/decode.js?v=6';
 import * as endpoint from './labs/endpoint.js?v=9';
 import * as generate from './labs/generate.js?v=8';
@@ -29,7 +30,7 @@ import * as files from './labs/files.js?v=8';
 import {jsonEditor} from './pretty-json.js?v=3';
 
 const DIFF_MODES = ['words', 'lines', 'json'];
-const LABS = ['generate', 'regex', 'sql', 'json', 'decode', 'mock', 'webhook', 'endpoint', 'paste', 'calc', 'vram', 'cost', 'devices', 'convert', 'prompts', 'har', 'mcp', 'diff', 'cron', 'hash', 'data', 'algorithms', 'instagram', 'ip-ports', 'security', 'files', 'tree', 'color', 'raid', 'word'];
+const LABS = ['generate', 'regex', 'sql', 'json', 'decode', 'mock', 'webhook', 'endpoint', 'paste', 'calc', 'vram', 'cost', 'devices', 'convert', 'prompts', 'har', 'mcp', 'diff', 'cron', 'hash', 'data', 'algorithms', 'instagram', 'ip-ports', 'security', 'files', 'tree', 'color', 'raid', 'word', 'xml'];
 
 // Mock API, Webhooks and Transfer run on their own isolated origins and are embedded here.
 // A frame may only tell us its height; anything else is ignored.
@@ -59,7 +60,7 @@ function show() {
   if (!LABS.includes(id)) id = LABS[0];
   const diffMode = document.getElementById('qd-mode');
   const diffGroup = ['diff', 'instagram', 'prompts'].includes(id);
-  const jsonGroup = ['json', 'har'].includes(id);
+  const jsonGroup = ['json', 'xml', 'har'].includes(id);
   const receiveGroup = ['mock', 'mcp', 'webhook'].includes(id);
   const httpGroup = receiveGroup || id === 'endpoint';
   if (id === 'diff') {
@@ -106,6 +107,7 @@ const tools = [
   ['Regex','regex','Match, extract or replace text; credential patterns','regular expression secrets aws github ssh'],
   ['SQL','sql','Query tables and CSV data with SQLite','database spreadsheet query'],
   ['JSON','json','Format, minify, inspect and validate JSON','beautify tree parse'],
+  ['XML','xml','Format, minify, validate and query XML','xpath markup soap tree'],
   ['HAR','har','Inspect browser network requests and waterfalls','http capture network latency'],
   ['Decode','decode','Decode JWT, Base64, URLs and timestamps','encode percent unix'],
   ['HTTP · Request','endpoint','Test REST, MCP and model endpoints','api curl load test latency'],
@@ -199,7 +201,7 @@ search.addEventListener('keydown', e => {
   }
 });
 
-for (const lab of [ipPorts, regex, sql, json, decode, endpoint, generate, calc, vram, cost, devices, convert, prompts, har, quick, cronPlan, algorithms, instagram, security, scratchpad, files, repotree, gitGraph, color, raid, word]) lab.init();
+for (const lab of [ipPorts, regex, sql, json, xml, decode, endpoint, generate, calc, vram, cost, devices, convert, prompts, har, quick, cronPlan, algorithms, instagram, security, scratchpad, files, repotree, gitGraph, color, raid, word]) lab.init();
 for (const id of ['vr-ai-json','vr-config','co-ai-json']) jsonEditor(document.getElementById(id));
 document.getElementById('qd-mode').addEventListener('change', e => {
   const mode = e.target.value;
