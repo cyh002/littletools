@@ -1,7 +1,7 @@
 {
  "js/app.js": {
-  "v": 78,
-  "sha": "5b9e682d159e27b7"
+  "v": 79,
+  "sha": "a1f59ea94b75f368"
  },
  "js/csv.js": {
   "v": 3,
@@ -248,8 +248,8 @@
   "sha": "72e39062ecf5a146"
  },
  "js/labs/word.js": {
-  "v": 3,
-  "sha": "d44775e039b48943"
+  "v": 4,
+  "sha": "47941e6f49b0781a"
  },
  "js/pdf-security-worker.js": {
   "v": 4,
