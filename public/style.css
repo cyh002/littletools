@@ -1388,3 +1388,9 @@ button.wc-rank[aria-pressed=true] .wc-rank-label{font-weight:700;text-decoration
 .al-demo .em { font-weight:700; }
 @media (prefers-reduced-motion:no-preference) { .al-card:hover .al-demo .out, .al-card:focus-visible .al-demo .out { animation:al-reveal .35s ease-out; } @keyframes al-reveal { from { opacity:.45; transform:translateY(3px); } to { opacity:1; transform:translateY(0); } } }
 @media (max-width:560px) { .al-gallery { grid-template-columns:minmax(0,1fr); } .al-card { min-height:0; } }
+
+/* Upcoming runs reuse the Gantt job colour and one local timestamp. */
+.cp-upcoming-run{border-left:4px solid var(--cp-job-color);padding:.4rem .65rem}
+.cp-upcoming-run strong{font-family:inherit;font-size:.88rem;overflow-wrap:anywhere}
+.cp-upcoming-run time{font-size:.82rem}
+#qc-expression-status:empty,#qc-status:empty{display:none}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {period,bins,importPlan,exportPlan,visualCron,draftExpressions,paintPattern,paintExpression,jobBins} from '../public/js/labs/cron-plan-core.js';
+import {period,bins,importPlan,exportPlan,visualCron,draftExpressions,paintPattern,paintExpression,jobBins,upcomingRuns} from '../public/js/labs/cron-plan-core.js';
 test('cron planner respects weekdays, leap month, and minute density',()=>{
  const p=period(new Date('2028-02-15T12:00Z'),'Month');
  assert.equal(bins('0 9 * * MON-FRI',p.start,p.end,'Month').total,21);
@@ -52,4 +52,10 @@ test('week and month edit preserves every execution time',()=>{
  assert.equal(paintExpression(p,'Week'),'0,30 9 * * 0,2,3,4,5');
  const m=paintPattern('15 7 1,31 * *','Month');m.slots.add(15);
  assert.equal(paintExpression(m,'Month'),'15 7 1,15,31 * *');
+});
+
+test('upcoming runs merge jobs, preserve simultaneous jobs, dedupe within one job',()=>{
+ const jobs=[{name:'Backup',color:'#6598e9',expr:'0,30 9 * * *\n0 9 * * *'},{name:'Report',color:'#37b98a',expr:'0 9,10 * * *'}];
+ const runs=upcomingRuns(jobs,new Date('2026-12-13T08:59Z'),4);
+ assert.deepEqual(runs.map(r=>[new Date(r.ts).toISOString().slice(11,16),r.name,r.color]),[['09:00','Backup','#6598e9'],['09:00','Report','#37b98a'],['09:30','Backup','#6598e9'],['10:00','Report','#37b98a']]);
 });
