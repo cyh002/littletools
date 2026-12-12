@@ -1,5 +1,5 @@
 // Entry point: wires up every lab and switches between them with the URL hash (#regex, #sql, …).
-import * as word from './labs/word.js?v=2';
+import * as word from './labs/word.js?v=3';
 import * as raid from './labs/raid.js?v=8';
 import * as color from './labs/color.js?v=2';
 import * as repotree from './labs/repotree.js?v=4';
@@ -10,7 +10,7 @@ import * as sql from './labs/sql.js?v=11';
 import * as json from './labs/json.js?v=10';
 import * as decode from './labs/decode.js?v=6';
 import * as endpoint from './labs/endpoint.js?v=9';
-import * as generate from './labs/generate.js?v=7';
+import * as generate from './labs/generate.js?v=8';
 import * as calc from './labs/calc.js?v=4';
 import * as vram from './labs/vram.js?v=12';
 import * as cost from './labs/cost.js?v=3';

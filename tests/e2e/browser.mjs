@@ -100,25 +100,35 @@ try {
     assert.match(await page.locator('#gen-error').textContent(), /exceed the password length/);
   });
 
-  await check('Generate: exact random text and character counts', async () => {
-    await page.goto(TOOLS+'#generate');
-    await page.selectOption('#gen-mode','text');
-    await page.fill('#gen-word-count','17');
-    await page.fill('#gen-quantity','3');
-    await page.locator('[data-gen-mode="text"] summary').click();
-    await page.check('#gen-text-letters');await page.check('#gen-text-digits');await page.check('#gen-text-symbols');
-    await page.getByRole('button',{name:'Generate',exact:true}).click();
-    const texts=(await page.inputValue('#gen-output')).split('\n');assert.equal(texts.length,3);
+  await check('Word Counter: cleanup, frequency and exact generated text', async () => {
+    await page.goto(TOOLS+'#word');
+    await page.fill('#wc-source','Um, hello   world');
+    await page.click('[data-wc-lens="cleanup"]');
+    await page.click('[data-wc-op="spaces"]');
+    assert.equal(await page.inputValue('#wc-source'),'Um, hello world');
+    await page.click('#wc-undo');assert.equal(await page.inputValue('#wc-source'),'Um, hello   world');
+    await page.click('[data-wc-lens="frequency"]');
+    assert.equal(await page.locator('#wc-legend button').count(),7);
+    await page.click('[data-wc-lens="generate"]');
+    await page.fill('#wc-gen-words','17');await page.fill('#wc-gen-quantity','3');
+    await page.locator('#wc-generate summary').click();
+    await page.check('#wc-gen-letters');await page.check('#wc-gen-digits');await page.check('#wc-gen-symbols');
+    await page.click('#wc-gen-run');
+    const texts=(await page.inputValue('#wc-gen-output')).split('\n');assert.equal(texts.length,3);
     for(const s of texts){assert.equal(s.split(' ').length,17);assert.match(s,/[A-Z]\d[^A-Za-z0-9]\.$/);}
-    await page.fill('#gen-word-count','10000');await page.fill('#gen-quantity','11');
-    assert.equal(await page.locator('#gen-run').isDisabled(),true);
-    assert.match(await page.textContent('#gen-error'),/100,000 words/);
-    await page.fill('#gen-quantity','10');
-    await page.locator('#gen-run').click();
-    const large=(await page.inputValue('#gen-output')).split('\n');
+    await page.click('#wc-gen-replace');assert.equal(await page.inputValue('#wc-source'),texts.join('\n'));
+    await page.fill('#wc-gen-words','10000');await page.fill('#wc-gen-quantity','11');await page.click('#wc-gen-run');
+    assert.match(await page.textContent('#wc-gen-status'),/100,000 words/);
+    await page.fill('#wc-gen-quantity','10');await page.click('#wc-gen-run');
+    const large=(await page.inputValue('#wc-gen-output')).split('\n');
     assert.equal(large.length,10);assert.ok(large.every(s=>s.split(' ').length===10000));
-    const pendingDownload=page.waitForEvent('download');await page.click('#gen-download');
-    assert.equal((await pendingDownload).suggestedFilename(),'littletools-text.txt');
+    const pendingDownload=page.waitForEvent('download');await page.click('#wc-gen-download');
+    const download=await pendingDownload;assert.equal(download.suggestedFilename(),'littletools-text.txt');
+    assert.equal(await readFile(await download.path(),'utf8'),large.join('\n'));
+  });
+
+  await check('Generate: exact random character counts', async () => {
+    await page.goto(TOOLS+'#generate');
     await page.fill('#gen-quantity','3');
     await page.selectOption('#gen-mode','characters');await page.fill('#gen-char-count','64');await page.check('#gen-char-symbols');
     await page.getByRole('button',{name:'Generate',exact:true}).click();

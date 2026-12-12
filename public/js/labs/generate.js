@@ -1,6 +1,6 @@
 import { $, copy, recordCopy, status, download } from '../ui.js?v=4';
 import { bytesToB64 } from './decode.js?v=6';
-import { randomText, randomString, validateTextBatch, bufferedRandom } from './random-text.js?v=3';
+import { randomString } from './random-text.js?v=3';
 
 const LOWERCASE = 'abcdefghijklmnopqrstuvwxyz';
 const UPPERCASE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -95,13 +95,6 @@ function generatorFor(mode, quantity) {
     case 'pin': return () => randomCharacters(DIGITS, $('gen-pin-length').valueAsNumber).join('');
     case 'uuid': return () => crypto.randomUUID();
     case 'openssl': return tokenGenerator();
-    case 'text': {
-      const words=$('gen-word-count').valueAsNumber;
-      validateTextBatch(words,quantity);
-      const random=bufferedRandom();
-      const options={words,punctuation:$('gen-text-punctuation').checked,letters:$('gen-text-letters').checked,digits:$('gen-text-digits').checked,symbols:$('gen-text-symbols').checked};
-      return () => randomText(options,random);
-    }
     case 'characters': return () => randomString({length:$('gen-char-count').valueAsNumber,lower:$('gen-char-lower').checked,upper:$('gen-char-upper').checked,digits:$('gen-char-digits').checked,symbols:$('gen-char-symbols').checked},n=>Number(randomBelow(BigInt(n))));
   }
 }
@@ -150,11 +143,6 @@ export function init() {
     setOutput('');
     status('gen-error', '');
     generateButton.disabled=false;
-    if (mode.value === 'text') {
-      const words=$('gen-word-count').valueAsNumber,quantity=$('gen-quantity').valueAsNumber;
-      try { const total=validateTextBatch(words,quantity); $('gen-text-total').textContent=total.toLocaleString('en-US')+' / 100,000 words per batch'; }
-      catch(error){ $('gen-text-total').textContent='Maximum 100,000 words per batch';status('gen-error',error.message,true);generateButton.disabled=true; }
-    }
     if (mode.value === 'password') updatePasswordControls();
     updateCommand(mode.value);
   }
@@ -176,7 +164,7 @@ export function init() {
       const quantity = $('gen-quantity').valueAsNumber;
       const generate = generatorFor(mode.value, quantity);
       const values = Array.from({ length: quantity }, generate);
-      const detail=mode.value==='text'?` · ${$('gen-word-count').value} words each`:mode.value==='characters'?` · ${$('gen-char-count').value} characters each`:'';
+      const detail=mode.value==='characters'?` · ${$('gen-char-count').value} characters each`:'';
       setOutput(values.join('\n'), `${quantity} ${quantity === 1 ? 'value' : 'values'} generated${detail}.`);
     } catch (error) {
       setOutput('');

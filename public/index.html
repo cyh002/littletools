@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=51">
-  <script type="module" src="/js/app.js?v=76"></script>
+  <link rel="stylesheet" href="/style.css?v=52">
+  <script type="module" src="/js/app.js?v=77"></script>
 </head>
 <body>
 <header class="top">
@@ -75,7 +75,6 @@
           <option value="pin">PINs</option>
           <option value="uuid">UUID v4</option>
           <option value="openssl">OpenSSL random bytes</option>
-          <option value="text">Random sentences</option>
           <option value="characters">Random characters</option>
         </select>
         <fieldset data-gen-mode="password" class="gen-password">
@@ -108,16 +107,6 @@
             <div><label for="gen-bytes">Bytes per token</label><input type="number" id="gen-bytes" min="1" max="256" value="32" required></div>
             <div><label for="gen-encoding">Encoding</label><select id="gen-encoding"><option value="hex">Hex</option><option value="base64">Base64</option><option value="base64url">Base64URL (unpadded)</option></select></div>
           </div>
-        </fieldset>
-        <fieldset data-gen-mode="text" hidden disabled>
-          <label for="gen-word-count">Words per result</label><input id="gen-word-count" type="number" min="1" max="10000" step="1" value="12" required>
-          <div class="flags"><label class="check"><input id="gen-text-punctuation" type="checkbox" checked> Sentence-ending punctuation</label></div>
-          <details class="more"><summary>Append test characters</summary>
-            <div class="flags"><label class="check"><input id="gen-text-letters" type="checkbox"> Letter</label><label class="check"><input id="gen-text-digits" type="checkbox"> Digit</label><label class="check"><input id="gen-text-symbols" type="checkbox"> Symbol</label></div>
-            <p class="muted">One of each selected type is attached to the final word; word count stays the same.</p>
-          </details>
-          <p id="gen-text-total" class="muted" role="status">12 / 100,000 words per batch</p>
-          <p class="muted">Local grammar templates · no AI</p>
         </fieldset>
         <fieldset data-gen-mode="characters" hidden disabled>
           <label for="gen-char-count">Characters per result</label><input id="gen-char-count" type="number" min="1" max="1000" step="1" value="32" required>
@@ -1378,33 +1367,24 @@ ORDER BY total_spend DESC;</textarea>
     <div class="section-head"><h2>Word Counter</h2><span class="tag local">in browser</span></div>
     <div class="panel wc-shell">
       <div class="wc-metrics"><button id="wc-words" class="secondary small">0 words</button><span id="wc-chars">0 chars</span><button id="wc-fillers" class="secondary small">0 potential fillers</button><span id="wc-read">0 min read</span></div>
-      <div class="wc-toolbar"><div id="wc-lens" class="wc-lenses" role="group" aria-label="Reading lens"><button class="secondary small" data-wc-lens="edit" aria-pressed="true">Edit</button><button class="secondary small" data-wc-lens="focus" aria-pressed="false">Focus</button><button class="secondary small" data-wc-lens="speech" aria-pressed="false">Speech</button><button class="secondary small" data-wc-lens="ai" aria-pressed="false">AI patterns</button><button class="secondary small" data-wc-lens="frequency" aria-pressed="false">Frequency</button></div><button id="wc-copy" class="secondary small">Copy</button><button id="wc-undo" class="secondary small" disabled>Undo</button><button id="wc-clear" class="secondary small">Clear</button></div>
-      <div id="wc-transform" class="wc-actions" aria-label="Text transformations">
-        <div class="wc-action-group"><span class="wc-group-label">Cleanup</span><div class="wc-action-row">
-          <button class="secondary" data-wc-op="deai" title="Normalize em dashes, smart quotes, bold markup and blank lines">De-AI cleanup</button>
-          <button class="secondary" data-wc-op="dashes" aria-label="Replace em dashes with commas">— → ,</button>
-          <button class="secondary" data-wc-op="spaces">Tidy spaces</button>
-          <button class="secondary" data-wc-op="hesitation">Remove um / uh</button>
-          <button class="secondary" data-wc-op="timestamps">Strip timestamps</button>
-          <button class="secondary" data-wc-op="punctuation">Strip punctuation</button>
-        </div></div>
-        <div class="wc-action-group"><span class="wc-group-label">Case</span><div class="wc-action-row">
-          <button class="secondary" data-wc-op="lower" aria-label="Lowercase">abc</button>
-          <button class="secondary" data-wc-op="upper" aria-label="Uppercase">ABC</button>
-          <button class="secondary" data-wc-op="title" aria-label="Title case">Title Case</button>
-          <button class="secondary" data-wc-op="sentence">Sentence case</button>
-          <button class="secondary" data-wc-op="invert" aria-label="Invert case">aBc ↔ AbC</button>
-        </div></div>
-        <details><summary>Code naming &amp; line operations</summary><div class="wc-action-row">
-          <button class="secondary" data-wc-op="snake">snake_case</button><button class="secondary" data-wc-op="kebab">kebab-case</button><button class="secondary" data-wc-op="camel">camelCase</button><button class="secondary" data-wc-op="pascal">PascalCase</button><button class="secondary" data-wc-op="constant">CONSTANT_CASE</button><button class="secondary" data-wc-op="sort">Sort lines</button><button class="secondary" data-wc-op="dedupe">Deduplicate lines</button>
-        </div></details>
-      </div>
+      <div class="wc-toolbar"><div id="wc-lens" class="wc-lenses" role="group" aria-label="Text tools"><button class="secondary small" data-wc-lens="cleanup" aria-pressed="false" aria-controls="wc-panel">Cleanup</button><button class="secondary small" data-wc-lens="speech" aria-pressed="false" aria-controls="wc-panel">Speech</button><button class="secondary small" data-wc-lens="frequency" aria-pressed="false" aria-controls="wc-panel">Frequency</button><button class="secondary small" data-wc-lens="generate" aria-pressed="false" aria-controls="wc-panel">Generate text</button></div><button id="wc-copy" class="secondary small">Copy</button><button id="wc-undo" class="secondary small" disabled>Undo</button><button id="wc-clear" class="secondary small">Clear</button></div>
+      <div class="wc-workspace"><div class="wc-editor">
       <textarea id="wc-source" rows="12" maxlength="50000" placeholder="Paste writing or an interview transcript…" aria-label="Text to analyze"></textarea>
-      <div id="wc-view" class="wc-reading" tabindex="0" aria-label="Reading lens preview" hidden></div>
-      <p id="wc-selection" class="muted" aria-live="polite"></p><p id="wc-status" role="status"></p>
-      <details id="wc-detail"><summary>Inspect words and phrases</summary><p id="wc-rate" class="muted"></p><label>Report <select id="wc-report"><option value="frequency">Content words</option><option value="fillers">Potential fillers</option><option value="phrases">Repeated phrases (2–5 words)</option><option value="ai">AI-style expressions</option></select></label><div id="wc-ranks" class="wc-ranks"></div><p class="muted">Phrase matches are not a judgment of speech quality or evidence of AI authorship.</p></details>
-      <details><summary>Find, replace and custom fillers</summary><label>Find (literal)<input id="wc-find"></label><label>Replace with<input id="wc-replacement"></label><button id="wc-replace" class="secondary small">Replace all</button><label>Custom filler phrase<input id="wc-custom" maxlength="120"></label><button id="wc-add" class="secondary small">Add phrase</button><div id="wc-dictionary" class="wc-ranks"></div></details>
-      <p class="muted">Focus dims common function words; logic words remain emphasized. Speech and AI lenses highlight candidate phrases. Text is not saved or uploaded; custom phrases are stored locally. Transformations can be undone.</p>
+      <div id="wc-view" class="wc-reading" tabindex="0" aria-label="Highlighted text preview" hidden></div>
+      <p id="wc-selection" class="muted" aria-live="polite"></p><p id="wc-status" role="status"></p></div>
+      <aside id="wc-panel" class="wc-scratch" aria-label="Text tools scratchpad" hidden>
+        <div class="panel-head"><h3 id="wc-panel-title">Clean up text</h3><button id="wc-close" class="secondary small">Close</button></div>
+        <div id="wc-transform" hidden><h4>Remove unwanted text</h4><div id="wc-cleanup-cards" class="wc-cards"></div><h4>Change capitalization</h4><div id="wc-case-cards" class="wc-cards wc-case-cards"></div><details><summary>Code naming &amp; line operations</summary><div id="wc-advanced-cards" class="wc-cards"></div></details>
+        <details><summary>Find and replace</summary><label for="wc-find">Find (literal)</label><input id="wc-find"><label for="wc-replacement">Replace with</label><input id="wc-replacement"><button id="wc-replace" class="secondary small">Replace all</button></details></div>
+        <div id="wc-analysis" hidden>
+          <div id="wc-frequency-controls" hidden><label>Color by <select id="wc-color-by"><option value="frequency">Word frequency</option><option value="custom">Custom word groups</option></select></label><div id="wc-legend" class="wc-legend" role="group" aria-label="Word frequency groups"></div>
+          <div id="wc-custom-groups" hidden><p class="muted">Comma-separated words or phrases. First matching group wins.</p><label class="wc-custom-0">Keywords<input data-wc-group="0" maxlength="500"></label><label class="wc-custom-1">Names<input data-wc-group="1" maxlength="500"></label><label class="wc-custom-2">Words to avoid<input data-wc-group="2" maxlength="500"></label><label class="wc-custom-3">Technical terms<input data-wc-group="3" maxlength="500"></label></div>
+          <div class="wc-action-row" id="wc-frequency-actions"><button id="wc-show-all" class="secondary small">Show all</button><button id="wc-repetition" class="secondary small">Focus on repetition</button></div></div>
+          <p id="wc-rate" class="muted"></p><label id="wc-report-label">Report <select id="wc-report"><option value="frequency">Content words</option><option value="phrases">Repeated phrases (2–5 words)</option><option value="ai">Writing expressions</option><option value="fillers">Potential fillers</option></select></label><div id="wc-ranks" class="wc-ranks"></div><p class="muted">Select a word or phrase to highlight occurrences. Phrase matches are not evidence of AI authorship.</p>
+          <details id="wc-filler-settings"><summary>Custom filler phrases</summary><label for="wc-custom">Custom filler phrase</label><input id="wc-custom" maxlength="120"><button id="wc-add" class="secondary small">Add phrase</button><div id="wc-dictionary" class="wc-ranks"></div></details></div>
+        <div id="wc-generate" hidden><label for="wc-gen-words">Words per result</label><input id="wc-gen-words" type="number" min="1" max="10000" value="12"><label for="wc-gen-quantity">Quantity</label><input id="wc-gen-quantity" type="number" min="1" max="100" value="1"><label class="check"><input type="checkbox" id="wc-gen-punctuation" checked> Sentence-ending punctuation</label><details><summary>Append test characters</summary><div class="flags"><label class="check"><input type="checkbox" id="wc-gen-letters"> Letter</label><label class="check"><input type="checkbox" id="wc-gen-digits"> Digit</label><label class="check"><input type="checkbox" id="wc-gen-symbols"> Symbol</label></div></details><p class="muted">Local grammar templates · no AI. Editor limit: 50,000 characters. Larger batches can be copied or downloaded separately.</p><div class="actions"><button id="wc-gen-run">Generate</button></div><p id="wc-gen-status" role="status"></p><textarea id="wc-gen-output" rows="5" readonly aria-label="Generated text preview" hidden></textarea><div id="wc-gen-actions" class="actions" hidden><button id="wc-gen-append" class="secondary small">Append to editor</button><button id="wc-gen-replace" class="secondary small">Replace editor</button><button id="wc-gen-copy" class="secondary small">Copy</button><button id="wc-gen-download" class="secondary small">Download TXT</button></div></div>
+      </aside></div>
+      <p class="muted">Text is not saved or uploaded; custom filler phrases are stored locally. Cleanup actions can be undone.</p>
     </div>
   </section>
 
