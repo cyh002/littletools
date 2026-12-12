@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=61">
-  <script type="module" src="/js/app.js?v=92"></script>
+  <link rel="stylesheet" href="/style.css?v=62">
+  <script type="module" src="/js/app.js?v=93"></script>
 </head>
 <body>
 <header class="top">
@@ -1277,7 +1277,7 @@ ORDER BY total_spend DESC;</textarea>
     <div id="gg-graph-mode">
       <div class="panel" id="gg-panel">
         <div class="panel-head"><h3>Commit graph</h3><span id="gg-summary" class="status"></span><button id="gg-expand" type="button" class="secondary small" aria-pressed="false">Expand</button></div>
-        <div class="actions"><button id="gg-sample" class="secondary small" type="button">Sample</button><button id="gg-add" class="secondary small" type="button">+ Commit</button><button id="gg-minus" class="secondary small" type="button">− Tip</button><button id="gg-multi" class="secondary small" type="button" aria-pressed="false">Select multiple</button><button id="gg-undo" class="secondary small" type="button">Undo / clear</button></div>
+        <div class="actions"><button id="gg-sample" class="secondary small" type="button">Sample</button><button id="gg-add" class="secondary small" type="button">+ Commit</button><button id="gg-minus" class="secondary small" type="button">− Tip</button><button id="gg-multi" class="secondary small" type="button" aria-pressed="false">Select multiple</button><button id="gg-undo" class="secondary small" type="button">Clear preview</button></div>
         <details id="gg-import-details"><summary>Import GitHub history</summary>
           <label for="gg-repo">Public repository</label><input id="gg-repo" placeholder="owner/repo or GitHub URL" autocomplete="off" spellcheck="false" maxlength="220">
           <div class="actions"><button id="gg-list" type="button">Find branches</button><button id="gg-import" type="button" disabled>Import selected</button></div>
@@ -1296,10 +1296,15 @@ ORDER BY total_spend DESC;</textarea>
           <div id="gg-reset-wrap" hidden><label for="gg-reset-mode">Keep working changes?</label><select id="gg-reset-mode"><option value="mixed">Mixed · keep unstaged</option><option value="soft">Soft · keep staged</option><option value="keep">Keep · stop if changes would be overwritten</option><option value="hard">Hard · discard tracked changes</option></select></div>
           <div id="gg-parent-wrap" hidden><label for="gg-parent">Mainline parent to retain</label><select id="gg-parent"></select></div>
           <div id="gg-result" hidden><label for="gg-commands">Terminal commands</label><textarea id="gg-commands" rows="4" class="mono" readonly></textarea>
-          <div class="actions"><button id="gg-copy" type="button">Copy commands</button><button id="gg-head-apply" class="secondary" type="button" hidden>Use this simulated HEAD</button></div>
-          <div id="gg-todo-wrap" hidden><label for="gg-todo">Replace interactive rebase todo with these lines</label><textarea id="gg-todo" rows="5" class="mono" readonly></textarea><div class="actions"><button id="gg-copy-todo" type="button" class="secondary">Copy rebase todo</button></div></div>
-          <p class="muted">One structural preview at a time. HEAD is simulated, not your actual checkout. Faded ≈ means intended restored content, not a verified tree. Rewrites and resets can remove branch reachability. Commands assume matching local refs and a clean working tree; sample IDs are illustrative. Remote commands are copy-only.</p></div>
+          <div class="actions"><button id="gg-copy" type="button">Copy commands</button><button id="gg-head-apply" type="button" hidden>Apply to simulation</button></div>
+          <p id="gg-apply-note" class="muted"></p><div id="gg-todo-wrap" hidden><label id="gg-todo-label" for="gg-todo">Replace interactive rebase todo with these lines</label><textarea id="gg-todo" rows="5" class="mono" readonly></textarea><div class="actions"><button id="gg-copy-todo" type="button" class="secondary">Copy rebase todo</button></div></div>
+          <p class="muted">Apply records a simulated operation; clear preview does not change history. HEAD is simulated, not your actual checkout. Faded ≈ means intended restored content, not a verified tree. Rewrites and resets can remove branch reachability. Commands assume matching local refs and a clean working tree; sample IDs are illustrative. Remote commands are copy-only.</p></div>
         </div>
+        <section id="gg-history" hidden aria-label="Operation history">
+          <div class="panel-head"><h3>Operation history</h3><span id="gg-history-count" class="status"></span><div class="actions"><button id="gg-history-back" class="secondary small" type="button">← Back</button><button id="gg-history-next" class="secondary small" type="button">Next →</button></div></div>
+          <div id="gg-history-list" aria-label="Recorded operations"></div>
+          <div id="gg-sequence-wrap" hidden><details><summary>Ordered terminal commands</summary><textarea id="gg-sequence" class="mono" rows="8" readonly aria-label="Ordered terminal commands"></textarea></details><button id="gg-copy-sequence" type="button">Copy command sequence</button><p class="muted">Run in the same POSIX shell. Review and resolve any conflicts or interactive rebase prompts. History only includes operations up to the selected step.</p></div>
+        </section>
       </div>
     </div>
     <div id="gg-tree-mode" hidden>

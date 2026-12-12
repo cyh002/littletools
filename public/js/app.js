@@ -2,8 +2,8 @@
 import * as word from './labs/word.js?v=5';
 import * as raid from './labs/raid.js?v=16';
 import * as color from './labs/color.js?v=2';
-import * as gitGraph from './labs/git-graph.js?v=11';
-import * as repotree from './labs/repotree.js?v=12';
+import * as gitGraph from './labs/git-graph.js?v=14';
+import * as repotree from './labs/repotree.js?v=14';
 import * as security from './labs/security.js?v=2';
 import * as ipPorts from './labs/ip-ports.js?v=6';
 import * as regex from './labs/regex.js?v=4';
@@ -20,7 +20,7 @@ import * as convert from './labs/convert.js?v=4';
 import * as prompts from './labs/prompts.js?v=2';
 import * as har from './labs/har.js?v=3';
 
-import * as cronPlan from './labs/cron-plan.js?v=2';
+import * as cronPlan from './labs/cron-plan.js?v=3';
 import * as quick from './labs/quick.js?v=7';
 import * as algorithms from './labs/algorithms.js?v=6';
 import * as instagram from './labs/instagram.js?v=2';
