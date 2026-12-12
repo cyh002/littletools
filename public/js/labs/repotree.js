@@ -1,4 +1,5 @@
-import { $, el, copyWithFeedback, status, download } from '../ui.js?v=4';
+import { copyWithFallback as copyWithFeedback } from './clipboard.js?v=2';
+import { $, el,  status, download } from '../ui.js?v=4';
 import { parseRepo, parseLines, renderTree, githubLines, markdownTree, annotatedRows, checkNote, serializeRows, annotatedTree, subtreeEnd, parentIndex, moveBefore, readProject } from './repotree-core.js?v=2';
 
 const example = 'src/\n  index.js\n  lib/\n    util.js\nREADME.md\npackage.json';
@@ -171,9 +172,9 @@ export function init() {
       editor.setRangeText('\n'+indent,start,end,'end');rawChanged();
     }
   });
-  copy.onclick=()=>copyWithFeedback(copy,rendered);
-  md.onclick=()=>copyWithFeedback(md,markdownTree(rendered));
-  $('rt-json').onclick=()=>copyWithFeedback($('rt-json'),JSON.stringify(data(),null,2));
+  copy.onclick=()=>copyWithFeedback(copy,rendered,{fallback:$('rt-manual')});
+  md.onclick=()=>copyWithFeedback(md,markdownTree(rendered),{fallback:$('rt-manual')});
+  $('rt-json').onclick=()=>copyWithFeedback($('rt-json'),JSON.stringify(data(),null,2),{fallback:$('rt-manual')});
   $('rt-save').onclick=()=>download('tree-project.json',JSON.stringify(data(),null,2),'application/json');
   $('rt-load').addEventListener('change',async e=>{
     const file=e.target.files?.[0];e.target.value='';if(!file)return;
