@@ -27,7 +27,7 @@ export const onAccent=x=>contrast(x,'#000000')>=contrast(x,'#FFFFFF')?'#000000':
 export function harmonies(x,kind){
   const [h,s,v]=hsv(x);
   if(kind==='mono')return [.35,.6,.8,1].map(n=>fromHSV(h,s,v*n));
-  const offsets={analogous:[-30,0,30],complementary:[0,180],triadic:[0,120,240]}[kind]||[0];
+  const offsets={analogous:[-30,0,30],complementary:[0,180],triadic:[0,120,240],split:[0,150,210],tetradic:[0,60,180,240]}[kind]||[0];
   return offsets.map(n=>fromHSV(h+n,s,v));
 }
 // Generate a starting point, preserving the source hue and picking a readable accent against the target background.
@@ -70,4 +70,34 @@ export function importTheme(text){
     for(const r of roles){if(!Object.hasOwn(raw[t],r))throw Error('Missing '+t+' '+r+' token.');p[t][r]=normalize(raw[t][r]);}
   }
   return p;
+}
+
+// Illustrative personal-color palettes, not a diagnostic or universal standard.
+export const seasonalPalettes={
+  Spring:{
+    'Light':['#FFF1CE','#FBE5B5','#F9B9A7','#EACF87','#BBD7A1','#A9DBD2','#F6D2B7','#B9DCE9','#D8C8A6','#D8E8AC'],
+    'True':['#FFF0B2','#F9CE57','#F58A67','#A8C64A','#50B8A6','#EEAB51','#F4AC96','#E8CB73','#79C2D0','#E0AD72'],
+    'Bright':['#FFF4A1','#FFCF36','#FF6D68','#91CB45','#00B9AD','#F44F83','#FF8B36','#38C8E5','#B6DA3D','#EF5350']
+  },
+  Summer:{
+    'Light':['#F1D9E4','#C6D8ED','#D4C7E5','#B6D9CF','#E4E6ED','#F4E5EE','#B8C4DA','#C8D6E0','#D7B6C8','#AFCBC8'],
+    'True':['#BA789A','#8196C0','#A994BC','#739CA4','#677F9F','#C1A4BF','#D4B1C3','#8C99AF','#7D91B5','#B5C7D9'],
+    'Soft':['#B99AA5','#9DA9BB','#A3A0B3','#93AAA5','#797E91','#C5B6C1','#B8BAC5','#A5B3B5','#9E8598','#C8C4D0']
+  },
+  Autumn:{
+    'Soft':['#D4C3A3','#B68C79','#A5A17B','#8C9A81','#AD8C67','#BDB49B','#A8B0A0','#BEA38F','#B8A27E','#8A9280'],
+    'True':['#CD9B42','#B86236','#7C873D','#A58043','#8F5136','#D9B978','#B99465','#B76F45','#6D7941','#A56C3E'],
+    'Deep':['#84542E','#783D32','#515B30','#245C56','#52352C','#99682E','#714A38','#665A32','#414D3A','#703D41']
+  },
+  Winter:{
+    'Deep':['#28283F','#68233F','#173F5F','#15534F','#812F4E','#3D315C','#3A5275','#552A50','#214B48','#D8E0E9'],
+    'True':['#234CB5','#B71958','#008579','#6C389D','#E5EAF5','#294B83','#B82043','#216E91','#515B9B','#F5F7FF'],
+    'Bright':['#004DF0','#ED087C','#00BAAF','#9525CF','#D6F5FF','#ED204C','#1377FF','#00B86B','#BD1DE0','#F8F9FF']
+  }
+};
+// Small hue, saturation and value perturbations of each curated anchor keep the
+// family recognizable; the ranges are illustrative rather than personal-color science.
+export function seasonalVariation(season,tone,random=Math.random){
+  const base=seasonalPalettes[season]?.[tone];if(!base)throw Error('Unknown seasonal palette.');
+  return base.map(x=>{const [h,s,v]=hsv(x);return fromHSV(h+(random()-.5)*10,s*(.88+random()*.24),v*(.94+random()*.12));});
 }

@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=67">
-  <script type="module" src="/js/app.js?v=101"></script>
+  <link rel="stylesheet" href="/style.css?v=69">
+  <script type="module" src="/js/app.js?v=103"></script>
 </head>
 <body>
 <header class="top">
@@ -45,7 +45,7 @@
 
     <a href="#data" data-tab="data"><kbd>T</kbd>Data</a>
     <a href="#algorithms" data-tab="algorithms"><kbd>A</kbd>Algorithms</a>
-    <a href="#ip-ports" data-tab="ip-ports"><kbd>U</kbd>IP &amp; Ports</a>
+    <a href="#ip-ports" data-tab="ip-ports"><kbd>U</kbd>Network</a>
     <a href="#security" data-tab="security"><kbd>S</kbd>Security</a>
     <a href="#files" data-tab="files"><kbd>L</kbd>Files</a>
     <a href="#git" data-tab="tree"><kbd>R</kbd>Git</a>
@@ -197,133 +197,7 @@
         <textarea id="sample" rows="10" spellcheck="false" autocomplete="off" placeholder="Paste the contents of a CSV or text file">Write to hello@example.com or test@little.tools.</textarea>
         <label class="check"><input id="regex-replace-on" type="checkbox"> Replace</label>
         <div id="regex-replace-box">
-          <label for="replacement">Replace with <span class="muted">($1, <section id="regex" class="lab" hidden>
-    <div class="section-head">
-      <div><h2>Regex</h2></div>
-      <span class="tag local">in browser</span>
-    </div>
-    <div class="columns">
-      <div class="panel">
-        <label for="preset">Start from</label>
-        <select id="preset">
-          <option value="">Custom pattern</option>
-          <option value="email">Email (basic)</option>
-          <option value="url">HTTP URL</option>
-          <option value="date">ISO date</option>
-          <option value="time">Time (HH:MM[:SS])</option>
-          <option value="uuid">UUID</option>
-          <option value="ipv4">IPv4 address</option>
-          <option value="sgphone">SG phone number</option>
-          <option value="postal">6-digit postal code</option>
-          <option value="hex">Hex colour</option>
-          <option value="logline">Log line (named groups)</option>
-          <option value="digits">Digits</option>
-          <option value="whitespace">Whitespace</option>
-        </select>
-        <label for="pattern">Expression</label>
-        <div class="regex-input"><span>/</span><input id="pattern" value="(\w+)@(\w+\.\w+)" spellcheck="false" autocomplete="off"><span>/</span></div>
-        <fieldset>
-          <legend>Flags</legend>
-          <div class="flags">
-            <label title="global: find every match"><input type="checkbox" value="g" checked> g</label>
-            <label title="ignore case"><input type="checkbox" value="i"> i</label>
-            <label title="multiline: ^ and $ match each line"><input type="checkbox" value="m"> m</label>
-            <label title="dotAll: . also matches newlines"><input type="checkbox" value="s"> s</label>
-            <label title="unicode"><input type="checkbox" value="u"> u</label>
-          </div>
-        </fieldset>
-        <details class="cheatsheet">
-          <summary>Cheatsheet <span class="muted">click to insert</span></summary>
-          <div id="regex-cheatsheet" class="tokens"></div>
-        </details>
-        <div class="panel-head"><label for="sample">Test text</label><button id="regex-clear" class="secondary small" type="button">Clear text</button></div>
-        <textarea id="sample" rows="10" spellcheck="false" autocomplete="off" placeholder="Paste the contents of a CSV or text file">Write to hello@example.com or test@little.tools.</textarea>
-        <label class="check"><input id="regex-replace-on" type="checkbox"> Replace</label>
-        <div id="regex-replace-box">
           <label for="replacement">Replace with <span class="muted">($1, $&lt;name&gt;, $&amp;)</span></label>
-          <input id="replacement" value="[$1 at $2]" spellcheck="false" autocomplete="off">
-        </div>
-        <div class="actions">
-          <button id="regex-copy" class="secondary" type="button">Copy /regex/</button>
-          <button id="regex-share" class="secondary" type="button">Copy share link</button>
-        </div>
-        <p class="status" id="regex-status" role="status"></p>
-      </div>
-      <div class="panel">
-        <h3>Matches</h3>
-        <pre id="regex-highlight" class="preview"></pre>
-        <div id="regex-replaced-box">
-          <div class="panel-head"><h3>After replace</h3><button id="regex-copy-out" class="secondary small" type="button">Copy</button></div>
-          <pre id="regex-replaced" class="preview"></pre>
-        </div>
-        <h3>Groups</h3>
-        <div id="regex-results" class="results"></div>
-      </div>
-    </div>
-  </section>lt;name&gt;, <section id="regex" class="lab" hidden>
-    <div class="section-head">
-      <div><h2>Regex</h2></div>
-      <span class="tag local">in browser</span>
-    </div>
-    <div class="columns">
-      <div class="panel">
-        <label for="preset">Start from</label>
-        <select id="preset">
-          <option value="">Custom pattern</option>
-          <option value="email">Email (basic)</option>
-          <option value="url">HTTP URL</option>
-          <option value="date">ISO date</option>
-          <option value="time">Time (HH:MM[:SS])</option>
-          <option value="uuid">UUID</option>
-          <option value="ipv4">IPv4 address</option>
-          <option value="sgphone">SG phone number</option>
-          <option value="postal">6-digit postal code</option>
-          <option value="hex">Hex colour</option>
-          <option value="logline">Log line (named groups)</option>
-          <option value="digits">Digits</option>
-          <option value="whitespace">Whitespace</option>
-        </select>
-        <label for="pattern">Expression</label>
-        <div class="regex-input"><span>/</span><input id="pattern" value="(\w+)@(\w+\.\w+)" spellcheck="false" autocomplete="off"><span>/</span></div>
-        <fieldset>
-          <legend>Flags</legend>
-          <div class="flags">
-            <label title="global: find every match"><input type="checkbox" value="g" checked> g</label>
-            <label title="ignore case"><input type="checkbox" value="i"> i</label>
-            <label title="multiline: ^ and $ match each line"><input type="checkbox" value="m"> m</label>
-            <label title="dotAll: . also matches newlines"><input type="checkbox" value="s"> s</label>
-            <label title="unicode"><input type="checkbox" value="u"> u</label>
-          </div>
-        </fieldset>
-        <details class="cheatsheet">
-          <summary>Cheatsheet <span class="muted">click to insert</span></summary>
-          <div id="regex-cheatsheet" class="tokens"></div>
-        </details>
-        <div class="panel-head"><label for="sample">Test text</label><button id="regex-clear" class="secondary small" type="button">Clear text</button></div>
-        <textarea id="sample" rows="10" spellcheck="false" autocomplete="off" placeholder="Paste the contents of a CSV or text file">Write to hello@example.com or test@little.tools.</textarea>
-        <label class="check"><input id="regex-replace-on" type="checkbox"> Replace</label>
-        <div id="regex-replace-box">
-          <label for="replacement">Replace with <span class="muted">($1, $&lt;name&gt;, $&amp;)</span></label>
-          <input id="replacement" value="[$1 at $2]" spellcheck="false" autocomplete="off">
-        </div>
-        <div class="actions">
-          <button id="regex-copy" class="secondary" type="button">Copy /regex/</button>
-          <button id="regex-share" class="secondary" type="button">Copy share link</button>
-        </div>
-        <p class="status" id="regex-status" role="status"></p>
-      </div>
-      <div class="panel">
-        <h3>Matches</h3>
-        <pre id="regex-highlight" class="preview"></pre>
-        <div id="regex-replaced-box">
-          <div class="panel-head"><h3>After replace</h3><button id="regex-copy-out" class="secondary small" type="button">Copy</button></div>
-          <pre id="regex-replaced" class="preview"></pre>
-        </div>
-        <h3>Groups</h3>
-        <div id="regex-results" class="results"></div>
-      </div>
-    </div>
-  </section>amp;)</span></label>
           <input id="replacement" value="[$1 at $2]" spellcheck="false" autocomplete="off">
         </div>
         <div class="actions">
@@ -1304,7 +1178,35 @@ ORDER BY total_spend DESC;</textarea>
   </section>
 
   <section id="ip-ports" class="lab" hidden>
-    <div class="section-head"><h2>IP &amp; Ports</h2></div>
+    <div class="section-head"><h2>Network</h2></div>
+    <div class="actions tight" aria-label="Network views"><button type="button" id="hl-view" aria-pressed="true">Homelab</button><button type="button" id="hl-public" class="secondary" aria-pressed="false">Public IP &amp; diagnostics</button></div>
+    <div id="hl-main" class="panel quick-space">
+      <div class="panel-head"><h3>Machines</h3><div class="actions tight"><button type="button" id="hl-add">+ Machine</button><button type="button" id="hl-export" class="secondary small">Copy JSON</button><button type="button" id="hl-import" class="secondary small">Import</button></div></div>
+      <p class="muted">Select a source and destination from your machines. Recorded ports are not live scan results.</p>
+      <div id="hl-empty"><p>No machines yet. Add your first host or try a sample lab.</p><button type="button" id="hl-example" class="secondary">Example lab</button></div>
+      <div id="hl-machines" class="hl-machines"></div>
+      <p id="hl-status" class="status" role="status"></p>
+      <div id="hl-import-area" hidden><label for="hl-json">Inventory JSON (no secrets)</label><textarea id="hl-json" rows="5"></textarea><button type="button" id="hl-import-save">Import inventory</button></div>
+      <form id="hl-edit" hidden class="hl-edit">
+        <h3 id="hl-edit-title">Add machine</h3>
+        <div class="hl-fields"><label>Name<input id="hl-edit-name" required maxlength="80"></label><label>SSH user<input id="hl-edit-user" required></label><label>SSH port<input id="hl-edit-ssh" type="number" min="1" max="65535" required></label><label>Firewall<select id="hl-edit-firewall"><option value="unknown">Unknown / other</option><option value="ufw">UFW</option></select></label></div>
+        <label>IP addresses or hostnames (one per line)<textarea id="hl-edit-addresses" rows="2" required placeholder="192.168.1.20"></textarea></label>
+        <label>Description<input id="hl-edit-desc" maxlength="300" placeholder="Compute node"></label>
+        <label>Recorded services (one per line)<textarea id="hl-edit-services" rows="3" placeholder="8080/tcp API&#10;11434/tcp Ollama"></textarea></label>
+        <p id="hl-edit-error" role="alert" class="status"></p><div class="actions"><button type="submit">Save machine</button><button type="button" id="hl-cancel" class="secondary">Cancel</button><button type="button" id="hl-delete" class="secondary" hidden>Delete</button></div>
+      </form>
+      <div id="hl-workspace" hidden>
+        <div class="hl-flow"><div><button type="button" id="hl-source-role" class="secondary"><small>① Source</small><strong id="hl-source-name"></strong></button><select id="hl-source-address" aria-label="Source address"></select></div><button type="button" id="hl-swap" class="secondary" aria-label="Swap source and destination">⇄</button><div><button type="button" id="hl-dest-role" class="secondary"><small>② Destination</small><strong id="hl-dest-name"></strong></button><select id="hl-dest-address" aria-label="Destination address"></select></div></div>
+        <h3>What do you want to do?</h3><div id="hl-actions" class="hl-actions"></div>
+        <div id="hl-paths" class="hl-fields" hidden><label>Source path<input id="hl-from" value="./"></label><label>Destination path<input id="hl-to" value="/tmp/"></label></div>
+        <div id="hl-service-fields" class="hl-fields" hidden><label>Destination service<select id="hl-services"></select></label><label>Port<input id="hl-port" type="number" min="1" max="65535" value="22"></label><label id="hl-protocol-field">Protocol<select id="hl-protocol"><option>tcp</option><option>udp</option></select></label><label id="hl-local-field">Local listening port<input id="hl-local-port" type="number" min="1" max="65535" value="9090"></label></div>
+        <label id="hl-key-field" hidden>SSH key filename (on source)<input id="hl-key" value="id_ed25519"></label>
+        <label id="hl-alias-field" hidden>SSH alias<input id="hl-alias" value="server"></label>
+        <div class="panel-head"><h3>Commands</h3><button type="button" id="hl-copy-all" class="secondary small">Copy all with machine labels</button></div><div id="hl-output" aria-live="polite"></div>
+      </div>
+      <p class="muted">Linux / OpenSSH commands only. Run in the indicated machine's terminal. Inventory stays in this browser; no credentials, remote execution or scanning.</p>
+    </div>
+    <div id="hl-diagnostics" hidden>
     <div class="columns">
       <div class="panel">
         <div class="panel-head ip-head"><h3>Your public IP</h3><div class="actions tight"><button class="secondary small" type="button" id="ip-refresh">Refresh</button><button class="secondary small" type="button" id="ip-copy" hidden>Copy</button></div></div>
@@ -1351,6 +1253,7 @@ ORDER BY total_spend DESC;</textarea>
       <div class="panel-head ip-head"><h3>DNS lookup</h3><button id="ip-dns-copy" class="secondary small" type="button" disabled>Copy JSON</button></div>
       <form id="ip-dns-form"><div class="row ip-dns-fields"><label for="ip-dns-name">Domain / IP<input id="ip-dns-name" maxlength="253" placeholder="example.com" spellcheck="false" autocomplete="off" required></label><label for="ip-dns-type">Record<select id="ip-dns-type"><option>A</option><option>AAAA</option><option>MX</option><option>TXT</option><option>CNAME</option><option>NS</option><option>SOA</option><option>CAA</option><option>SRV</option><option value="PTR">PTR (reverse)</option></select></label></div><div class="actions tight"><button id="ip-dns-run" type="submit">Resolve</button><button id="ip-dns-own" type="button" class="secondary small" disabled>Use my IP</button></div></form>
       <p class="muted">Cloudflare 1.1.1.1 · sends only the entered query to the public resolver · not a DNS leak test.</p><p id="ip-dns-status" class="status" role="status"></p><div id="ip-dns-results"></div>
+    </div>
     </div>
   </section>
 
@@ -1496,35 +1399,57 @@ ORDER BY total_spend DESC;</textarea>
   </section>
 
   <section id="color" class="lab" hidden>
-    <div class="section-head"><h2>Color</h2><span class="tag local">in browser</span></div>
+    <div class="section-head"><h2>Colors</h2><span class="tag local">in browser</span></div>
+    <div class="actions cl-tabs" role="group" aria-label="Colors tools">
+      <button type="button" class="secondary" data-cl-tab="picker" aria-pressed="true">Picker</button>
+      <button type="button" class="secondary" data-cl-tab="web" aria-pressed="false">Web</button>
+      <button type="button" class="secondary" data-cl-tab="advanced" aria-pressed="false">Advanced</button>
+    </div>
+    <div id="cl-tab-picker">
+      <div class="panel" id="cl-picker-home"><div id="cl-editor">
+        <div class="panel-head"><h3 id="cl-editing">Selected color</h3><button id="cl-eyedropper" class="secondary small" type="button" hidden>Screen eyedropper</button></div>
+        <div id="cl-plane" class="cl-plane" aria-hidden="true"><span id="cl-dot" class="cl-dot"></span></div>
+        <label for="cl-hue">Hue</label><input id="cl-hue" class="cl-hue" type="range" min="0" max="359" value="47">
+        <details><summary>Numeric saturation / brightness</summary><div class="columns cl-sliders"><div><label for="cl-saturation">Saturation</label><input id="cl-saturation" type="range" min="0" max="100"></div><div><label for="cl-value">Brightness</label><input id="cl-value" type="range" min="0" max="100"></div></div></details>
+        <label for="cl-hex">HEX</label><div class="cl-formats"><input id="cl-native" type="color" aria-label="Native color picker"><input id="cl-hex" spellcheck="false" maxlength="7" autocomplete="off"><button id="cl-copy-hex" class="secondary small" type="button">Copy HEX</button>
+        <span>RGB</span><code id="cl-rgb"></code><button id="cl-copy-rgb" class="secondary small" type="button">Copy RGB</button>
+        <span>HSL</span><code id="cl-hsl"></code><button id="cl-copy-hsl" class="secondary small" type="button">Copy HSL</button></div>
+        <p id="cl-status" class="status" role="status"></p>
+      </div></div>
+      <div class="panel">
+        <div class="panel-head"><h3>Palettes</h3><select id="cl-palette-kind" aria-label="Palette type"><option value="harmony">Color harmony</option><option value="seasonal">Seasonal colors</option></select></div>
+        <div id="cl-harmony-panel"><label for="cl-harmony">Harmony</label><select id="cl-harmony"><option value="analogous">Analogous</option><option value="complementary">Complementary</option><option value="triadic">Triadic</option><option value="mono">Monochromatic shades</option><option value="split">Split complementary</option><option value="tetradic">Tetradic</option></select></div>
+        <div id="cl-season-panel" hidden><div id="cl-seasons" class="cl-season-grid" role="group" aria-label="Season"></div><div id="cl-tones" class="cl-tone-list" role="group" aria-label="Seasonal tone"></div><div class="actions"><button id="cl-season-generate" type="button" class="secondary small">Generate variation</button><button id="cl-season-reset" type="button" class="secondary small">Original palette</button></div></div>
+        <div id="cl-harmony-swatches" class="cl-harmonies"></div>
+        <div class="actions"><button id="cl-palette-copy" class="secondary small" type="button">Copy palette</button></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Pick from a photo</h3><button id="cl-image-clear" type="button" class="secondary small" hidden>Remove photo</button></div>
+        <label for="cl-image">Upload photo</label><input type="file" id="cl-image" accept="image/png,image/jpeg,image/webp">
+        <p id="cl-image-status" class="status" role="status">PNG, JPEG or WebP · processed locally.</p>
+        <canvas id="cl-image-preview" class="cl-image" hidden aria-label="Photo: click or tap to sample a color"></canvas>
+        <div id="cl-photo-result" class="actions" hidden><span id="cl-photo-chip" class="cl-chip"></span><code id="cl-photo-hex"></code><button id="cl-photo-copy" class="secondary small" type="button">Copy HEX</button></div>
+      </div>
+    </div>
+    <div id="cl-tab-web" hidden>
     <div class="panel">
-      <div class="panel-head"><h3>Live preview</h3><select id="cl-view" aria-label="Preview theme"><option value="both">Side by side</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
+      <div class="panel-head"><h3>Live preview</h3><select id="cl-view" aria-label="Preview theme"><option value="light">Light</option><option value="dark">Dark</option></select></div>
       <div id="cl-previews" class="columns cl-previews">
         <div id="cl-preview-light" class="cl-preview"><div class="cl-preview-nav"><strong>☀ Light mode</strong><span>Home · About</span></div><h3>Welcome back.</h3><p>Make something useful today.</p><div class="cl-preview-card"><strong>Your workspace</strong><p>Everything in one place.</p><span class="cl-preview-button">Get started</span></div></div>
         <div id="cl-preview-dark" class="cl-preview"><div class="cl-preview-nav"><strong>☾ Dark mode</strong><span>Home · About</span></div><h3>Welcome back.</h3><p>Make something useful today.</p><div class="cl-preview-card"><strong>Your workspace</strong><p>Everything in one place.</p><span class="cl-preview-button">Get started</span></div></div>
       </div>
     </div>
-    <div class="columns cl-columns">
       <div class="panel">
         <div class="panel-head"><h3>Theme tokens</h3><button id="cl-reset" class="secondary small" type="button">Reset</button></div>
-        <div id="cl-tokens" class="cl-tokens"><span></span><strong>☀ Light</strong><strong>☾ Dark</strong></div>
+        <div id="cl-tokens" class="cl-tokens"></div>
         <label class="check"><input id="cl-link" type="checkbox"> Link accents</label>
-        <p class="muted">Select any swatch to edit; Copy records the exact color in Scratchpad History.</p>
+        <p class="muted">Select a color to edit it in place.</p>
       </div>
-      <div class="panel">
-        <div class="panel-head"><h3 id="cl-editing">Dark · Accent</h3><button id="cl-eyedropper" class="secondary small" type="button" hidden>Screen picker</button></div>
-        <div id="cl-plane" class="cl-plane" aria-hidden="true"><span id="cl-dot" class="cl-dot"></span></div>
-        <label for="cl-hue">Hue</label><input id="cl-hue" class="cl-hue" type="range" min="0" max="359" value="47">
-        <div class="columns cl-sliders"><div><label for="cl-saturation">Saturation</label><input id="cl-saturation" type="range" min="0" max="100"></div><div><label for="cl-value">Brightness</label><input id="cl-value" type="range" min="0" max="100"></div></div>
-        <label for="cl-hex">HEX</label><div class="cl-formats"><input id="cl-native" type="color" aria-label="Native color picker"><input id="cl-hex" spellcheck="false" maxlength="7" autocomplete="off"><button id="cl-copy-hex" class="secondary small" type="button">Copy HEX</button>
-        <span>RGB</span><code id="cl-rgb"></code><button id="cl-copy-rgb" class="secondary small" type="button">Copy RGB</button>
-        <span>HSL</span><code id="cl-hsl"></code><button id="cl-copy-hsl" class="secondary small" type="button">Copy HSL</button></div>
-        <p id="cl-status" class="status" role="status"></p>
+      <div class="panel" id="cl-web-home"><div class="actions"><button id="cl-use-picked" type="button" class="secondary small">Use picked color</button><button id="cl-apply-palette" type="button" class="secondary small">Apply palette</button></div>
         <div class="actions"><button id="cl-other" class="secondary small" type="button">Copy to other theme</button><button id="cl-generate" class="secondary small" type="button">Generate other theme</button></div>
-        <details><summary>Color harmonies</summary><label for="cl-harmony">Harmony</label><select id="cl-harmony"><option value="analogous">Analogous</option><option value="complementary">Complementary</option><option value="triadic">Triadic</option><option value="mono">Monochromatic shades</option></select><div id="cl-harmony-swatches" class="cl-harmonies"></div><p class="muted">Choose a suggestion, then copy it using the controls above.</p></details>
-        <details><summary>Sample from image</summary><label for="cl-image">Local image (PNG, JPEG, WebP)</label><input type="file" id="cl-image" accept="image/png,image/jpeg,image/webp"><p id="cl-image-status" class="status" role="status">Up to 10 MiB; preview sampled locally at up to 1024 pixels per side.</p><canvas id="cl-image-preview" class="cl-image" hidden></canvas></details>
       </div>
     </div>
+    <div id="cl-tab-advanced" hidden>
     <div class="panel cl-columns">
       <h3>Contrast checks</h3><p class="muted">WCAG AA thresholds: 4.5:1 for normal text; 3:1 for large text and applicable non-text elements. Individual checks are not a full accessibility audit.</p>
       <div class="columns"><div><strong>☀ Light</strong><div id="cl-check-light"></div></div><div><strong>☾ Dark</strong><div id="cl-check-dark"></div></div></div>
@@ -1533,9 +1458,10 @@ ORDER BY total_spend DESC;</textarea>
       <div class="panel-head"><h3>Export both themes</h3><select id="cl-format" aria-label="Export format"><option value="css">CSS variables</option><option value="tailwind">Tailwind v4 CSS</option><option value="json">JSON tokens</option><option value="ai">AI prompt</option></select></div>
       <textarea id="cl-output" rows="10" readonly spellcheck="false" aria-label="Exported theme tokens"></textarea>
       <div class="actions"><button id="cl-copy-all" type="button">Copy theme system</button></div>
-      <textarea id="cl-manual" rows="4" readonly hidden aria-label="Clipboard fallback: select and copy color output"></textarea>
       <details><summary>Import existing theme</summary><label for="cl-input">JSON or CSS variables (both modes)</label><textarea id="cl-input" rows="5" maxlength="20000" spellcheck="false" placeholder="Paste an exported theme or matching semantic HEX tokens"></textarea><div class="actions"><button id="cl-import" type="button" class="secondary">Import and replace</button></div><p id="cl-import-status" class="status" role="status"></p></details>
     </div>
+    </div>
+    <textarea id="cl-manual" rows="4" readonly hidden aria-label="Clipboard fallback: select and copy color output"></textarea>
   </section>
 
   <section id="word" class="lab" hidden data-no-history>

@@ -1,7 +1,7 @@
 {
  "js/app.js": {
-  "v": 101,
-  "sha": "69b0a298e01613d1"
+  "v": 103,
+  "sha": "31ac20e751f67029"
  },
  "js/credential-patterns.js": {
   "v": 1,
@@ -44,12 +44,12 @@
   "sha": "99ae63cdcc3854ee"
  },
  "js/labs/color-core.js": {
-  "v": 1,
-  "sha": "3cb260e59f826b01"
+  "v": 2,
+  "sha": "0f7c6fc5c17928ff"
  },
  "js/labs/color.js": {
-  "v": 2,
-  "sha": "eb7a3180d2ea6121"
+  "v": 3,
+  "sha": "17e66854c700c4e7"
  },
  "js/labs/convert-core.js": {
   "v": 2,
@@ -147,6 +147,14 @@
   "v": 4,
   "sha": "a2919ad79dd25f7c"
  },
+ "js/labs/homelab-core.js": {
+  "v": 1,
+  "sha": "d6c2908eebf3b95b"
+ },
+ "js/labs/homelab.js": {
+  "v": 1,
+  "sha": "30694fc961fc0653"
+ },
  "js/labs/instagram-core.js": {
   "v": 2,
   "sha": "9b034e9ba6faa04b"
@@ -156,8 +164,8 @@
   "sha": "9ec266377311d72a"
  },
  "js/labs/ip-ports.js": {
-  "v": 6,
-  "sha": "b82775a218300cdd"
+  "v": 7,
+  "sha": "f65cc8a01b75cc17"
  },
  "js/labs/json.js": {
   "v": 10,
@@ -220,8 +228,8 @@
   "sha": "b5a38ae402c2878d"
  },
  "js/labs/regex.js": {
-  "v": 5,
-  "sha": "cf1efc2613a71649"
+  "v": 6,
+  "sha": "10ced8bc166544e3"
  },
  "js/labs/repotree-core.js": {
   "v": 2,
@@ -308,7 +316,7 @@
   "sha": "10466b408f7ef68d"
  },
  "style.css": {
-  "v": 67,
-  "sha": "349065b7ff4deda2"
+  "v": 69,
+  "sha": "6b55ef53d885f9e0"
  }
 }

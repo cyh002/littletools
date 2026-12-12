@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {machine,commands,address,port} from '../public/js/labs/homelab-core.js';
+const source=machine({id:'a',name:'Control',user:'ubuntu',addresses:['10.0.0.1'],sshPort:22,services:[]});
+const dest=machine({id:'b',name:'Worker',user:'root',addresses:['10.0.0.2','::1'],sshPort:2222,firewall:'ufw',services:'11434/tcp Ollama'});
+const run=(action,extra={})=>commands({action,source,dest,...extra});
+test('direction, custom SSH port and shell quoting',()=>{assert.equal(run('ssh')[0].command,"ssh -p 2222 'root@10.0.0.2'");assert.equal(run('ssh')[0].where,'Control');assert.match(run('scp',{fromPath:"./it's a file",toPath:'/tmp/'} )[0].command,/scp -r -P 2222/);assert.match(run('scp',{destAddress:'::1',fromPath:'./x',toPath:'/tmp/'})[0].command,/\[::1\]/);});
+test('key setup avoids overwrite and checks batch authentication',()=>{const cmd=run('trust')[0].command;assert.match(cmd,/if \[ ! -f/);assert.match(cmd,/ssh-copy-id/);assert.match(cmd,/BatchMode=yes/);assert.throws(()=>run('trust',{keyName:'$(bad)'}));});
+test('firewall runs on destination; preview never deletes',()=>{assert.equal(run('allow',{servicePort:11434})[0].where,'Worker');assert.match(run('allow',{servicePort:11434})[0].command,/from '10.0.0.1' to any port 11434 proto tcp/);assert.match(run('preview')[0].command,/--dry-run/);assert.doesNotMatch(run('sync')[0].command,/--delete/);assert.throws(()=>run('allow',{dest:{...dest,firewall:'unknown'}}));});
+test('validation and paired throughput commands',()=>{assert.throws(()=>address('127.0.0.1;id'));assert.throws(()=>port(65536));assert.throws(()=>run('ssh',{dest:source}));assert.equal(run('speed').length,2);assert.equal(run('speed')[0].where,'Worker');});

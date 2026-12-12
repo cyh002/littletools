@@ -207,12 +207,32 @@ try {
 
   await check('Color dual themes, export and Tree clipboard history', async () => {
     await page.goto(TOOLS+'#color');
-    await page.getByRole('button',{name:'Edit light accent',exact:true}).click();
+    assert.ok(await page.locator('#cl-tab-picker').isVisible());
+    assert.ok(await page.locator('#cl-tab-web').isHidden());
+    await page.selectOption('#cl-palette-kind','seasonal');
+    await page.getByRole('button',{name:'Winter',exact:true}).click();
+    await page.getByRole('button',{name:'Bright',exact:true}).click();
+    assert.equal(await page.locator('.cl-harmony-color').count(),10);
+    await page.locator('.cl-harmony-color').first().click();
+    assert.equal(await page.inputValue('#cl-hex'),'#004DF0');
+    await page.click('#cl-season-generate');
+    assert.equal(await page.locator('.cl-harmony-color').count(),10);
+    const png=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=2;const x=c.getContext('2d');x.fillStyle='#FF6600';x.fillRect(0,0,2,2);return c.toDataURL().split(',')[1];});
+    await page.locator('#cl-image').setInputFiles({name:'test.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+    await page.locator('#cl-image-preview').click();
+    assert.equal(await page.inputValue('#cl-hex'),'#FF6600');
+    await page.click('#cl-photo-copy');
+    await page.locator('#cl-photo-copy',{hasText:'Copied'}).waitFor();
+    assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'#FF6600');
+    await page.click('[data-cl-tab=web]');
+    await page.getByRole('button',{name:'Edit accent',exact:true}).click();
+    assert.equal(await page.inputValue('#cl-hex'),'#A07800');
     await page.fill('#cl-hex','#123456');
     assert.equal(await page.locator('#cl-native').inputValue(),'#123456');
-    await page.getByRole('button',{name:'Copy light accent',exact:true}).click();
-    await page.getByRole('button',{name:'Copy light accent',exact:true}).filter({hasText:'Copied'}).waitFor();
+    await page.getByRole('button',{name:'Copy accent',exact:true}).click();
+    await page.getByRole('button',{name:'Copy accent',exact:true}).filter({hasText:'Copied'}).waitFor();
     assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'#123456');
+    await page.click('[data-cl-tab=advanced]');
     await page.selectOption('#cl-format','json');
     const tokens=JSON.parse(await page.locator('#cl-output').inputValue());
     assert.equal(tokens.light.accent,'#123456');

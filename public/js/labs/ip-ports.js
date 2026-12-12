@@ -1,3 +1,4 @@
+import {initHomelab} from './homelab.js?v=1';
 import { copyWithFeedback } from '../ui.js?v=4';
 import * as exposure from './exposure.js?v=3';
 import {initNetwork,resetNetwork,setConnection} from './network-diagnostics.js?v=2';
@@ -17,6 +18,7 @@ function buttons(){
   el('run').disabled = loading || probing || !loaded;
 }
 export async function show(force=false) {
+  if (document.getElementById('hl-diagnostics').hidden) return;
   if ((!force && loaded) || loading || probing) return;
   loading = true;loaded=false;buttons();
   el('address').textContent = 'Checking…';el('copy').hidden=true;
@@ -39,6 +41,10 @@ export async function show(force=false) {
   } finally {loading=false;buttons();}
 }
 export function init() {
+  initHomelab();
+  const homelab=document.getElementById('hl-view'),diagnostics=document.getElementById('hl-public');
+  const view=publicView=>{document.getElementById('hl-main').hidden=publicView;document.getElementById('hl-diagnostics').hidden=!publicView;homelab.setAttribute('aria-pressed',String(!publicView));diagnostics.setAttribute('aria-pressed',String(publicView));homelab.classList.toggle('secondary',publicView);diagnostics.classList.toggle('secondary',!publicView);if(publicView)show();};
+  homelab.onclick=()=>view(false);diagnostics.onclick=()=>view(true);
   exposure.init();initNetwork();
   el('copy').onclick=()=>copyWithFeedback(el('copy'),el('address').textContent);
   el('retry').onclick=()=>show(true);

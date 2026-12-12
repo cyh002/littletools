@@ -152,7 +152,7 @@ function toggleReplace() {
   schedule();
 }
 
-// Regex copying intentionally bypasses Scratchpad history.
+// copy-history: excluded — Regex may contain credentials.
 async function privateCopy(btn, text) {
   if (!btn.dataset.copyLabel) btn.dataset.copyLabel = btn.textContent;
   clearTimeout(btn._copyTimer);
