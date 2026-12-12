@@ -167,6 +167,16 @@
           <option value="digits">Digits</option>
           <option value="whitespace">Whitespace</option>
         </select>
+        <details class="cheatsheet" id="regex-secret-catalogue">
+          <summary>Secrets &amp; credentials <span class="muted">search or copy</span></summary>
+          <div class="credential-row">
+            <button type="button" class="secondary credential-load" id="regex-all-secrets">All Secrets</button>
+            <button type="button" class="secondary small" id="regex-all-copy" aria-label="Copy All Secrets regex">Copy</button>
+          </div>
+          <input id="regex-credential-search" type="search" placeholder="Search credentials…" aria-label="Search credential patterns" autocomplete="off">
+          <div id="regex-credentials"></div>
+          <p class="muted">Potential matches only. No validity checks. Public SSH keys are excluded from All Secrets. Regex copies bypass Scratchpad history.</p>
+        </details>
         <label for="pattern">Expression</label>
         <div class="regex-input"><span>/</span><input id="pattern" value="(\w+)@(\w+\.\w+)" spellcheck="false" autocomplete="off"><span>/</span></div>
         <fieldset>
@@ -192,7 +202,7 @@
         </div>
         <div class="actions">
           <button id="regex-copy" class="secondary" type="button">Copy /regex/</button>
-          <button id="regex-share" class="secondary" type="button">Copy share link</button>
+          <button id="regex-share" class="secondary" type="button">Copy pattern link</button>
         </div>
         <p class="status" id="regex-status" role="status"></p>
       </div>

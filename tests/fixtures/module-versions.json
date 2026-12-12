@@ -1,7 +1,11 @@
 {
  "js/app.js": {
   "v": 104,
-  "sha": "accb123e8caa380b"
+  "sha": "aa2779e7e9b2919a"
+ },
+ "js/credential-patterns.js": {
+  "v": 1,
+  "sha": "65d09bf7e5c533c8"
  },
  "js/csv.js": {
   "v": 3,
@@ -160,7 +164,7 @@
   "sha": "9ec266377311d72a"
  },
  "js/labs/ip-ports.js": {
-  "v": 9,
+  "v": 8,
   "sha": "a7a23b075f9e040f"
  },
  "js/labs/json.js": {
@@ -232,8 +236,8 @@
   "sha": "b5a38ae402c2878d"
  },
  "js/labs/regex.js": {
-  "v": 4,
-  "sha": "f7688e244fa49ae3"
+  "v": 6,
+  "sha": "10ced8bc166544e3"
  },
  "js/labs/repotree-core.js": {
   "v": 2,
@@ -292,8 +296,8 @@
   "sha": "7e200fbd5da7f2a0"
  },
  "js/regex-worker.js": {
-  "v": 3,
-  "sha": "c1745f85938aeb41"
+  "v": 4,
+  "sha": "13ce791d8bd36640"
  },
  "js/scratch-blocks.js": {
   "v": 3,
@@ -321,6 +325,6 @@
  },
  "style.css": {
   "v": 70,
-  "sha": "9fd33877f42c1221"
+  "sha": "a720fa6f5da096ef"
  }
 }

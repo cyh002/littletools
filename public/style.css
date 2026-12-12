@@ -1438,6 +1438,21 @@ button.wc-rank[aria-pressed=true] .wc-rank-label{font-weight:700;text-decoration
 #color #cl-photo-result { align-items:center; }
 @media(max-width:540px) { #color .cl-season-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } #color .cl-copy { width:auto; } }
 
+/* Credential catalogue */
+#regex-secret-catalogue { margin-block: .65rem; }
+#regex-credential-search { width: 100%; margin-block: .45rem; }
+#regex .credential-row { display:flex; align-items:stretch; gap:.4rem; margin-block:.3rem; }
+#regex .credential-load { flex:1; min-width:0; text-align:left; white-space:normal; overflow-wrap:anywhere; }
+#regex .credential-section { margin-block:.5rem; }
+#regex .credential-section summary { cursor:pointer; }
+#regex mark[data-secret-group] { color:#151515; }
+#regex mark[data-secret-group="0"] { background:#ffb3a7; }
+#regex mark[data-secret-group="1"] { background:#cfb8ff; }
+#regex mark[data-secret-group="2"] { background:#a1e6bd; }
+#regex mark[data-secret-group="3"] { background:#abd7ff; }
+#regex mark[data-secret-group="4"] { background:#ffd38b; }
+#regex mark[data-secret-group="5"] { background:#f5b5df; }
+
 /* Network policy mapper: compact, direct rule manipulation. */
 .policy-body{display:grid;gap:12px}.policy-map{display:grid;grid-template-columns:minmax(0,1fr) minmax(84px,.35fr) minmax(0,1fr);gap:8px;align-items:start}.policy-lane,.policy-graph{display:grid;gap:8px;min-width:0}.policy-host{align-self:center;text-align:center;border:1px solid currentColor;border-radius:10px;padding:12px 4px;overflow-wrap:anywhere}.policy-host small,.policy-rule-main small,.policy-tag small,.policy-edge small{display:block;font-size:.8em}.policy-rule{border-inline-start:4px solid currentColor;padding:6px;border-radius:6px;min-width:0}.policy-rule-main,.policy-edge,.policy-tag,.policy-cell{background:transparent;color:inherit;border:1px solid currentColor;border-radius:6px;white-space:normal;overflow-wrap:anywhere;text-align:left}.policy-rule-main{width:100%}.policy-body [data-state=allow]{color:#16803d}.policy-body [data-state=deny],.policy-body [data-state=reject]{color:#cb4646}.policy-body [data-state=inactive],.policy-body [data-state=bypass]{opacity:.65}.policy-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.policy-editor{border:1px solid currentColor;border-radius:8px;padding:10px}.policy-nodes{display:flex;flex-wrap:wrap;gap:8px}.policy-tag[aria-pressed=true]{outline:2px solid currentColor;outline-offset:2px}.policy-graph{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}.policy-body pre{white-space:pre-wrap;overflow-wrap:anywhere}.policy-cell{min-width:40px;text-align:center}.policy-body button{min-height:36px}
 @media(max-width:600px){.policy-map{grid-template-columns:1fr}.policy-host{grid-row:2}.policy-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.policy-rule-main{min-height:44px}}
