@@ -58,6 +58,11 @@ test('every clipboard write feeds the copy history or is marked as excluded', ()
     if (p.pathname.endsWith('/js/ui.js')) continue;
     const src = readFileSync(p, 'utf8');
     const writes = /navigator\.clipboard\.writeText|[^\w.]copy\(/.test(src.replace(/copyWithFeedback\(/g, ''));
-    if (writes) assert.ok(/recordCopy\(|copy-history: excluded/.test(src), p.pathname + ' writes to the clipboard without recordCopy');
+    // Color's local copy() delegates to the shared, history-recording fallback helper.
+    // Keep scanning direct clipboard writes even when that helper is imported.
+    const delegated = !/navigator\.clipboard\.writeText/.test(src)
+      && /import \{ copyWithFallback as copyWithFeedback \} from '\.\/clipboard\.js\?v=\d+'/.test(src)
+      && /function copy\(btn,text\)\{return copyWithFeedback\(btn,text,\{fallback:[^}]+\}\);\}/.test(src);
+    if (writes) assert.ok(delegated || /recordCopy\(|copy-history: excluded/.test(src), p.pathname + ' writes to the clipboard without recordCopy');
   }
 });
