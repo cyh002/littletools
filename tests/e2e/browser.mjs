@@ -108,7 +108,13 @@ try {
     assert.equal(await page.inputValue('#wc-source'),'Um, hello world');
     await page.click('#wc-undo');assert.equal(await page.inputValue('#wc-source'),'Um, hello   world');
     await page.click('[data-wc-lens="frequency"]');
-    assert.equal(await page.locator('#wc-legend button').count(),7);
+    assert.equal(await page.locator('#wc-legend').count(),0);
+    const rank=page.locator('#wc-ranks button[data-wc-rank="hello"]');
+    await rank.click();assert.equal(await rank.getAttribute('aria-pressed'),'true');
+    assert.equal(await page.locator('#wc-view .wc-selected').count(),1);
+    await rank.click();assert.equal(await rank.getAttribute('aria-pressed'),'false');
+    assert.equal(await page.locator('#wc-view .wc-selected').count(),0);
+    assert.equal(await page.locator('#wc-ranks .wc-rank-bar').count(),3);
     await page.click('[data-wc-lens="generate"]');
     await page.fill('#wc-gen-words','17');await page.fill('#wc-gen-quantity','3');
     await page.locator('#wc-generate summary').click();
