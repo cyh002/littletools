@@ -1394,3 +1394,25 @@ button.wc-rank[aria-pressed=true] .wc-rank-label{font-weight:700;text-decoration
 .cp-upcoming-run strong{font-family:inherit;font-size:.88rem;overflow-wrap:anywhere}
 .cp-upcoming-run time{font-size:.82rem}
 #qc-expression-status:empty,#qc-status:empty{display:none}
+
+/* Homelab: the machine cards themselves are the source/destination picker. */
+.hl-machines,.hl-actions,.hl-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:.6rem;margin:.7rem 0}
+.hl-machine{border:1px solid currentColor;border-radius:8px;padding:.5rem;min-width:0;opacity:.92}
+.hl-machine[data-role=source]{border:2px solid #1689b0;opacity:1}
+.hl-machine[data-role=destination]{border:2px solid #b97918;opacity:1}
+.hl-pick{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:.35rem;width:100%;white-space:normal;overflow-wrap:anywhere;background:transparent;color:inherit;border:0;padding:.4rem}
+.hl-chips{display:flex;flex-wrap:wrap;gap:.3rem;font-size:.75rem}
+.hl-chips span{border:1px solid currentColor;border-radius:4px;padding:.15rem .3rem;opacity:.85}
+.hl-flow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:.5rem;margin:1rem 0}
+.hl-flow button:not(#hl-swap){width:100%;display:grid;gap:.15rem;white-space:normal;overflow-wrap:anywhere}
+.hl-flow select{width:100%;min-width:0;margin-top:.35rem}
+#hl-source-role{border-color:#1689b0}#hl-dest-role{border-color:#b97918}
+.hl-flow button[aria-pressed=true],.hl-actions button[aria-pressed=true]{outline:2px solid currentColor;outline-offset:-3px}
+.hl-actions button{display:grid;text-align:left;white-space:normal;gap:.2rem;min-height:3.5rem}
+.hl-actions small{opacity:.75;font-weight:normal}
+.hl-fields label{min-width:0}
+.hl-command{border:1px solid currentColor;border-radius:8px;padding:.65rem;margin:.6rem 0}
+.hl-command pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:.5rem 0;user-select:all}
+.hl-edit{border:1px solid currentColor;border-radius:8px;padding:.75rem;margin:.75rem 0}
+#hl-main [hidden],#hl-diagnostics[hidden]{display:none!important}
+@media(max-width:480px){.hl-actions,.hl-machines{grid-template-columns:repeat(2,minmax(0,1fr))}.hl-actions button{font-size:.85rem}.hl-flow{gap:.25rem}.hl-machine{padding:.3rem}}

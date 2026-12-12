@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=66">
-  <script type="module" src="/js/app.js?v=100"></script>
+  <link rel="stylesheet" href="/style.css?v=67">
+  <script type="module" src="/js/app.js?v=101"></script>
 </head>
 <body>
 <header class="top">
@@ -45,7 +45,7 @@
 
     <a href="#data" data-tab="data"><kbd>T</kbd>Data</a>
     <a href="#algorithms" data-tab="algorithms"><kbd>A</kbd>Algorithms</a>
-    <a href="#ip-ports" data-tab="ip-ports"><kbd>U</kbd>IP &amp; Ports</a>
+    <a href="#ip-ports" data-tab="ip-ports"><kbd>U</kbd>Network</a>
     <a href="#security" data-tab="security"><kbd>S</kbd>Security</a>
     <a href="#files" data-tab="files"><kbd>L</kbd>Files</a>
     <a href="#git" data-tab="tree"><kbd>R</kbd>Git</a>
@@ -1168,7 +1168,35 @@ ORDER BY total_spend DESC;</textarea>
   </section>
 
   <section id="ip-ports" class="lab" hidden>
-    <div class="section-head"><h2>IP &amp; Ports</h2></div>
+    <div class="section-head"><h2>Network</h2></div>
+    <div class="actions tight" aria-label="Network views"><button type="button" id="hl-view" aria-pressed="true">Homelab</button><button type="button" id="hl-public" class="secondary" aria-pressed="false">Public IP &amp; diagnostics</button></div>
+    <div id="hl-main" class="panel quick-space">
+      <div class="panel-head"><h3>Machines</h3><div class="actions tight"><button type="button" id="hl-add">+ Machine</button><button type="button" id="hl-export" class="secondary small">Copy JSON</button><button type="button" id="hl-import" class="secondary small">Import</button></div></div>
+      <p class="muted">Select a source and destination from your machines. Recorded ports are not live scan results.</p>
+      <div id="hl-empty"><p>No machines yet. Add your first host or try a sample lab.</p><button type="button" id="hl-example" class="secondary">Example lab</button></div>
+      <div id="hl-machines" class="hl-machines"></div>
+      <p id="hl-status" class="status" role="status"></p>
+      <div id="hl-import-area" hidden><label for="hl-json">Inventory JSON (no secrets)</label><textarea id="hl-json" rows="5"></textarea><button type="button" id="hl-import-save">Import inventory</button></div>
+      <form id="hl-edit" hidden class="hl-edit">
+        <h3 id="hl-edit-title">Add machine</h3>
+        <div class="hl-fields"><label>Name<input id="hl-edit-name" required maxlength="80"></label><label>SSH user<input id="hl-edit-user" required></label><label>SSH port<input id="hl-edit-ssh" type="number" min="1" max="65535" required></label><label>Firewall<select id="hl-edit-firewall"><option value="unknown">Unknown / other</option><option value="ufw">UFW</option></select></label></div>
+        <label>IP addresses or hostnames (one per line)<textarea id="hl-edit-addresses" rows="2" required placeholder="192.168.1.20"></textarea></label>
+        <label>Description<input id="hl-edit-desc" maxlength="300" placeholder="Compute node"></label>
+        <label>Recorded services (one per line)<textarea id="hl-edit-services" rows="3" placeholder="8080/tcp API&#10;11434/tcp Ollama"></textarea></label>
+        <p id="hl-edit-error" role="alert" class="status"></p><div class="actions"><button type="submit">Save machine</button><button type="button" id="hl-cancel" class="secondary">Cancel</button><button type="button" id="hl-delete" class="secondary" hidden>Delete</button></div>
+      </form>
+      <div id="hl-workspace" hidden>
+        <div class="hl-flow"><div><button type="button" id="hl-source-role" class="secondary"><small>① Source</small><strong id="hl-source-name"></strong></button><select id="hl-source-address" aria-label="Source address"></select></div><button type="button" id="hl-swap" class="secondary" aria-label="Swap source and destination">⇄</button><div><button type="button" id="hl-dest-role" class="secondary"><small>② Destination</small><strong id="hl-dest-name"></strong></button><select id="hl-dest-address" aria-label="Destination address"></select></div></div>
+        <h3>What do you want to do?</h3><div id="hl-actions" class="hl-actions"></div>
+        <div id="hl-paths" class="hl-fields" hidden><label>Source path<input id="hl-from" value="./"></label><label>Destination path<input id="hl-to" value="/tmp/"></label></div>
+        <div id="hl-service-fields" class="hl-fields" hidden><label>Destination service<select id="hl-services"></select></label><label>Port<input id="hl-port" type="number" min="1" max="65535" value="22"></label><label id="hl-protocol-field">Protocol<select id="hl-protocol"><option>tcp</option><option>udp</option></select></label><label id="hl-local-field">Local listening port<input id="hl-local-port" type="number" min="1" max="65535" value="9090"></label></div>
+        <label id="hl-key-field" hidden>SSH key filename (on source)<input id="hl-key" value="id_ed25519"></label>
+        <label id="hl-alias-field" hidden>SSH alias<input id="hl-alias" value="server"></label>
+        <div class="panel-head"><h3>Commands</h3><button type="button" id="hl-copy-all" class="secondary small">Copy all with machine labels</button></div><div id="hl-output" aria-live="polite"></div>
+      </div>
+      <p class="muted">Linux / OpenSSH commands only. Run in the indicated machine's terminal. Inventory stays in this browser; no credentials, remote execution or scanning.</p>
+    </div>
+    <div id="hl-diagnostics" hidden>
     <div class="columns">
       <div class="panel">
         <div class="panel-head ip-head"><h3>Your public IP</h3><div class="actions tight"><button class="secondary small" type="button" id="ip-refresh">Refresh</button><button class="secondary small" type="button" id="ip-copy" hidden>Copy</button></div></div>
@@ -1215,6 +1243,7 @@ ORDER BY total_spend DESC;</textarea>
       <div class="panel-head ip-head"><h3>DNS lookup</h3><button id="ip-dns-copy" class="secondary small" type="button" disabled>Copy JSON</button></div>
       <form id="ip-dns-form"><div class="row ip-dns-fields"><label for="ip-dns-name">Domain / IP<input id="ip-dns-name" maxlength="253" placeholder="example.com" spellcheck="false" autocomplete="off" required></label><label for="ip-dns-type">Record<select id="ip-dns-type"><option>A</option><option>AAAA</option><option>MX</option><option>TXT</option><option>CNAME</option><option>NS</option><option>SOA</option><option>CAA</option><option>SRV</option><option value="PTR">PTR (reverse)</option></select></label></div><div class="actions tight"><button id="ip-dns-run" type="submit">Resolve</button><button id="ip-dns-own" type="button" class="secondary small" disabled>Use my IP</button></div></form>
       <p class="muted">Cloudflare 1.1.1.1 · sends only the entered query to the public resolver · not a DNS leak test.</p><p id="ip-dns-status" class="status" role="status"></p><div id="ip-dns-results"></div>
+    </div>
     </div>
   </section>
 
