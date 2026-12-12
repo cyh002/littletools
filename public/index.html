@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=58">
-  <script type="module" src="/js/app.js?v=86"></script>
+  <link rel="stylesheet" href="/style.css?v=59">
+  <script type="module" src="/js/app.js?v=90"></script>
 </head>
 <body>
 <header class="top">
@@ -1417,7 +1417,7 @@ ORDER BY total_spend DESC;</textarea>
   <section id="raid" class="lab" hidden data-no-history>
     <div class="section-head"><h2>RAID</h2><span class="tag local">in browser</span></div>
     <div class="panel rc-shell">
-      <div class="rc-top"><div class="rc-platform"><label for="ra-platform">Platform</label><select id="ra-platform"><option value="">Choose platform…</option><option value="truenas">TrueNAS</option><option value="unraid">Unraid</option></select><div id="ra-mode" class="rc-mode" hidden><button id="ra-design" type="button" class="secondary small" aria-pressed="true">Design</button><button id="ra-simulate" type="button" class="secondary small" aria-pressed="false">Simulate</button></div><div id="ra-speed-controls" class="rc-actions" hidden><button id="ra-media" type="button" value="hdd" class="secondary small">Speed: HDD</button></div><p class="muted" id="ra-hint">Choose a NAS platform.</p></div><div class="rc-tools" id="ra-tools" hidden><button id="ra-record" type="button" class="secondary small" aria-pressed="false">● Record</button><button id="ra-multi" class="secondary small" type="button" aria-pressed="false">Multi-select</button><button id="ra-undo" class="secondary small" type="button">↶ Undo</button><button id="ra-reset" class="secondary small" type="button">Reset</button></div></div>
+      <div class="rc-top"><div class="rc-platform"><label for="ra-platform">Platform</label><select id="ra-platform"><option value="">Choose platform…</option><option value="truenas">TrueNAS</option><option value="unraid">Unraid</option></select><div id="ra-speed-controls" class="rc-actions" hidden><button id="ra-media" type="button" value="hdd" class="secondary small">Speed: HDD</button></div><span id="ra-readiness" class="rc-health" hidden></span><p class="muted" id="ra-hint">Choose a NAS platform.</p></div><div class="rc-tools" id="ra-tools" hidden><button id="ra-record" type="button" class="secondary small" aria-pressed="false">● Record</button><button id="ra-multi" class="secondary small" type="button" aria-pressed="false">Multi-select</button><button id="ra-undo" class="secondary small" type="button">↶ Undo</button><button id="ra-reset" class="secondary small" type="button">Reset</button></div></div>
       <div id="ra-bays" class="rc-canvas" aria-label="Storage drive bays"></div>
       <div id="ra-legend" class="rc-legend" aria-label="Storage groups"></div>
       <div id="ra-context" class="rc-context" hidden></div>
@@ -1433,6 +1433,7 @@ ORDER BY total_spend DESC;</textarea>
           <label>Rebuild MB/s<input id="ra-speed" type="number" min="1" max="50000" value="150"></label>
           <label>Occupancy <output id="ra-fill-out">50%</output><input id="ra-fill" type="range" min="1" max="100" value="50"></label>
           <label class="rc-check"><input id="ra-auto" type="checkbox" checked> Auto-activate spare on failure</label>
+          <button id="ra-restart" type="button" class="secondary small" hidden>Restore starting layout</button>
         </div>
       </details>
       <section id="ra-recording" class="rc-recording" hidden aria-label="Recorded history"><div class="rc-context-head"><strong>Recorded history</strong><div class="rc-tools"><button id="ra-live" class="secondary small" type="button" hidden>Return to live</button><button id="ra-branch" class="secondary small" type="button" hidden>Branch here</button><button id="ra-export" class="secondary small" type="button">Export plan</button><button id="ra-clear-history" class="secondary small" type="button">Clear</button></div></div><div class="rc-replay"><button id="ra-prev" class="secondary small" type="button" aria-label="Previous event">◀</button><input id="ra-scrub-history" type="range" min="0" max="0" value="0" aria-label="History position"><button id="ra-next" class="secondary small" type="button" aria-label="Next event">▶</button></div><ol id="ra-history" class="rc-history"></ol></section><details id="ra-events" hidden><summary>Event log</summary><ol id="ra-log" class="raid-log"></ol></details>
