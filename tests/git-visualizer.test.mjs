@@ -9,3 +9,10 @@ test('merge preserves parents and source, rebase changes only source, squash has
 });
 test('layout orders parents before children',()=>{const points=layout(sample());for(const p of points)for(const id of p.parents)assert.ok(points.find(x=>x.id===id).x<p.x);});
 test('shell tree commands quote paths and reject traversal',()=>{assert.equal(treeCommands('project/',[{name:'src/',depth:0},{name:"hello world.js",depth:1}]),"mkdir -p -- 'project'\nmkdir -p -- 'project/src'\ntouch -- 'project/src/hello world.js'");assert.throws(()=>treeCommands('project',[{name:'../bad',depth:0}]));});
+
+test('disconnected six-commit branches occupy parallel columns, not twelve sequential columns',()=>{
+ const commits=['a','b'].flatMap(prefix=>Array.from({length:6},(_,i)=>({id:prefix+i,parents:[prefix+(i-1)],message:'commit'})));
+ const points=layout({commits,branches:[{name:'main',tip:'a5'},{name:'other',tip:'b5'}]});
+ assert.equal(Math.max(...points.map(p=>p.column)),5);
+ assert.equal(new Set(points.map(p=>p.x+','+p.y)).size,12);
+});

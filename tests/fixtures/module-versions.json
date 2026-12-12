@@ -1,7 +1,7 @@
 {
  "js/app.js": {
-  "v": 82,
-  "sha": "a729d010b54e5fe8"
+  "v": 83,
+  "sha": "f0a44916898e81c2"
  },
  "js/csv.js": {
   "v": 3,
@@ -120,12 +120,12 @@
   "sha": "233f5f3a5f1b27e2"
  },
  "js/labs/git-core.js": {
-  "v": 2,
-  "sha": "59157277d7bf127c"
+  "v": 4,
+  "sha": "9cc7369d28af749c"
  },
  "js/labs/git-graph.js": {
-  "v": 2,
-  "sha": "166ebcf5fd5fc555"
+  "v": 4,
+  "sha": "b28e8eddc4be07dd"
  },
  "js/labs/har-core.js": {
   "v": 3,
@@ -216,8 +216,8 @@
   "sha": "05a69594fc3da08e"
  },
  "js/labs/repotree.js": {
-  "v": 6,
-  "sha": "bc36a0453ec0e454"
+  "v": 8,
+  "sha": "80cea0ae3d162c65"
  },
  "js/labs/security-core.js": {
   "v": 2,
@@ -296,7 +296,7 @@
   "sha": "10466b408f7ef68d"
  },
  "style.css": {
-  "v": 55,
-  "sha": "a409422742a068d3"
+  "v": 56,
+  "sha": "ef05a292d2af72e1"
  }
 }
