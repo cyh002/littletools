@@ -1,6 +1,6 @@
 # LittleTools
 
-A small developer workbench at **https://tools.chriscyanya.com**, reached from the Tools key on link.chriscyanya.com. Twenty-six tool tabs, no accounts, nothing for visitors to configure, no tracking.
+A small developer workbench at **https://tools.chriscyanya.com**, reached from the Tools key on link.chriscyanya.com. Twenty-seven tool tabs, no accounts, nothing for visitors to configure, no tracking.
 
 | Key | Tool | What it does | Runs on |
 |---|---|---|---|
@@ -30,6 +30,7 @@ A small developer workbench at **https://tools.chriscyanya.com**, reached from t
 | U | IP & Ports | See what any site learns from a visit (network, IP location, TLS and headers, browser fingerprint, refreshable VPN-off baseline comparison, network/timezone heuristics, WebRTC candidate test, rough uniqueness score), HTTPS latency/jitter with baseline comparison, DNS/PTR lookup via public Cloudflare resolver, port presets; then check up to six TCP ports on your own IP or a configured homelab IP | Isolated Worker ([configuration](workers/ip-ports/README.md)) + browser |
 | I | Instagram | Compare followers and following exports; non-reciprocal accounts and mutuals, search, copy and CSV export | Browser |
 | L | Files | Local large file split/join, batch rename copies, duplicate fingerprint groups, CSV/JSONL split/merge, dummy files, PDF merge/extract/reorder, ZIP creation/extraction, file signature inspection and authenticated password encryption | Browser (PDF-lib, zip.js vendored) |
+| R | RepoTree | Manually edit a project hierarchy or import a public GitHub repository and branch; live tree, subtree indentation/reordering and plain or Markdown copy | Browser (direct GitHub API) |
 | S | Security | HIBP candidate password range check, public DNS/email records (MX, SPF, DMARC, CAA, DS, optional DKIM), OSV exact-version advisory lookup | Browser (direct keyless APIs) |
 
 The standalone HTTP reference moved to [LittleDumps Explorables](https://dumps.chriscyanya.com/explorables/http-status.html). Endpoint Lab retains diagnostic guidance and links directly to status explanations. The old #http hash opens Endpoint Lab; no user data is sent to the reference.
@@ -37,6 +38,8 @@ The standalone HTTP reference moved to [LittleDumps Explorables](https://dumps.c
 How to use each tool: https://tools.chriscyanya.com/docs (source: `public/docs/`).
 
 Experimental private MCP workbench: `https://mcp.chriscyanya.com/workbench` exposes the existing mock API, live webhook, restricted endpoint diagnostics and JSON tools to an authenticated owner agent. It is separate from Mock MCP, off by default, synthetic-only and reuses existing service quotas. See [owner setup and live smoke test](workers/mcp/README.md#private-agent-workbench-separate-from-mock-mcp). Do not enable before verification.
+
+RepoTree uses a fixed HTTPS GitHub API origin, public repositories only, no credentials or file contents. Manual tree text stays in tab memory; imports explicitly replace it on success. GitHub rate limits apply; 1,000 entries, 30 nesting levels, 120,000 editor characters, 2 MB response limit and 12-second timeout. Invalid nesting, truncated trees and oversized inputs are rejected. No new Worker, storage or dependencies.
 
 Security uses fixed HTTPS destinations only: api.pwnedpasswords.com (padded five-character hash prefix; no active credentials), dns.google (public domain and optional selector), and api.osv.dev (public package/version). Providers receive the visitor IP. No persistence, API keys, Workers or dependencies. Requests require a click, expire after 12 seconds and limit responses to 2 million characters; no automatic retries. Unknown or failed lookups are not safety claims. HIBP email checks link to the official site. Existing Hash, Decode, IP & Ports and HAR capabilities remain separate.
 
@@ -69,6 +72,8 @@ tests/                   unit tests (npm test); tests/e2e/ real-browser tests (n
 Tabs 6, 7, 9 and M are iframes of each Worker's `/embed/` page. Those are the only routes that may be framed, and only by `https://tools.chriscyanya.com`; the LittleTools CSP frames only those four routes. Frames can send the parent nothing but their height. Each Worker has its own origin, storage and secret, so a bug in one cannot read another's data.
 
 ## Deploying
+
+RepoTree deployment smoke test: open `/#repotree` (R), edit the example, indent/outdent and move a subtree, copy plain text and Markdown to a separate editor, import a real public GitHub repository with both default and explicit branch, confirm a bad repository/branch reports an error without replacing the tree, and check keyboard navigation and mobile layout. Verify on desktop Chromium and Firefox before merging; no external API mocks count as import verification.
 
 Pushing to `main` deploys everything once Cloudflare's Git integration is connected for Pages and for each Worker (see below). Every service reports its commit, and the page footer shows the Pages one:
 
