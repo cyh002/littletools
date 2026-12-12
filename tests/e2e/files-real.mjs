@@ -122,6 +122,46 @@ async function smallWorkflows(page){
   await choose(page,'dummy');await page.fill('#fi-dummy-size','10');await page.selectOption('#fi-dummy-unit','1');await run();let d=await clickDownload(page,page.getByRole('button',{name:'Save dummy file…'}));assert.deepEqual(await readFile(d.path),Buffer.alloc(10));await d.dl.delete();
   console.log('Every Files task exercised with actual downloads or independent report verification');
 }
+async function treeProject(page){
+  await page.goto(origin+'/#tree');
+  await page.locator('#rt-nodes button[data-node="1"]').waitFor();
+  await page.click('#rt-nodes button[data-node="1"]');
+  await page.fill('#rt-note','Entry point for routing');
+  await page.fill('#rt-name','main.js');await page.click('#rt-rename');
+  await page.click('#rt-outdent');
+  assert.match(await page.textContent('#rt-output'),/main\.js  # Entry point for routing/);
+  await page.uncheck('#rt-include');assert.doesNotMatch(await page.textContent('#rt-output'),/Entry point for routing/);
+  await page.check('#rt-include');
+  await page.getByText('Save / restore project',{exact:true}).click();
+  const [dl]=await Promise.all([page.waitForEvent('download'),page.click('#rt-save')]);
+  const bytes=await readFile(await dl.path()),project=JSON.parse(bytes.toString('utf8'));
+  assert.equal(dl.suggestedFilename(),'tree-project.json');
+  assert.equal(project.rows.find(r=>r.name==='main.js').note,'Entry point for routing');
+  assert.equal(project.rows.find(r=>r.name==='main.js').depth,0);
+  await dl.delete();
+  page.once('dialog',d=>d.accept());await page.click('#rt-clear');
+  await page.locator('#rt-status',{hasText:'0 entries'}).waitFor();
+  await page.locator('#rt-load').setInputFiles({name:'tree.json',mimeType:'application/json',buffer:bytes});
+  await page.locator('#rt-output',{hasText:'Entry point for routing'}).waitFor();
+  await page.locator('#rt-load').setInputFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from('{"version":99}')});
+  await page.locator('#rt-status',{hasText:'Invalid Tree project file'}).waitFor();
+  assert.match(await page.textContent('#rt-output'),/Entry point for routing/);
+  await page.check('#rt-remember');await page.reload();
+  await page.locator('#rt-output',{hasText:'Entry point for routing'}).waitFor();
+  await page.getByText('Save / restore project',{exact:true}).click();
+  assert.equal(await page.isChecked('#rt-remember'),true);
+  await page.uncheck('#rt-remember');
+  assert.equal(await page.evaluate(()=>localStorage.getItem('littletools.tree.project.v1')),null);
+  const max={version:1,root:'large/',rootNote:'',rows:Array.from({length:1000},(_,i)=>({depth:0,name:'file-'+i,note:'x'.repeat(500)}))};
+  page.once('dialog',d=>d.accept());
+  await page.locator('#rt-load').setInputFiles({name:'max.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(max))});
+  await page.locator('#rt-status',{hasText:'1000 entries'}).waitFor();
+  const [large]=await Promise.all([page.waitForEvent('download'),page.click('#rt-save')]);
+  assert.deepEqual(JSON.parse(await readFile(await large.path(),'utf8')),max);await large.delete();
+  await page.goto(origin+'/#repotree');await page.locator('#tree').waitFor();
+  console.log('Tree: actual JSON downloads and restore, notes, rename/outdent, local storage opt-in and 1,000 annotated entries verified');
+}
+
 try{
   for(const [name,engine] of [['chromium',chromium],['firefox',firefox]]){
     if(process.env.FILE_BROWSER&&name!==process.env.FILE_BROWSER)continue;
@@ -136,6 +176,7 @@ try{
       const dup=join(temp,'duplicate.bin'),copy=join(temp,'duplicate-copy.bin');await fixture(dup,1024*M);await link(dup,copy);await choose(page,'duplicates',[dup,copy]);await page.click('#fi-run');await page.locator('#fi-results',{hasText:'1 duplicate group'}).waitFor({timeout:120000});const report=await clickDownload(page,page.getByRole('button',{name:'Download report'}));assert.equal(JSON.parse(await readFile(report.path,'utf8'))[0].length,2);await report.dl.delete();await rm(dup);await rm(copy);console.log('2 GiB duplicate scan: actual 1 GiB file pair, verified report');
       await dataProfile(page);
       await copyHistoryAcrossTools(page);
+      await treeProject(page);
       assert.deepEqual(uploads,[]);assert.deepEqual(errors,[]);
     }finally{await ctx.close();await browser.close();}
   }
