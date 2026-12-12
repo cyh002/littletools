@@ -1,5 +1,7 @@
 export const palette=['#218739','#3478d4','#a855c9','#c07812','#df557c','#148b8b'];
 export const quote=s=>"'"+String(s).replaceAll("'","'\\''")+"'";
+export const plannedVar=id=>'gg_commit_'+String(id).replace(/[^A-Za-z0-9_]/g,'_');
+export const commitRef=id=>String(id).startsWith('preview-')?'"\${'+plannedVar(id)+':?Run the preceding recorded steps in this shell}"':quote(id);
 export function sample(){
   const commits=[['a',[],'Initial commit'],['b',['a'],'Set up project'],['c',['b'],'Update README'],['d',['b'],'Add feature'],['e',['d'],'Test feature']].map(([id,parents,message])=>({id,parents,message}));
   return {commits,branches:[{name:'main',tip:'c'},{name:'feature',tip:'e'}],dummy:true};
@@ -64,14 +66,14 @@ export function nodeOperation(state,kind,from,to,sourceBranch=null,targetBranch=
   const used=new Set(state.branches.map(x=>x.name));
   const fresh=id=>{let name='git-plan-'+id.slice(0,12);while(used.has(name))name+='-new';used.add(name);return name;};
   const source=existing(from,sourceBranch),target=existing(to,targetBranch),sourceName=source?.name||fresh(from),targetName=target?.name||fresh(to);
-  const checkout=(branch,name,id)=>branch?'git switch '+quote(branch.name):'git switch -c '+quote(name)+' '+quote(id);
-  const ref=(branch,id)=>quote(branch?.name||id);
+  const checkout=(branch,name,id)=>branch?'git switch '+quote(branch.name):'git switch -c '+quote(name)+' '+commitRef(id);
+  const ref=(branch,id)=>branch?quote(branch.name):commitRef(id);
   const replay=kind==='rebase',destination=replay?sourceName:targetName;
   let commands;
   if(replay)commands=checkout(source,sourceName,from)+' &&\ngit rebase '+ref(target,to);
   else if(kind==='merge')commands=checkout(target,targetName,to)+' &&\ngit merge --no-ff '+ref(source,from);
   else if(kind==='squash')commands=checkout(target,targetName,to)+' &&\ngit merge --squash '+ref(source,from)+' &&\ngit commit -m '+quote('Merge '+from.slice(0,12));
-  else if(kind==='cherry-pick')commands=checkout(target,targetName,to)+' &&\ngit cherry-pick '+quote(from);
+  else if(kind==='cherry-pick')commands=checkout(target,targetName,to)+' &&\ngit cherry-pick '+commitRef(from);
   else throw Error('Unknown operation.');
   const note=(replay?!source:!target)?'Creates local branch '+destination+' at the selected commit; existing branch tips stay intact.':'Updates local branch '+destination+'.';
   if(kind==='cherry-pick'&&a.parents.length>1)return {state,commands:'',unverified:true,note:'A merge commit needs a mainline parent; cherry-pick is unavailable for this node.'};

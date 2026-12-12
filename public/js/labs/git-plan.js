@@ -1,11 +1,11 @@
 // Pure, bounded graph planner. A plan is one operation against the imported snapshot,
 // not a Git working tree. Nothing in this module executes commands.
-import {ancestors,ordered,quote,nodeOperation,operation} from './git-core.js?v=8';
+import {ancestors,ordered,quote,nodeOperation,operation,commitRef} from './git-core.js?v=10';
 
 const find=(s,id)=>s.commits.find(c=>c.id===id);
 const branch=(s,name)=>s.branches.find(b=>b.name===name);
 const tipBranch=(s,id,name)=>name?branch(s,name):s.branches.find(b=>b.tip===id);
-const ref=(id)=>quote(id);
+const ref=commitRef;
 const join=(...lines)=>lines.filter(Boolean).join(' &&\n');
 export const headId=s=>s.head?.branch?branch(s,s.head.branch)?.tip:s.head?.id;
 export const initialHead=s=>({...s,head:s.head||{branch:s.branches[0]?.name||null,id:null},tags:s.tags||[]});
@@ -69,7 +69,7 @@ function rewrite(s,kind,ids,to,preferred,value){
   for(const e of entries){
     if(e.verb==='drop'){changed=true;continue;}
     if(e.verb==='squash'||e.verb==='fixup'){
-      if(!last||!last.id.startsWith('preview-')){
+      if(!last||find(s,last.id)){
         const original=last;
         const id=add(next,original.parents,original.message,{rewritten:true,origin:original.id});
         last=find(next,id);parent=id;

@@ -1329,3 +1329,12 @@ button.wc-rank[aria-pressed=true] .wc-rank-label{font-weight:700;text-decoration
 #gg-panel .gg-tip-button.secondary,#gg-panel .gg-tip-preview{font-size:10px;line-height:15px;min-height:17px;padding:0 4px;max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:none;}
 #gg-panel .gg-tip-button.secondary{cursor:grab;}
 #gg-panel .gg-tip-preview{opacity:.8;}
+
+#gg-history{margin-top:1rem;padding-top:1rem;border-top:1px solid var(--line);}
+#gg-history-list{display:grid;gap:4px;max-height:13rem;overflow:auto;margin:.6rem 0;}
+#gg-history-list .gg-history-step{width:100%;text-align:left;min-height:34px;white-space:normal;overflow-wrap:anywhere;padding:.35rem .6rem;box-shadow:none;}
+#gg-history-list .gg-history-step[aria-current=step]{border-color:var(--gold);color:var(--gold-text);background:var(--field);}
+#gg-history-list .gg-future{opacity:.48;}
+#gg-apply-note:empty{display:none;}
+#gg-sequence-wrap details{margin:.5rem 0;}
+@media(max-width:720px){#gg-history-list .gg-history-step{min-height:44px;}}

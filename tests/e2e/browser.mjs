@@ -168,7 +168,25 @@ try {
     await page.click('#gg-multi');await node('d').click();await node('e').click();await page.click('#gg-multi');
     await page.selectOption('#gg-op','fixup');assert.match(await page.inputValue('#gg-todo'),/fixup e/);
     await page.click('#gg-copy-todo');assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/fixup e/);
-    await page.click('#gg-undo');await page.click('#gg-sample');
+    await page.click('#gg-undo');page.once('dialog',d=>d.accept());await page.click('#gg-sample');
+  });
+
+  await check('Git: record and navigate a multi-step plan, resolve generated IDs', async () => {
+    await page.goto(TOOLS+'#git');await page.click('#gg-sample');
+    const node=id=>page.locator('[data-commit='+id+']');
+    await node('e').dragTo(node('d'));await page.click('#gg-head-apply');
+    assert.equal(await page.textContent('#gg-history-count'),'1 / 1');
+    assert.equal(await node('preview-6').getAttribute('draggable'),'true');
+    await node('preview-6').click();await page.selectOption('#gg-op','create');await page.fill('#gg-value','hotfix');
+    assert.match(await page.inputValue('#gg-commands'),/gg_commit_preview_6/);
+    await page.click('#gg-head-apply');assert.equal(await page.textContent('#gg-history-count'),'2 / 2');
+    const sequence=await page.inputValue('#gg-sequence');assert.match(sequence,/git revert --no-edit 'e'[\s\S]*git switch -c 'hotfix'/);
+    await page.click('#gg-copy-sequence');assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),sequence);
+    await page.click('#gg-history-back');assert.equal(await page.textContent('#gg-history-count'),'1 / 2');
+    assert.doesNotMatch(await page.inputValue('#gg-sequence'),/switch -c 'hotfix'/);
+    await page.click('#gg-history-next');assert.equal(await page.textContent('#gg-history-count'),'2 / 2');
+    await page.locator('#gg-history-list button').first().click();assert.equal(await page.locator('.gg-node').count(),5);
+    page.once('dialog',d=>d.accept());await page.click('#gg-sample');
   });
 
   await check('Git: drag any commit onto an intermediate commit and copy instructions', async () => {

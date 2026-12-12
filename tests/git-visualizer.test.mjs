@@ -110,3 +110,48 @@ try{
 }finally{rmSync(dir,{recursive:true,force:true});}
 
 });
+
+import {timeline,at,navigate,record,recordable,exportSequence,todoExport} from '../public/js/labs/git-timeline.js';
+test('timeline records only applied operations, navigates exact snapshots and replaces future steps',()=>{
+ let t=timeline(graph());const first=plan(at(t),'revert-range',{ids:['e'],to:'d'});
+ assert.equal(t.entries.length,1);
+ t=record(t,first,'revert-range','Revert e to d');const f=headId(at(t));
+ assert.equal(f,'preview-6');assert.equal(at(t).commits.find(c=>c.id===f).equivalent,'d');
+ t=record(t,plan(at(t),'create',{ids:[f],value:'hotfix'}),'create','Create hotfix');
+ assert.equal(t.entries.length,3);assert.equal(at(t).head.branch,'hotfix');
+ assert.match(exportSequence(t),/gg_commit_preview_6=\$\(git rev-parse --verify HEAD\)[\s\S]*git switch -c 'hotfix' "\$\{gg_commit_preview_6:/);
+ const past=navigate(t,1);assert.equal(at(past).branches.length,2);assert.doesNotMatch(exportSequence(past),/switch -c 'hotfix'/);
+ assert.equal(at(navigate(past,2)).head.branch,'hotfix');
+ const changed=record(past,plan(at(past),'create',{ids:[f],value:'other'}),'create','New future');
+ assert.equal(changed.entries.length,3);assert.equal(at(changed).head.branch,'other');assert.doesNotMatch(exportSequence(changed),/hotfix/);
+ assert.equal(recordable({commands:'git rebase main',unverified:true},'rebase'),false);
+ assert.equal(recordable({commands:'git push',unverified:true},'push'),true);
+});
+test('generated multi-step command sequence runs in actual Git and resolves dynamic rebase todo',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'git-timeline-real-'));
+ const git=(...args)=>execFileSync('git',args,{cwd:dir,encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
+ try{
+  git('init','-b','main');git('config','user.name','Test');git('config','user.email','test@example.invalid');
+  const commit=(file,content,msg)=>{writeFileSync(join(dir,file),content);git('add',file);git('commit','-m',msg);return git('rev-parse','HEAD');};
+  const a=commit('base','a','A'),b=commit('base','b','B'),c=commit('main-file','c','C');
+  git('switch','-c','feature',b);const d=commit('feature-file','d','D'),e=commit('feature-file','e','E');
+  let t=timeline({commits:[[a,[],'A'],[b,[a],'B'],[c,[b],'C'],[d,[b],'D'],[e,[d],'E']].map(([id,parents,message])=>({id,parents,message})),branches:[{name:'main',tip:c},{name:'feature',tip:e}]});
+  const apply=(kind,args)=>{const r=plan(at(t),kind,args);assert.ok(r.commands,r.note);t=record(t,r,kind,kind);return headId(at(t));};
+  const f=apply('revert-range',{ids:[e],to:d});
+  apply('create',{ids:[f],value:'hotfix'});
+  const g=apply('cherry-pick',{ids:[c],to:f,targetBranch:'hotfix'});
+  const h=apply('cherry-pick',{ids:[e],to:g,targetBranch:'hotfix'});
+  const fix=plan(at(t),'fixup',{ids:[g,h],branchName:'hotfix'});
+  assert.equal(todoExport(fix.todo).dynamic,true);
+  t=record(t,fix,'fixup','Fixup');
+  const script=exportSequence(t);
+  const editor=join(dir,'editor.sh');writeFileSync(editor,"#!/bin/sh\nsed -i '2s/^pick /fixup /' \"$1\"\n",{mode:0o755});
+  const stdout=execFileSync('sh',['-c',script],{cwd:dir,env:{...process.env,GIT_SEQUENCE_EDITOR:editor,GIT_EDITOR:'true'},encoding:'utf8',stdio:['ignore','pipe','pipe']});
+  assert.match(stdout,/fixup [a-f0-9]{40} E/);
+  assert.equal(git('rev-parse','HEAD~2'),e);assert.equal(git('rev-parse','HEAD^1^{tree}'),git('rev-parse',d+'^{tree}'));
+  assert.equal(git('show','HEAD:main-file'),'c');assert.equal(git('show','HEAD:feature-file'),'e');
+  // A failed command cannot execute later recorded steps.
+  const bad=exportSequence(navigate(t,1)).replace(/git revert --no-edit '[a-f0-9]+'/,"false")+' &&\ngit branch should-not-exist';
+  assert.throws(()=>execFileSync('sh',['-c',bad],{cwd:dir,stdio:'ignore'}));assert.equal(git('branch','--list','should-not-exist'),'');
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});

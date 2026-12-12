@@ -1,4 +1,4 @@
-import {treeCommands} from './git-core.js?v=8';
+import {treeCommands} from './git-core.js?v=10';
 import { copyWithFallback as copyWithFeedback } from './clipboard.js?v=2';
 import { $, el,  status, download } from '../ui.js?v=4';
 import { parseRepo, parseLines, renderTree, githubLines, markdownTree, annotatedRows, checkNote, serializeRows, annotatedTree, subtreeEnd, parentIndex, moveBefore, readProject } from './repotree-core.js?v=2';

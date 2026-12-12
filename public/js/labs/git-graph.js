@@ -1,8 +1,9 @@
 import {$,el,status} from '../ui.js?v=4';
 import {copyWithFallback} from './clipboard.js?v=2';
 import {parseRepo} from './repotree-core.js?v=2';
-import {palette,sample,layout,ancestors} from './git-core.js?v=8';
-import {plan,options,initialHead,headId,containingBranches} from './git-plan.js?v=5';
+import {palette,sample,layout,ancestors} from './git-core.js?v=10';
+import {plan,options,initialHead,headId,containingBranches} from './git-plan.js?v=7';
+import {timeline,at,navigate,record,recordable,exportStep,exportSequence,todoExport,MAX_STEPS} from './git-timeline.js?v=2';
 
 const NS='http://www.w3.org/2000/svg';
 const svg=(name,attrs)=>{const e=document.createElementNS(NS,name);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);return e;};
@@ -12,9 +13,10 @@ async function get(path){
   return r.json();
 }
 const empty=()=>({ids:[],to:null,branchName:null,targetBranch:null,branchOnly:false});
-const short=id=>id?.startsWith('preview-')?'new':id?.slice(0,7)||'';
+
 export function init(){
-  let state=initialHead(sample()),selection=empty(),selected=null,preview=null,multi=false,history=[],repo='',branchList=[],chosenNames=new Set(),epoch=0;
+  let state=initialHead(sample()),log=timeline(state),selection=empty(),selected=null,preview=null,multi=false,repo='',branchList=[],chosenNames=new Set(),epoch=0;
+  const short=id=>{if(!id)return '';const m=id.match(/^preview-(\d+)(x*)$/);if(!m)return id.slice(0,7);const n=Number(m[1]);return (state.dummy&&n<=26?String.fromCharCode(96+n):'P'+n)+m[2];};
   const canvas=$('gg-canvas'),pick=$('gg-branches'),cmd=$('gg-commands'),action=$('gg-actions'),op=$('gg-op'),panel=$('gg-panel'),expand=$('gg-expand');
   const branchAt=name=>state.branches.find(b=>b.name===name);
   const original=id=>state.commits.some(c=>c.id===id);
@@ -27,7 +29,7 @@ export function init(){
   function hashMode(){const h=location.hash.split('?')[0];if(h==='#git')setMode('graph');else if(h==='#tree'||h==='#repotree')setMode('tree');}
   window.addEventListener('hashchange',hashMode);hashMode();
   function clear(){selection=empty();selected=null;preview=null;multi=false;op.replaceChildren();$('gg-value').value='';}
-  function reset(s){state=structuredClone(initialHead(s));history=[];clear();draw();}
+  function reset(s){log=timeline(s);state=structuredClone(at(log));clear();draw();}
   function selectOptions(preferred=''){
     const list=options(state,selection);op.replaceChildren();
     const none=el('option','Choose action…');none.value='';op.append(none);
@@ -112,10 +114,10 @@ export function init(){
     surface.append(picture);
     for(const p of pos.values()){
       const tips=shown.branches.filter(b=>b.tip===p.id),tags=shown.tags.filter(t=>t.tip===p.id),isNew=!original(p.id),isHead=headId(shown)===p.id;
-      const b=el('button',isNew?'＋':'●','gg-node secondary');b.type='button';b.style.left=p.x+'px';b.style.top=p.y+'px';b.style.color=p.rewritten?'#a855c9':color(p);b.title=p.message;b.dataset.commit=p.id;b.setAttribute('aria-label',p.message+' '+short(p.id)+(isHead?' · simulated HEAD':'')+(tips.length?' · '+tips.map(t=>t.name).join(', '):''));b.setAttribute('aria-pressed',String(selection.ids.includes(p.id)||selection.to===p.id));b.classList.toggle('gg-head-node',isHead);b.classList.toggle('gg-faded',!reachable.has(p.id));b.classList.toggle('gg-new',isNew);b.onclick=e=>chooseNode(p.id,e);
+      const b=el('button',isNew?'＋':'●','gg-node secondary');b.type='button';b.style.left=p.x+'px';b.style.top=p.y+'px';b.style.color=p.rewritten?'#a855c9':color(p);b.title=p.message;b.dataset.commit=p.id;b.setAttribute('aria-label',p.message+' '+short(p.id)+(isHead?' · simulated HEAD':'')+(tips.length?' · '+tips.map(t=>t.name).join(', '):''));b.setAttribute('aria-pressed',String(selection.ids.includes(p.id)||selection.to===p.id));b.classList.toggle('gg-head-node',isHead);b.classList.toggle('gg-faded',!reachable.has(p.id));b.classList.toggle('gg-new',p.id.startsWith('preview-'));b.onclick=e=>chooseNode(p.id,e);
       if(!isNew){draggable(b,{type:'commits',get ids(){return selection.ids.includes(p.id)&&selection.ids.length>1?selection.ids:[p.id];}});droppable(b,data=>dropOn(data,p.id));}
       surface.append(b);
-      const label=el('span',isNew?(state.dummy?String.fromCharCode(97+state.commits.length+points.filter(q=>!original(q.id)).findIndex(q=>q.id===p.id)):'new'):short(p.id),'gg-sha');label.style.left=p.x+'px';label.style.top=(p.y+21)+'px';if(!reachable.has(p.id))label.classList.add('gg-faded');surface.append(label);
+      const label=el('span',short(p.id),'gg-sha');label.style.left=p.x+'px';label.style.top=(p.y+21)+'px';if(!reachable.has(p.id))label.classList.add('gg-faded');surface.append(label);
       if(p.equivalent){const same=el('span','≈ '+short(p.equivalent),'gg-equivalent');same.style.left=p.x+'px';same.style.top=(p.y+37)+'px';same.title='Intended content equivalent to '+p.equivalent+' if the local operation succeeds; not verified';surface.append(same);}
       if(p.origin&&p.rewritten){const ghost=el('span','↻ '+short(p.origin),'gg-equivalent');ghost.style.left=p.x+'px';ghost.style.top=(p.y+37)+'px';ghost.title='Rewritten from '+p.origin;surface.append(ghost);}
       if(tips.length||tags.length){
@@ -141,30 +143,53 @@ export function init(){
     for(const [i,b] of state.branches.entries()){const updated=shown.branches.find(x=>x.name===b.name),button=el('button',b.name,'secondary small');button.type='button';button.style.borderColor=palette[i%palette.length];button.setAttribute('aria-pressed',String(selection.branchName===b.name||selection.targetBranch===b.name));button.textContent=(shown.head.branch===b.name?'⌖ ':'')+b.name;button.classList.toggle('gg-removed',!updated);button.onclick=()=>chooseBranch(b.name);draggable(button,{type:'branch',name:b.name});droppable(button,data=>dropOn(data,b.tip,b.name));labels.append(button);}
     const detail=shown.commits.find(c=>c.id===selected)||state.commits.find(c=>c.id===selected);
     $('gg-detail').textContent=detail?detail.id+' · '+detail.message:'Select a commit to inspect it. Drag HEAD to check out.';
-    $('gg-summary').textContent=(state.dummy?'Sample · ':'Imported · ')+state.branches.length+' branches · '+state.commits.length+' commits'+(preview?(preview.unverified?' · commands only':' · preview'):'');
+    $('gg-summary').textContent=(state.dummy?'Sample · ':'Imported · ')+state.branches.length+' branches · '+state.commits.length+' commits'+(log.cursor?' · step '+log.cursor:'')+(preview?(preview.unverified?' · commands only':' · preview'):'');
     const from=selection.branchOnly?selection.branchName:selection.ids.map(short).join(', ');
     $('gg-connection').textContent=from?(from+(selection.to?' → '+short(selection.to):'')):'';
     $('gg-multi').setAttribute('aria-pressed',String(multi));$('gg-multi').textContent=multi?'Done selecting ('+selection.ids.length+')':'Select multiple';
-    action.hidden=!selection.ids.length;$('gg-result').hidden=!op.value;cmd.value=preview?.commands||'';$('gg-copy').disabled=!cmd.value;
-    $('gg-todo-wrap').hidden=!preview?.todo;$('gg-todo').value=preview?.todo||'';$('gg-copy-todo').disabled=!preview?.todo;
-    $('gg-head-apply').hidden=op.value!=='checkout'||!preview?.commands;
+    action.hidden=!selection.ids.length;$('gg-result').hidden=!op.value;
+    let stepCommand=preview?.commands||'',canApply=recordable(preview,op.value)&&log.cursor<MAX_STEPS;
+    if(canApply){try{stepCommand=exportStep(state,preview,op.value);}catch(e){canApply=false;status('gg-status',e.message,true);}}
+    cmd.value=stepCommand;$('gg-copy').disabled=!cmd.value;
+    const todo=todoExport(preview?.todo);
+    $('gg-todo-wrap').hidden=!preview?.todo;$('gg-todo').value=todo.text;$('gg-copy-todo').disabled=!preview?.todo;
+    $('gg-todo-label').textContent=todo.dynamic?'Run in the same shell to print the resolved interactive rebase todo':'Replace interactive rebase todo with these lines';
+    $('gg-head-apply').hidden=!canApply;$('gg-head-apply').textContent=preview?.unverified?'Record command':'Apply to simulation';
+    $('gg-apply-note').textContent=canApply&&log.cursor<log.entries.length-1?'Applying here replaces the later operations.':!canApply&&preview?.commands&&!preview.unverified?'Operation cannot be added to this plan.':preview?.unverified&&!canApply?'Unknown graph outcome: copy the command separately.':'';
+    drawHistory();
     const selectedTip=state.branches.find(b=>b.name===selection.branchName||b.tip===selection.ids[0]);
     $('gg-add').hidden=$('gg-minus').hidden=!state.dummy||!selectedTip||!!preview;
     $('gg-add').disabled=!state.dummy||!selectedTip||!!preview;$('gg-minus').disabled=!state.dummy||!selectedTip||!!preview;
-    $('gg-undo').disabled=!preview&&!selection.ids.length&&!history.length;
+    $('gg-undo').disabled=!preview&&!selection.ids.length;
   }
   $('gg-multi').onclick=()=>{multi=!multi;if(multi&&selection.to){selection={...empty(),ids:selection.ids};changed();}else draw();};
   op.onchange=()=>{refreshInputs(true);runPreview();draw();};
   for(const id of ['gg-value','gg-reset-mode','gg-parent','gg-context-branch'])$(id).oninput=()=>{runPreview();draw();};
-  $('gg-head-apply').onclick=()=>{if(op.value!=='checkout'||!preview?.commands)return;history.push(structuredClone(state));state.head=structuredClone(preview.state.head);clear();draw();status('gg-status','Simulated HEAD updated; no command executed.');};
-  $('gg-undo').onclick=()=>{if(preview||selection.ids.length){clear();draw();}else if(history.length){state=history.pop();draw();}status('gg-status','Preview cleared.');};
-  $('gg-sample').onclick=()=>{epoch++;chosenNames.clear();branchList=[];pick.replaceChildren();$('gg-filter').hidden=true;$('gg-import').disabled=true;$('gg-list').disabled=false;reset(sample());status('gg-status','Sample repository.');};
+  function go(index){log=navigate(log,index);state=structuredClone(at(log));clear();draw();status('gg-status','Viewing operation '+log.cursor+' of '+(log.entries.length-1)+'.');}
+  function drawHistory(){
+    const list=$('gg-history-list');list.replaceChildren();
+    log.entries.forEach((entry,i)=>{
+      const b=el('button',String(i)+'. '+entry.label,'secondary gg-history-step');b.type='button';b.setAttribute('aria-current',i===log.cursor?'step':'false');b.classList.toggle('gg-future',i>log.cursor);
+      b.title=entry.note||'Initial graph';b.onclick=()=>go(i);list.append(b);
+    });
+    $('gg-history').hidden=log.entries.length===1;
+    $('gg-history-count').textContent=log.cursor+' / '+(log.entries.length-1);
+    $('gg-history-back').disabled=log.cursor===0;$('gg-history-next').disabled=log.cursor===log.entries.length-1;
+    $('gg-sequence').value=exportSequence(log);$('gg-copy-sequence').disabled=!log.cursor;$('gg-sequence-wrap').hidden=!log.cursor;
+  }
+  function applyResult(result,kind,label){
+    try{log=record(log,result,kind,label);state=structuredClone(at(log));clear();draw();status('gg-status','Operation '+log.cursor+' recorded. Nothing executed.');}
+    catch(e){status('gg-status',e.message,true);}
+  }
+  $('gg-head-apply').onclick=()=>{if(!recordable(preview,op.value))return;const label=op.selectedOptions[0]?.textContent+' · '+(selection.branchOnly?selection.branchName:selection.ids.map(short).join(', '))+(selection.to?' → '+short(selection.to):'')+(!$('gg-value-wrap').hidden&&$('gg-value').value?' · '+$('gg-value').value.slice(0,60):'');applyResult(preview,op.value,label);};
+  $('gg-history-back').onclick=()=>go(log.cursor-1);$('gg-history-next').onclick=()=>go(log.cursor+1);
+  $('gg-copy-sequence').onclick=()=>copyWithFallback($('gg-copy-sequence'),$('gg-sequence').value,{fallback:$('gg-sequence')});
+  $('gg-undo').onclick=()=>{clear();draw();status('gg-status','Preview cleared. Recorded history unchanged.');};
+  $('gg-sample').onclick=()=>{if(log.entries.length>1&&!confirm('Start a new sample and discard the current operation history?'))return;epoch++;chosenNames.clear();branchList=[];pick.replaceChildren();$('gg-filter').hidden=true;$('gg-import').disabled=true;$('gg-list').disabled=false;reset(sample());status('gg-status','Sample repository.');};
   function edit(add){
     const b=state.branches.find(b=>b.name===selection.branchName||b.tip===selection.ids[0]);if(!b||!state.dummy)return;
-    history.push(structuredClone(state));
-    if(add){let id='dummy-'+(state.commits.length+1);while(original(id))id+='x';state.commits.push({id,parents:[b.tip],message:'New commit'});b.tip=id;}
-    else{const c=state.commits.find(c=>c.id===b.tip);if(!c||c.parents.length!==1){history.pop();status('gg-status','Cannot remove this tip.',true);return;}b.tip=c.parents[0];}
-    selection={...empty(),ids:[b.tip],branchName:b.name,branchOnly:true};selected=b.tip;changed();
+    if(add){selection={...empty(),ids:[b.tip],branchName:b.name,branchOnly:true};selected=b.tip;changed('commit');}
+    else{const c=state.commits.find(c=>c.id===b.tip);if(!c||c.parents.length!==1||!original(c.parents[0])){status('gg-status','Cannot remove this tip.',true);return;}connect([b.tip],c.parents[0],b.name,null,'reset');}
   }
   $('gg-add').onclick=()=>edit(true);$('gg-minus').onclick=()=>edit(false);
   $('gg-copy').onclick=()=>copyWithFallback($('gg-copy'),cmd.value,{fallback:cmd});
@@ -184,7 +209,7 @@ export function init(){
     }catch(e){if(token===epoch)status('gg-status',e.message,true);}finally{if(token===epoch)$('gg-list').disabled=false;}
   };
   $('gg-import').onclick=async()=>{
-    const token=++epoch,names=[...chosenNames],chosen=branchList.filter(b=>names.includes(b.name));if(!chosen.length||chosen.length>4)return;
+    const token=++epoch,names=[...chosenNames],chosen=branchList.filter(b=>names.includes(b.name));if(!chosen.length||chosen.length>4)return;if(log.entries.length>1&&!confirm('Import a new graph and discard the current operation history?'))return;
     $('gg-import').disabled=true;$('gg-list').disabled=true;status('gg-status','Fetching recent commits…');
     try{const all=await Promise.all(chosen.map(b=>get(repo+'/commits?per_page=6&sha='+encodeURIComponent(b.commit.sha))));if(token!==epoch)return;
       const commits=new Map();for(const list of all)for(const c of list)commits.set(c.sha,{id:c.sha,parents:c.parents.map(p=>p.sha),message:c.commit.message});
