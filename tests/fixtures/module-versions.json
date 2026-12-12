@@ -1,7 +1,7 @@
 {
  "js/app.js": {
-  "v": 64,
-  "sha": "806528ec8d7fd7d4"
+  "v": 65,
+  "sha": "1695d551a5bf6cc1"
  },
  "js/csv.js": {
   "v": 3,
@@ -171,6 +171,14 @@
   "v": 6,
   "sha": "62047c78e01b0252"
  },
+ "js/labs/raid-core.js": {
+  "v": 1,
+  "sha": "3234e30e8d93b646"
+ },
+ "js/labs/raid.js": {
+  "v": 1,
+  "sha": "835c5a3a38d9a0eb"
+ },
  "js/labs/random-text.js": {
   "v": 3,
   "sha": "b5a38ae402c2878d"
@@ -256,7 +264,7 @@
   "sha": "10466b408f7ef68d"
  },
  "style.css": {
-  "v": 42,
-  "sha": "5cff29ff14d9236c"
+  "v": 43,
+  "sha": "62fadc575b11ac08"
  }
 }
