@@ -14,5 +14,3 @@ test('schedule roundtrip, matching colors, invalid timezone',()=>{
  assert.throws(()=>importPlan('Timezone: Asia/Singapore\n0 2 * * *'));
  assert.throws(()=>importPlan('0 2 * * *\ninvalid'));
 });
-
-[executed on device: gc-pango (a23dd5ec-91be-4b8d-a62f-e0ee16e83f8b)]

@@ -97,5 +97,3 @@ show();
 fetch('/version.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(v => {
   if (v?.sha) document.getElementById('version').textContent = v.sha.slice(0, 7);
 }).catch(() => {});
-
-[executed on device: gc-pango (a23dd5ec-91be-4b8d-a62f-e0ee16e83f8b)]

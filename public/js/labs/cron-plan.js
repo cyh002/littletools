@@ -63,5 +63,3 @@ export function init(){
   $('cp-undo').onclick=()=>{if(undo){jobs=undo;undo=null;selected=-1;save();render();tell('Restored previous schedule.');}};
   $('cp-remember').onchange=save;render();
 }
-
-[executed on device: gc-pango (a23dd5ec-91be-4b8d-a62f-e0ee16e83f8b)]

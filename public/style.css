@@ -1236,5 +1236,3 @@ button.rt-node.rt-drop { border-top:2px solid var(--gold); }
 #cp-date {width:auto;max-width:100%}
 #cp-content:has(.cp-expr) .cp-grid {min-width:0}
 @media(max-width:500px){.cp-row {grid-template-columns:135px minmax(0,1fr)}.cp-row-tools button {min-height:32px}.cp-expr {flex-wrap:wrap}}
-
-[executed on device: gc-pango (a23dd5ec-91be-4b8d-a62f-e0ee16e83f8b)]

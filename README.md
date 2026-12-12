@@ -159,5 +159,3 @@ Keep tools independent: no shared databases or credentials, no sensitive data, n
 ### Word Counter
 
 Browser-local text counting, English filler and phrase frequency, focus/speech/AI/frequency reading lenses, literal replacement, direct grouped case and cleanup transformations with undo. No transcript persistence or upload; custom dictionary stored locally. Candidate phrases are not AI detection. Reading time assumes 220 words/minute.
-
-[executed on device: gc-pango (a23dd5ec-91be-4b8d-a62f-e0ee16e83f8b)]

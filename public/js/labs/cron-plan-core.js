@@ -42,5 +42,3 @@ export function importPlan(raw,old=[]){
   if(!jobs.length)throw Error('Paste at least one cron expression.');
   return jobs;
 }
-
-[executed on device: gc-pango (a23dd5ec-91be-4b8d-a62f-e0ee16e83f8b)]
