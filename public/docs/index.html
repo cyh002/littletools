@@ -198,7 +198,7 @@ ORDER BY revenue DESC;</pre><button class="secondary small" type="button" data-c
     <ol class="steps">
       <li>
         <h3>Format</h3>
-        <p><a class="try" href="/#json">Open JSON →</a> Choose JSON for formatting or <a href="#har">HAR</a> for network analysis. Open or drop a JSON/HAR file, or paste a complete capture into the JSON input to open HAR automatically. A sample order is loaded. Valid JSON updates the output as you type. Input and raw output are color-coded up to 32,768 characters; larger text remains editable or copyable without highlighting.</p>
+        <p><a class="try" href="/#json">Open JSON →</a> Choose JSON for formatting, XML for XML inspection or <a href="#har">HAR</a> for network analysis. Open or drop a JSON/HAR file, or paste a complete capture into the JSON input to open HAR automatically. A sample order is loaded. Valid JSON updates the output as you type. Input and raw output are color-coded up to 32,768 characters; larger text remains editable or copyable without highlighting.</p>
       </li>
       <li>
         <h3>Find what's broken</h3>
@@ -217,6 +217,8 @@ ORDER BY revenue DESC;</pre><button class="secondary small" type="button" data-c
       </li>
     </ol>
 
+    <h3>XML</h3>
+    <p><a class="try" href="/#xml">Open XML →</a> Paste, open or drop a UTF-8 XML file up to 1 MiB. Format or Minify, inspect the color-coded tree, switch to raw text, and copy or download as XML. XPath extracts nodes or values (try <code>//item/@sku</code>); for a default namespace on the root use the prefix <code>default</code>. Validation checks well-formedness, not XSD schemas. DTDs and custom entities are rejected. Formatting changes whitespace between elements; mixed content and xml:space preserve subtrees are kept. Output is serialized XML, not byte-identical to the input.</p>
     <details class="more">
       <summary>Tree, raw text and other controls</summary>
       <table class="ref">

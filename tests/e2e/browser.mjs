@@ -727,6 +727,45 @@ try {
     assert.equal(await page.locator('#json-in').inputValue(), '{"keep":true}');
   });
 
+  await check('XML: shared navigation, live validation, XPath, whitespace and exact download', async () => {
+    await page.locator('[data-tab="json"]').click();
+    await page.locator('[data-json-mode="xml"]').click();
+    const original='<root><item id="a">One &amp; two</item><item id="b">3</item></root>';
+    const valid=()=>page.waitForFunction(()=>document.querySelector('#xml-status').textContent==='Valid XML.');
+    await page.fill('#xml-in',original); await valid();
+    await page.locator('#xml-tree').waitFor();
+    await page.fill('#xml-path','//item/@id');
+    assert.equal(await page.textContent('#xml-path-out'),'a\nb');
+    await page.click('#xml-view'); assert.match(await page.inputValue('#xml-out'),/\n  <item/);
+    await page.click('#xml-minify'); assert.equal(await page.inputValue('#xml-out'),original);
+    await page.click('#xml-copy'); assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),original);
+    const pending=page.waitForEvent('download'); await page.click('#xml-download');
+    const file=await pending; assert.equal(file.suggestedFilename(),'data.xml');
+    assert.equal(await readFile(await file.path(),'utf8'),original);
+    await page.fill('#xml-in','<root><bad></root>');
+    await page.waitForFunction(()=>document.querySelector('#xml-status').dataset.error==='true');
+    assert.ok(await page.locator('#xml-download').isDisabled());
+    await page.fill('#xml-in','<!DOCTYPE root [<!ENTITY x SYSTEM "https://example.invalid/xxe">]><root>&x;</root>');
+    await page.waitForFunction(()=>document.querySelector('#xml-status').textContent.includes('DOCTYPE'));
+    const mixed='<root><p>Hello <b>world</b> !</p><keep xml:space="preserve"> <x/> </keep><![CDATA[a<b]]></root>';
+    await page.fill('#xml-in',mixed); await valid(); await page.click('#xml-minify');
+    assert.equal(await page.inputValue('#xml-out'),mixed);
+    await page.locator('#xml-file').setInputFiles({name:'input.xml',mimeType:'application/xml',buffer:Buffer.from('<root xmlns="urn:example"><item>ok</item></root>')});
+    await page.waitForFunction(()=>document.querySelector('#xml-in').value.includes('urn:example')); await valid();
+    await page.fill('#xml-path','//default:item/text()'); assert.equal(await page.textContent('#xml-path-out'),'ok');
+    const saved=await page.inputValue('#xml-in');
+    await page.locator('[data-json-mode="json"]').click(); await page.locator('[data-json-mode="xml"]').click();
+    assert.equal(await page.inputValue('#xml-in'),saved);
+    const max='<r>'+'x'.repeat(1048576-7)+'</r>';
+    await page.fill('#xml-in',max); await valid(); await page.click('#xml-minify');
+    const pendingMax=page.waitForEvent('download'); await page.click('#xml-download');
+    assert.equal(await readFile(await (await pendingMax).path(),'utf8'),max);
+    await page.fill('#xml-in',max+' ');
+    await page.waitForFunction(()=>document.querySelector('#xml-status').textContent.includes('1 MiB'));
+    assert.ok(await page.locator('#xml-download').isDisabled());
+    await page.fill('#xml-in',original); await valid();
+  });
+
   await check('JSON: colored native editor, raw/tree switch and exact copy', async () => {
     await page.goto(TOOLS + '#json');
     await page.locator('#json-in').fill('{"name":"sample","n":42,"ok":true,"nil":null}');
