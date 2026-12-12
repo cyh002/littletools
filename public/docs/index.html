@@ -7,7 +7,7 @@
   <meta name="color-scheme" content="dark">
   <title>little tools · docs</title>
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=52">
+  <link rel="stylesheet" href="/style.css?v=53">
   <script type="module" src="/js/docs.js?v=4"></script>
 </head>
 <body class="docs">
@@ -32,7 +32,7 @@
     <a href="#sql">3 SQL</a>
     <a href="#json">4 JSON</a>
     <a href="#decode">5 Decode</a>
-    <a href="#mock">6 Mock API</a>
+    <a href="#mock">6 Mock</a>
     <a href="#webhook">7 Webhooks</a>
     <a href="#endpoint">8 Endpoint Lab</a>
     <a href="#paste">9 Transfer</a>
@@ -41,16 +41,13 @@
     <a href="#cost">C Cost</a>
     <a href="#devices">D Devices</a>
     <a href="#convert">X Convert</a>
-    <a href="#prompts">P Prompts</a>
     <a href="#har">H HAR</a>
-    <a href="#mcp">M Mock MCP</a>
     <a href="#diff">F Diff</a>
     <a href="#cron">N Cron</a>
     <a href="#hash">B Hash</a>
     <a href="#data">T Data</a>
     <a href="#algorithms">A Algorithms</a>
     <a href="#ip-ports">U IP &amp; Ports</a>
-    <a href="#instagram">I Instagram</a>
     <a href="#security">S Security</a>
     <a href="#files">L Files</a>
     <a href="#tree">R Tree</a>
@@ -270,7 +267,7 @@ ORDER BY revenue DESC;</pre><button class="secondary small" type="button" data-c
   <!-- Mock API -->
   <section id="mock" class="doc">
     <div class="doc-head"><h2><kbd>6</kbd> Mock API</h2><span class="tag remote">temporary</span></div>
-    <p><a class="try" href="/#mock">Open Mock API →</a> Make a fake API that returns the JSON you choose. Point an integration, an agent tool or curl at it before the real API exists, or to force errors like <code>429</code> and <code>500</code>.</p>
+    <p><a class="try" href="/#mock">Open Mock API →</a> Choose API or <a href="#mcp">MCP</a> in the Mock header. API mode makes a fake API that returns the JSON you choose. Point an integration, an agent tool or curl at it before the real API exists, or to force errors like <code>429</code> and <code>500</code>.</p>
     <div class="flow">
       <span>You define <code>GET /customers</code> → 200 + JSON</span>
       <span>You get a random base URL</span>
@@ -465,7 +462,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
 
   <!-- Prompts -->
   <section id="prompts" class="doc">
-    <div class="doc-head"><h2><kbd>P</kbd> Prompts</h2><span class="tag local">in browser</span></div>
+    <div class="doc-head"><h2><kbd>P</kbd> Diff · Versions</h2><span class="tag local">in browser</span></div>
     <ol>
       <li>Paste a prompt, add an optional note, <strong>Save version</strong> (Ctrl/⌘ + Enter).</li>
       <li>Edit it. The dashed <strong>draft</strong> bar shows what you're about to save.</li>
@@ -490,8 +487,8 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
 
   <!-- Mock MCP -->
   <section id="mcp" class="doc">
-    <div class="doc-head"><h2><kbd>M</kbd> Mock MCP</h2><span class="tag remote">temporary</span></div>
-    <p><a class="try" href="/#mcp">Open Mock MCP →</a> A synthetic Streamable HTTP server for testing MCP clients and gateways.</p>
+    <div class="doc-head"><h2><kbd>M</kbd> Mock · MCP</h2><span class="tag remote">temporary</span></div>
+    <p><a class="try" href="/#mcp">Open Mock · MCP →</a> A synthetic Streamable HTTP server for testing MCP clients and gateways.</p>
     <div class="flow"><span>Configure</span><span>Spin up → connect</span><span>Inspect → edit → retest</span></div>
     <ol class="steps">
       <li><h3>Connect</h3><p>Start with the default tool. Choose authentication and JSON or single-event SSE, complete verification and click <b>Spin up</b>. Copy the temporary MCP URL. Keep the inspector tab open.</p></li>
@@ -507,7 +504,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
 
   <section id="diff" class="doc">
     <div class="doc-head"><h2><kbd>F</kbd> Diff</h2><span class="tag local">in browser</span></div>
-    <p><a class="try" href="/#diff">Open Diff →</a> Paste Before and After, or click Example. Choose Lines, Words, or JSON. Removed text is struck through on the left; added text is underlined on the right.</p>
+    <p><a class="try" href="/#diff">Open Diff →</a> Paste Before and After, or click Example. Choose Words, Lines, or JSON. Instagram and Versions are also available from the same selector; see <a href="#instagram">Instagram</a> and <a href="#prompts">Versions</a>. Removed text is struck through on the left; added text is underlined on the right.</p>
     <p>JSON mode sorts object keys before comparison, preserves array order, and colors JSON tokens. Ignore whitespace is available for text modes. Large or highly divergent inputs may be displayed as a complete replacement. Limit: 200,000 input characters combined, 400,000 normalized JSON characters. Inputs are not saved.</p>
   </section>
   <section id="cron" class="doc">
@@ -575,8 +572,8 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
     <details><summary>Privacy and accuracy</summary><p>Nothing is saved. The Worker echoes your request details back once and keeps no log; everything else is measured in the tab. Cookies and localStorage are tested with a throwaway key that is removed immediately. The uniqueness score adds typical per-attribute values from published fingerprinting studies; it is not compared with other visitors. Location is an estimate for the IP and can be several kilometres off. Request headers are those of a script request; a page load sends a few more. Firefox and some privacy browsers hide or randomize values on purpose.</p><p>A page cannot see what trackers other sites run: browsers keep sites apart. To see which third parties a site contacts, export a HAR from that site and open it in <a href="/#har">HAR</a>.</p></details>
   </section>
   <section id="instagram" class="doc">
-    <div class="doc-head"><h2><kbd>I</kbd> Instagram follow diff</h2><span class="tag local">in browser</span></div>
-    <p><a class="try" href="/#instagram">Open Instagram →</a> Compare two relationship lists from the same export.</p>
+    <div class="doc-head"><h2><kbd>I</kbd> Diff · Instagram</h2><span class="tag local">in browser</span></div>
+    <p><a class="try" href="/#instagram">Open Diff · Instagram →</a> Compare two relationship lists from the same export.</p>
     <div class="flow"><span>Export Followers and following</span><span>Extract ZIP / select all lists</span><span>Filter and copy results</span></div>
     <ol><li>In Instagram's Accounts Center, open Your information and permissions, then Export your information (menu names may vary). Select your Instagram account, export to device, choose Followers and following, All time, and JSON (recommended).</li><li>Extract the downloaded archive. Select all followers files (including followers_1.json, followers_2.json, etc.) and following.json together. Named HTML export files also work when they contain profile links. Alternatively, paste one username or full profile URL per line in both boxes.</li><li>Click a result category: Doesn't follow you back, You don't follow back, or Mutual. Search, copy or download all filtered usernames as CSV. Click a username to open its profile explicitly.</li></ol>
     <p class="tip">No Instagram login, scraping, upload, persistent history or automatic account changes. Up to 100 files, 20 MiB total, 100,000 unique usernames per list. ZIPs must be extracted first. Empty HTML lists cannot be verified; use JSON. Results describe the export, not live relationships or who previously unfollowed you. Include all parts from the same all-time export; missing final files cannot be detected automatically.</p>
