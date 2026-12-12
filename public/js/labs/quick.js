@@ -42,20 +42,29 @@ function initDiff(){
   $('qd-clear').onclick=()=>{set('qd-a','');set('qd-b','');renderDiff();};
   renderDiff();
 }
+import {draftExpressions} from './cron-plan-core.js?v=2';
 function renderCron(){
   const fields=$('qc-fields'),runs=$('qc-runs');fields.replaceChildren();runs.replaceChildren();
-  try{
-    const expr=value('qc-expression');const parsed=parseCron(expr);
-    const labels=['Minute','Hour','Day','Month','Weekday'];const parts=expr.trim().split(/\s+/);
-    parsed.forEach((p,i)=>{
-      const tile=el('div',undefined,'cron-field');
-      tile.append(el('span',labels[i],'muted'),el('strong',parts[i]),el('span',p.values.length+' values','muted'));fields.append(tile);
+  const labels=['Minute','Hour','Day of month','Month','Weekday'];
+  const rawExpr=value('qc-expression'),parts=rawExpr.trim().split(/\s+/),multiple=rawExpr.trim().includes('\n');
+  if(!multiple){
+    const inputs=[];
+    labels.forEach((name,i)=>{
+      const tile=el('label',undefined,'cron-field'),input=el('input');
+      input.value=parts.length===5?parts[i]:['0','9','*','*','*'][i];
+      input.spellcheck=false;input.setAttribute('aria-label',name);
+      input.onchange=()=>{set('qc-expression',inputs.map(x=>x.value.trim()).join(' '));$('qc-expression').dispatchEvent(new Event('input'));};
+      inputs.push(input);tile.append(el('span',name,'muted'),input);fields.append(tile);
     });
+  }else fields.append(el('span','Multiple expressions: edit each line directly.','muted'));
+  try{
+    const exprs=draftExpressions(rawExpr);
+    if(!exprs.length){status('qc-status','Select a time or enter an expression.');$('qc-copy').disabled=true;return;}
     const raw=value('qc-start').trim();
     if(raw&&!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?Z$/i.test(raw))throw Error('Use UTC ISO format, e.g. 2027-01-01T00:00:00Z.');
     const start=raw?new Date(raw):new Date();
     if(raw&&Number.isFinite(start.getTime())&&start.toISOString().slice(0,16)!==raw.slice(0,16))throw Error('Invalid calendar date.');
-    const dates=nextCron(expr,start);const fmt=new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'});
+    const dates=[...new Set(exprs.flatMap(expr=>nextCron(expr,start).map(d=>+d)))].sort((a,b)=>a-b).slice(0,10).map(n=>new Date(n));const fmt=new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'});
     for(const [i,d] of dates.entries()){
       const row=el('div',undefined,'quick-run');
       const info=el('div');info.append(el('strong',d.toISOString().replace('T',' ').slice(0,16)+' UTC'),el('span',fmt.format(d)+' · local','muted'));
@@ -67,7 +76,7 @@ function renderCron(){
 }
 function initCron(){
   for(const id of ['qc-expression','qc-start'])listen(id,'input',defer(renderCron));
-  for(const b of document.querySelectorAll('[data-cron]'))b.onclick=()=>{set('qc-expression',b.dataset.cron);renderCron();};
+  for(const b of document.querySelectorAll('[data-cron]'))b.onclick=()=>{set('qc-expression',b.dataset.cron);$('qc-expression').dispatchEvent(new Event('input'));renderCron();};
   $('qc-now').onclick=()=>{set('qc-start','');renderCron();};
   $('qc-copy').onclick=()=>copyWithFeedback($('qc-copy'),value('qc-expression'));
   renderCron();

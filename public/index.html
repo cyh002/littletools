@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=62">
-  <script type="module" src="/js/app.js?v=95"></script>
+  <link rel="stylesheet" href="/style.css?v=63">
+  <script type="module" src="/js/app.js?v=96"></script>
 </head>
 <body>
 <header class="top">
@@ -1031,11 +1031,11 @@ ORDER BY total_spend DESC;</textarea>
       <div class="actions"><button type="button" id="cp-prev" class="secondary small" aria-label="Previous period">‹</button><input type="date" id="cp-date" aria-label="Timeline date"><button type="button" id="cp-next" class="secondary small" aria-label="Next period">›</button><button type="button" id="cp-today" class="secondary small">Today</button></div>
       <div id="cp-content"></div><p id="cp-status" role="status" class="muted"></p>
       <div class="actions"><button type="button" id="cp-undo" class="secondary small">Undo</button><label><input type="checkbox" id="cp-remember"> Remember on this browser</label></div>
-      <details class="context-help"><summary>Paste schedule (replace)</summary><textarea id="cp-paste" rows="5" aria-label="Paste UTC cron schedule" placeholder="0 2 * * * # Backup"></textarea><button type="button" id="cp-import" class="secondary small">Import schedule</button></details>
+      <div id="cp-editor" hidden><label for="cp-paste">Schedule expressions · edit or copy to AI</label><textarea id="cp-paste" rows="8" aria-label="Paste UTC cron schedule" spellcheck="false"></textarea><button type="button" id="cp-import" class="secondary small">Apply schedule</button></div>
     </div>
     <div class="columns">
       <div class="panel">
-        <label for="qc-expression">Expression</label><input id="qc-expression" value="*/15 9-17 * * MON-FRI" spellcheck="false" autocomplete="off">
+        <label for="qc-expression">Expression (one per line)</label><textarea id="qc-expression" rows="2" placeholder="0 9 * * *" spellcheck="false" autocomplete="off"></textarea>
         <div id="qc-fields" class="cron-fields"></div>
         <div class="actions"><button data-cron="*/5 * * * *" class="secondary small" type="button">Every 5 min</button><button data-cron="0 * * * *" class="secondary small" type="button">Hourly</button><button data-cron="0 9 * * MON-FRI" class="secondary small" type="button">Weekdays 09:00</button><button data-cron="0 0 1 * *" class="secondary small" type="button">Monthly</button></div>
         <div class="actions cp-add"><label for="cp-color">Job colour</label><input id="cp-color" type="color" value="#6598e9"><button id="cp-add" type="button">+ Add</button><button id="cp-update" type="button" class="secondary" disabled>Update selected</button></div>
