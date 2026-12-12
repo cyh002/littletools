@@ -16,7 +16,7 @@ const storageKey='littletools.tree.project.v1';
 export function init() {
   const root=$('rt-root'), editor=$('rt-editor'), output=$('rt-output'), run=$('rt-import'), repo=$('rt-repo'), branch=$('rt-branch');
   const copy=$('rt-copy'), md=$('rt-markdown'), tree=$('rt-nodes'), name=$('rt-name'), note=$('rt-note'), include=$('rt-include'), remember=$('rt-remember');
-  const controls=['rt-name','rt-note','rt-add-file','rt-add-folder','rt-delete','rt-indent','rt-outdent','rt-up','rt-down','rt-copy','rt-markdown','rt-json','rt-save'].map($);
+  const controls=['rt-name','rt-rename','rt-note','rt-add-file','rt-add-folder','rt-delete','rt-indent','rt-outdent','rt-up','rt-down','rt-copy','rt-markdown','rt-json','rt-save'].map($);
   let controller, rows=[], rootNote='', selected=-1, rendered='', valid=true, drag=-1;
   const data=()=>({version:1,root:root.value,rootNote,rows});
   function persist(){
@@ -95,13 +95,15 @@ export function init() {
   editor.addEventListener('input',rawChanged);
   root.addEventListener('input',()=>{cancel();if(valid)draw();});
   for(const field of [repo,branch])field.addEventListener('input',cancel);
-  name.addEventListener('change',()=>{
+  function rename(){
     const value=name.value.trim();
     if(!value||/[\u0000-\u001f\u007f]/.test(value)){status('rt-status','Enter a nonempty name without control characters.',true);return;}
     if(selected<0){root.value=value.slice(0,160);draw();return;}
     const next=rows.map((r,i)=>i===selected?{...r,name:value}:r);
     commit(next);
-  });
+  }
+  $('rt-rename').onclick=rename;
+  name.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();rename();}});
   note.addEventListener('input',()=>{
     const value=note.value;
     try{checkNote(value);if(selected<0){rootNote=value;cancel();draw();}else commit(rows.map((r,i)=>i===selected?{...r,note:value}:r));}
