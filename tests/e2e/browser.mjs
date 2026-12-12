@@ -739,7 +739,7 @@ try {
     await page.goto(TOOLS+'#cron');
     await page.fill('#qc-expression','0 9 * * MON-FRI');
     await page.fill('#qc-start','2026-12-11T09:00:00Z');
-    await page.locator('#qc-runs .quick-run').first().filter({hasText:'2026-12-14 09:00 UTC'}).waitFor();
+    await page.locator('#qc-runs .quick-run').first().locator('time[datetime="2026-12-14T09:00:00.000Z"]').waitFor();
     assert.equal(await page.locator('#qc-runs .quick-run').count(),10);
     await page.goto(TOOLS+'#hash');
     await page.fill('#qh-text','abc');

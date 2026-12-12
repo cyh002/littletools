@@ -1,5 +1,5 @@
-import {$,el,copyWithFeedback} from '../ui.js?v=4';
-import {COLORS,period,jobBins,exportPlan,importPlan,draftExpressions,paintPattern,paintExpression} from './cron-plan-core.js?v=3';
+import {$,el,status,copyWithFeedback} from '../ui.js?v=4';
+import {COLORS,period,jobBins,exportPlan,importPlan,draftExpressions,paintPattern,paintExpression,upcomingRuns} from './cron-plan-core.js?v=4';
 let jobs=[],view='Day',date=new Date(),selected=-1,undo=null,resolution=30,clock='09:00',syncing=false,newName='';
 const key='littletools-cron-plan-v1';
 const examplePlan=[
@@ -37,6 +37,29 @@ function commit(i,expr,name,color){
 }
 function expressionFor(i){const d=draft();return selected===i&&d!==null?d:(i<0?'':jobs[i].expr);}
 function colorFor(i){return selected===i?$('cp-color').value:(i<0?COLORS[jobs.length%COLORS.length]:jobs[i].color);}
+function renderRuns(){
+ const root=$('qc-runs');root.replaceChildren();
+ const zone=Intl.DateTimeFormat().resolvedOptions().timeZone;
+ $('qc-run-zone').textContent=zone.replaceAll('_',' ');
+ try{
+  const raw=$('qc-start').value.trim();
+  if(raw&&!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?Z$/i.test(raw))throw Error('Use UTC ISO format, e.g. 2027-01-01T00:00:00Z.');
+  const after=raw?new Date(raw):new Date();
+  if(!Number.isFinite(+after)||(raw&&after.toISOString().slice(0,16)!==raw.slice(0,16)))throw Error('Invalid calendar date.');
+  const plan=jobs.map((j,i)=>({...j,expr:expressionFor(i),color:colorFor(i),draft:expressionFor(i)!==j.expr||colorFor(i)!==j.color}));
+  const pending=selected<0?draft():null;
+  if(pending)plan.push({expr:pending,name:newName||'New job',color:colorFor(-1),draft:true});
+  const entries=upcomingRuns(plan,after);
+  const fmt=new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true});
+  for(const entry of entries){
+   const row=el('div',undefined,'quick-run cp-upcoming-run');row.style.setProperty('--cp-job-color',entry.color);
+   const info=el('div');info.append(el('strong',entry.name+(entry.draft?' (draft)':'')),el('time',fmt.format(new Date(entry.ts)),'muted'));
+   info.lastChild.dateTime=new Date(entry.ts).toISOString();row.append(info);root.append(row);
+  }
+  if(!entries.length)root.append(el('p',plan.length?'No runs within 8 years.':'Add a job or select a time to see upcoming runs.','muted'));
+  status('qc-status','');
+ }catch(e){status('qc-status',e.message,true);}
+}
 function makeToolbar(root){
  const bar=el('div',undefined,'actions cp-design-toolbar');
  if(view==='Day'){
@@ -51,6 +74,7 @@ function makeToolbar(root){
  bar.append(hint);root.append(bar);
 }
 function render(){
+ renderRuns();
  const root=$('cp-content'),prev=root.querySelector('.cp-scroll'),left=prev?.scrollLeft||0;root.replaceChildren();
  const editor=$('cp-paste');
  if(editor.value===editorDefault){editorDefault=jobs.length?exportPlan(jobs):examplePlan;editor.value=editorDefault;}
@@ -77,8 +101,8 @@ function render(){
   const row=el('div',undefined,'cp-row');row.dataset.job=idx;row.classList.toggle('cp-selected',selected===idx);row.classList.toggle('cp-new-row',isNew);
   const side=el('div',undefined,'cp-label'),input=el('input');input.value=isNew?newName:j.name;input.placeholder=isNew?'New job':'';input.maxLength=120;
   input.className='cp-inline-name';input.setAttribute('aria-label',isNew?'New job name':'Job name: '+j.name);input.style.setProperty('--cp-job-color',color);
-  input.onfocus=()=>{if(selected!==idx){sync(idx);renderSelection();}};
-  input.onchange=()=>{const n=input.value.trim();if(isNew){newName=n;return;}if(n&&n!==j.name){snapshot();j.name=n;save();render();}else input.value=j.name;};
+  input.onfocus=()=>{if(selected!==idx){sync(idx);renderSelection();renderRuns();}};
+  input.onchange=()=>{const n=input.value.trim();if(isNew){newName=n;renderRuns();return;}if(n&&n!==j.name){snapshot();j.name=n;save();render();}else input.value=j.name;};
   input.onkeydown=e=>{if(e.key==='Enter')input.blur();if(e.key==='Escape'){input.value=isNew?newName:j.name;input.blur();}};
   side.append(input);
   if(j){const tools=el('div',undefined,'cp-row-tools');tools.append(button(j.enabled?'Hide':'Show',()=>{snapshot();j.enabled=!j.enabled;save();render();}),button('Delete',()=>{snapshot();jobs.splice(idx,1);sync(-1);save();render();}));side.append(tools);}
@@ -132,6 +156,7 @@ function render(){
  root.append(el('p',total+' runs · '+jobs.filter(j=>j.enabled).length+' visible jobs'+(day?' · '+[...overlaps.values()].filter(n=>n>1).length+' shared execution minutes':''),'muted'));
 }
 function renderSelection(){document.querySelectorAll('#cp-content .cp-row[data-job]').forEach(r=>r.classList.toggle('cp-selected',Number(r.dataset.job)===selected));}
+export function show(id){if(id==='cron')renderRuns();}
 export function init(){
  try{const raw=localStorage.getItem(key);if(raw){const a=JSON.parse(raw);if(Array.isArray(a)&&a.length<=50&&a.every(j=>typeof j.name==='string'&&j.name.length<=120&&typeof j.enabled==='boolean'&&/^#[0-9a-f]{6}$/i.test(j.color)&&draftExpressions(j.expr).length)){jobs=a;$('cp-remember').checked=true;}}}catch{}
  $('cp-color').value=COLORS[jobs.length%COLORS.length];
@@ -141,6 +166,8 @@ export function init(){
  $('cp-today').onclick=()=>{date=new Date();render();};
  $('qc-expression').addEventListener('input',()=>{if(!syncing)render();});
  $('cp-color').addEventListener('input',render);
+ $('qc-start').addEventListener('input',renderRuns);
+ $('qc-now').onclick=()=>{$('qc-start').value='';renderRuns();};
  $('cp-add').onclick=()=>{try{const expr=draftExpressions($('qc-expression').value).join('\n');if(!expr)throw Error('Select a time or enter an expression.');commit(-1,expr,newName,$('cp-color').value);}catch(e){tell(e.message);}};
  $('cp-update').onclick=()=>{try{const expr=draftExpressions($('qc-expression').value).join('\n');if(selected<0)return;if(!expr)throw Error('Enter an expression.');commit(selected,expr,jobs[selected].name,$('cp-color').value);}catch(e){tell(e.message);}};
  $('cp-copy-all').onclick=()=>copyWithFeedback($('cp-copy-all'),exportPlan(jobs));
