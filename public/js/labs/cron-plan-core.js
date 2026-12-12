@@ -42,3 +42,22 @@ export function importPlan(raw,old=[]){
   if(!jobs.length)throw Error('Paste at least one cron expression.');
   return jobs;
 }
+
+// Compress only identical sets of minutes; never create a Cartesian-product extra run.
+export function visualCron(minutes,days='*',weekday='*'){
+  const byHour=new Map(),groups=new Map();
+  for(const m of new Set(minutes)){
+    if(!Number.isInteger(m)||m<0||m>=1440)throw Error('Invalid minute of day.');
+    const h=Math.floor(m/60);if(!byHour.has(h))byHour.set(h,[]);byHour.get(h).push(m%60);
+  }
+  const field=(xs,size)=>{const a=[...new Set(xs)].sort((a,b)=>a-b);return a.length===size?'*':a.join(',');};
+  for(const [h,ms] of byHour){const k=field(ms,60);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(h);}
+  return [...groups].sort((a,b)=>Math.min(...a[1])-Math.min(...b[1])).map(([m,hs])=>{
+    const expr=m+' '+field(hs,24)+' '+days+' * '+weekday;parseCron(expr);return expr;
+  });
+}
+export function draftExpressions(raw){
+  const lines=raw.trim().split(/\n/).map(x=>x.trim()).filter(Boolean);
+  if(lines.length>50)throw Error('Maximum 50 expressions.');
+  return lines.map(x=>{const e=x.replace(/\s+/g,' ');parseCron(e);return e;});
+}
