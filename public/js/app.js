@@ -90,16 +90,9 @@ function show() {
     if (link.dataset.mockMode === id) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  const navId = diffGroup ? 'diff' : httpGroup ? 'http' : jsonGroup ? 'json' : id;
   if (id === 'diff') quick.refreshDiff();
   for (const lab of document.querySelectorAll('.lab')) lab.hidden = lab.id !== id;
-  for (const t of document.querySelectorAll('[data-tab]')) {
-    if (t.dataset.tab === navId) {
-      t.setAttribute('aria-current', 'page');
-      t.scrollIntoView({ block: 'nearest', inline: 'nearest' }); // keeps the key visible in the phone's scrolling row
-    }
-    else t.removeAttribute('aria-current');
-  }
+
   loadFrame(id);
   quick.show(id);cronPlan.show(id);
   if (id === 'ip-ports') ipPorts.show();
@@ -107,22 +100,103 @@ function show() {
   if (id === 'sql') sql.load(); // the SQLite WASM only downloads when someone opens SQL
 }
 
-// Number keys 1-9, 0 (the tenth), V, C, D, X, P and H jump between labs, unless you're typing in a field
-// or testing keys on the Devices keyboard.
-document.addEventListener('keydown', (e) => {
-  if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) || document.activeElement?.closest?.('[data-capture-keys]')) return;
-  if (e.key === 'v' || e.key === 'V') { location.hash = 'vram'; return; }
-  if (e.key === 'c' || e.key === 'C') { location.hash = 'cost'; return; }
-  if (e.key === 'd' || e.key === 'D') { location.hash = 'devices'; return; }
-  if (e.key === 'x' || e.key === 'X') { location.hash = 'convert'; return; }
-  if (e.key === 'p' || e.key === 'P') { location.hash = 'prompts'; return; }
-  if (e.key === 'h' || e.key === 'H') { location.hash = 'har'; return; }
-  if (e.key === 'm' || e.key === 'M') { location.hash = 'mcp'; return; }
-  const quickKeys={f:'diff',n:'cron',b:'hash',t:'data',a:'algorithms',i:'instagram',u:'ip-ports',s:'security',l:'files',r:'git',k:'color',j:'raid'};
-  if (Object.hasOwn(quickKeys,e.key.toLowerCase())) { location.hash=quickKeys[e.key.toLowerCase()]; return; }
-  if (!/^\d$/.test(e.key)) return;
-  const n = e.key === '0' ? 10 : Number(e.key);
-  if (n >= 1 && n <= LABS.length) location.hash = LABS[n - 1];
+// Search by the task, not a memorized shortcut. Keep hash routes and lab state intact.
+const tools = [
+  ['Generate','generate','Passwords, PINs, UUIDs, random numbers and characters','token secrets openssl random'],
+  ['Regex','regex','Match, extract or replace text; credential patterns','regular expression secrets aws github ssh'],
+  ['SQL','sql','Query tables and CSV data with SQLite','database spreadsheet query'],
+  ['JSON','json','Format, minify, inspect and validate JSON','beautify tree parse'],
+  ['HAR','har','Inspect browser network requests and waterfalls','http capture network latency'],
+  ['Decode','decode','Decode JWT, Base64, URLs and timestamps','encode percent unix'],
+  ['HTTP · Request','endpoint','Test REST, MCP and model endpoints','api curl load test latency'],
+  ['HTTP · Receive · API','mock','Serve a temporary mock API','fake rest server'],
+  ['HTTP · Receive · MCP','mcp','Mock an MCP server and inspect tool calls','model context protocol'],
+  ['HTTP · Receive · Webhooks','webhook','Capture incoming webhook requests','callback listener'],
+  ['Transfer','paste','Share encrypted text or files','paste send upload'],
+  ['Calc','calc','Calculate expressions and totals','calculator math budget'],
+  ['VRAM','vram','Estimate GPU memory for model serving','llm inference kv cache'],
+  ['Cost','cost','Estimate LLM and embedding costs','tokens pricing batch'],
+  ['Devices','devices','Test keyboard, camera, microphone and speakers','webcam mic audio'],
+  ['Convert','convert','Convert images, spreadsheets and documents','pdf png jpg csv xlsx markdown'],
+  ['Diff','diff','Compare words, lines or JSON','difference text compare'],
+  ['Diff · Instagram','instagram','Compare followers and following','unfollow social'],
+  ['Diff · Versions','prompts','Compare and save prompt versions','history prompt'],
+  ['Cron','cron','Build and visualize recurring schedules','calendar timeline crontab'],
+  ['Hash','hash','Hash text and files','checksum digest sha md5'],
+  ['Data','data','Explore structured data and statistics','csv table chart'],
+  ['Algorithms','algorithms','Split, sample, rank and allocate groups','random weighted decision'],
+  ['Network','ip-ports','Inspect IP addresses, ports and network policies','tcp dns firewall connection ufw tailscale acl ssh scp rsync homelab'],
+  ['Security','security','Inspect and work with security-related data','certificate crypto'],
+  ['Files','files','Split, combine and work with files','zip pdf encrypt decrypt'],
+  ['Git','git','Visualize Git operations and repository trees','commit branch merge revert'],
+  ['Color','color','Pick colors and explore palettes','hex rgb hsl contrast'],
+  ['RAID','raid','Plan and simulate storage arrays','nas disk truenas unraid vdev'],
+  ['Word Counter','word','Count words and inspect text frequency','writing characters sentences filler']
+];
+const search = document.getElementById('tool-search');
+const query = document.getElementById('tool-query');
+const results = document.getElementById('tool-results');
+function closeSearch() {
+  results.hidden = true;
+  query.setAttribute('aria-expanded', 'false');
+}
+function renderSearch() {
+  const q = query.value.trim().toLowerCase();
+  const terms = q.split(/\s+/).filter(Boolean);
+  const matches = tools.filter(t => terms.every(term => t.join(' ').toLowerCase().includes(term)));
+  matches.sort((a,b) => Number(b[0].toLowerCase().startsWith(q)) - Number(a[0].toLowerCase().startsWith(q)));
+  results.replaceChildren();
+  for (const [name, route, description] of matches) {
+    const link = document.createElement('a');
+    link.href = '#' + route;
+    link.dataset.toolRoute = route;
+    const title = document.createElement('strong');
+    title.textContent = name;
+    const detail = document.createElement('span');
+    detail.textContent = description;
+    link.append(title, detail);
+    results.append(link);
+  }
+  if (!matches.length) {
+    const empty = document.createElement('p');
+    empty.textContent = 'No matching tools. Try another search.';
+    empty.setAttribute('role', 'status');
+    results.append(empty);
+  }
+  results.hidden = false;
+  query.setAttribute('aria-expanded', 'true');
+}
+query.addEventListener('focus', renderSearch);
+query.addEventListener('input', renderSearch);
+query.addEventListener('click', renderSearch);
+search.addEventListener('focusout', e => { if (!search.contains(e.relatedTarget)) closeSearch(); });
+document.addEventListener('pointerdown', e => { if (!search.contains(e.target)) closeSearch(); });
+results.addEventListener('click', e => {
+  const link = e.target.closest('a');
+  if (!link) return;
+  query.value = '';
+  closeSearch();
+  // Move focus to the chosen workspace instead of a disappearing result.
+  setTimeout(() => {
+    const id = link.dataset.toolRoute === 'git' ? 'tree' : link.dataset.toolRoute;
+    const heading = document.querySelector('#' + id + ' h2');
+    if (heading) { heading.tabIndex = -1; heading.focus({preventScroll:true}); }
+    else query.blur();
+  }, 0);
+});
+search.addEventListener('keydown', e => {
+  const links = [...results.querySelectorAll('a')];
+  const idx = links.indexOf(document.activeElement);
+  if (e.key === 'Escape') { e.preventDefault(); query.focus(); closeSearch(); }
+  else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (results.hidden) renderSearch();
+    const available = [...results.querySelectorAll('a')];
+    const next = e.key === 'ArrowDown' ? Math.min(idx + 1, available.length - 1) : idx - 1;
+    if (next < 0) query.focus(); else available[next]?.focus();
+  } else if (e.key === 'Enter' && e.target === query && !results.hidden && links.length) {
+    e.preventDefault(); links[0].click();
+  }
 });
 
 for (const lab of [ipPorts, regex, sql, json, decode, endpoint, generate, calc, vram, cost, devices, convert, prompts, har, quick, cronPlan, algorithms, instagram, security, scratchpad, files, repotree, gitGraph, color, raid, word]) lab.init();

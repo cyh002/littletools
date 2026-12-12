@@ -55,22 +55,17 @@ main { max-width: 1168px; margin: 0 auto; padding: 1.75rem 24px 2rem; }
 h1 { font: 700 clamp(28px, 5vw, 44px)/1.1 var(--mono); letter-spacing: -.03em; color: var(--ink); }
 .hero p:last-child { max-width: 40rem; }
 
-/* 4. Tool keys: keycaps that press down */
-.keys { display: flex; gap: .6rem; flex-wrap: wrap; padding-bottom: .5rem; }
-.keys a {
-  display: flex; align-items: center; gap: .5rem;
-  padding: .55rem .85rem .6rem;
-  background: var(--panel); color: var(--ink);
-  border: 1px solid var(--line-hi); border-radius: var(--radius);
-  box-shadow: var(--key-shadow);
-  font: 600 14px var(--sans); text-decoration: none;
-  transition: transform var(--press), box-shadow var(--press), border-color var(--press);
-}
-.keys a:hover { transform: translateY(-2px); box-shadow: 0 6px 0 rgba(0, 0, 0, .45); color: var(--ink); }
-.keys a:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0, 0, 0, .45); }
-.keys a[aria-current="page"] { background: var(--panel-hi); border-color: var(--gold); color: var(--gold-text); transform: translateY(2px); box-shadow: 0 2px 0 rgba(0, 0, 0, .45), 0 0 14px rgba(212, 166, 0, .15); }
-.keys kbd { font-size: 11px; color: var(--muted); border: 1px solid var(--line-hi); border-radius: 4px; padding: 0 .3rem; }
-.keys a.remote { border-style: dashed; }
+/* 4. Tool search */
+.tool-search { position: relative; z-index: 8; margin: 0 0 .5rem; }
+.tool-search-field { display: flex; align-items: center; gap: .75rem; padding: 0 .9rem; border: 1px solid var(--line-hi); border-radius: var(--radius); background: var(--field); color: var(--muted); }
+.tool-search-field:focus-within { border-color: var(--gold); }
+.tool-search-field #tool-query { margin: 0; padding: .8rem 0; flex: 1; min-width: 0; border: 0; background: transparent; outline: none; font: 16px var(--sans); color: var(--ink); }
+.tool-results { position: absolute; top: calc(100% + .35rem); left: 0; right: 0; max-height: min(55vh, 28rem); overflow: auto; overscroll-behavior: contain; background: var(--panel); border: 1px solid var(--line-hi); border-radius: var(--radius); box-shadow: 0 8px 24px #0009; }
+.tool-results a { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .8rem; padding: .7rem .9rem; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; min-height: 44px; }
+.tool-results a:last-child { border-bottom: 0; }
+.tool-results a:hover, .tool-results a:focus-visible { background: var(--panel-hi); color: var(--gold-text); outline-offset: -2px; }
+.tool-results a span { color: var(--muted); font-size: 13px; }
+.tool-results p { padding: .7rem .9rem; }
 
 /* 5. Lab layout */
 .section-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; padding: 1.25rem 0 .9rem; }
@@ -255,9 +250,6 @@ footer { display: flex; justify-content: space-between; gap: 1rem; margin-top: 2
   .meta { display: none; }
   .columns { grid-template-columns: 1fr; }
   .section-head { flex-direction: column; gap: .4rem; }
-  .keys { flex-wrap: nowrap; overflow-x: auto; margin: 0 -14px; padding: 0 14px .7rem; scrollbar-width: none; }
-  .keys a { flex: none; }
-  .keys kbd { display: none; }
   .panel { padding: .9rem; }
   .row { flex-wrap: wrap; }
   .row.three > div { flex: 1 1 40%; }
