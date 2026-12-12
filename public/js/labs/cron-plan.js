@@ -3,6 +3,17 @@ import {parseCron} from './quick-core.js?v=3';
 import {COLORS,period,bins,exportPlan,importPlan} from './cron-plan-core.js?v=1';
 let jobs=[],view='Day',date=new Date(),selected=-1,undo=null;
 const key='littletools-cron-plan-v1';
+const examplePlan=[
+  '# AI: Return the schedule in this format, one job per line.',
+  '# Convert requested local times to UTC. Keep a short description after #.',
+  'Timezone: UTC',
+  'Format: Standard 5-field cron',
+  '',
+  '0 2 * * *  # Daily backup at 02:00 UTC',
+  '*/15 9-17 * * MON-FRI  # Every 15 minutes on weekdays, 09:00–17:59 UTC',
+  '0 0 1 * *  # Monthly report on the first day'
+].join('\n');
+let editorDefault='';
 const button=(label,action)=>{const b=el('button',label,'secondary small');b.type='button';b.onclick=action;return b;};
 const tell=s=>{$('cp-status').textContent=s;};
 function save(){
@@ -15,10 +26,15 @@ function load(i){
 }
 function render(){
   const root=$('cp-content');root.replaceChildren();
+  const editor=$('cp-paste');
+  if(editor.value===editorDefault){
+    editorDefault=jobs.length?exportPlan(jobs):examplePlan;
+    editor.value=editorDefault;
+  }
   $('cp-copy-all').disabled=!jobs.length;$('cp-undo').disabled=!undo;$('cp-update').disabled=selected<0||!jobs[selected];
   $('cp-date').hidden=view==='Expr';$('cp-prev').hidden=view==='Expr';$('cp-next').hidden=view==='Expr';$('cp-today').hidden=view==='Expr';
   for(const b of document.querySelectorAll('[data-cp-view]'))b.setAttribute('aria-pressed',String(b.dataset.cpView===view));
-  if(!jobs.length){root.append(el('p','Add a cron expression below to see its schedule.','muted'));return;}
+  if(!jobs.length){if(view!=='Expr')root.append(el('p','Add a cron expression below to see its schedule.','muted'));return;}
   const {start,end}=period(date,view);const day=view==='Day';
   $('cp-date').value=start.toISOString().slice(0,10);
   const data=jobs.map(j=>bins(j.expr,start,end,view));
@@ -52,7 +68,7 @@ function render(){
 export function init(){
   try{const raw=localStorage.getItem(key);if(raw){const a=JSON.parse(raw);if(Array.isArray(a)&&a.length<=50&&a.every(j=>typeof j.name==='string'&&j.name.length<=120&&typeof j.enabled==='boolean'&&/^#[0-9a-f]{6}$/i.test(j.color)&&(parseCron(j.expr),true))){jobs=a;$('cp-remember').checked=true;}}}catch{}
   $('cp-color').value=COLORS[jobs.length%COLORS.length];
-  for(const b of document.querySelectorAll('[data-cp-view]'))b.onclick=()=>{view=b.dataset.cpView;render();};
+  for(const b of document.querySelectorAll('[data-cp-view]'))b.onclick=()=>{view=b.dataset.cpView;if(view==='Expr')$('cp-paste').closest('details').open=true;render();};
   $('cp-date').onchange=()=>{const d=new Date($('cp-date').value+'T00:00:00Z');if(Number.isFinite(+d)){date=d;render();}};
   for(const [id,dir] of [['cp-prev',-1],['cp-next',1]])$(id).onclick=()=>{date=period(date,view).start;if(view==='Month')date.setUTCMonth(date.getUTCMonth()+dir);else date.setUTCDate(date.getUTCDate()+dir*(view==='Week'?7:1));render();};
   $('cp-today').onclick=()=>{date=new Date();render();};

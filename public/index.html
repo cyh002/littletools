@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=57">
-  <script type="module" src="/js/app.js?v=85"></script>
+  <link rel="stylesheet" href="/style.css?v=61">
+  <script type="module" src="/js/app.js?v=94"></script>
 </head>
 <body>
 <header class="top">
@@ -32,9 +32,7 @@
     <a href="#sql" data-tab="sql"><kbd>3</kbd>SQL</a>
     <a href="#json" data-tab="json"><kbd>4</kbd>JSON</a>
     <a href="#decode" data-tab="decode"><kbd>5</kbd>Decode</a>
-    <a href="#mock" data-tab="mock" ><kbd>6</kbd>Mock</a>
-    <a href="#webhook" data-tab="webhook" ><kbd>7</kbd>Webhooks</a>
-    <a href="#endpoint" data-tab="endpoint"><kbd>8</kbd>Endpoint</a>
+    <a href="#http" data-tab="http"><kbd>8</kbd>HTTP</a>
     <a href="#paste" data-tab="paste" ><kbd>9</kbd>Transfer</a>
     <a href="#calc" data-tab="calc"><kbd>0</kbd>Calc</a>
     <a href="#vram" data-tab="vram"><kbd>V</kbd>VRAM</a>
@@ -59,8 +57,9 @@
   <div id="diff-heading" class="section-head consolidated-head" hidden>
     <h2>Diff</h2><label class="mode-picker">Compare by <select id="qd-mode"><option value="words">Words</option><option value="lines" selected>Lines</option><option value="json">JSON</option><option value="instagram">Instagram</option><option value="versions">Versions</option></select></label>
   </div>
-  <div id="mock-heading" class="section-head consolidated-head" hidden>
-    <h2>Mock</h2><div class="mock-modes" role="group" aria-label="Mock server type"><a href="#mock" data-mock-mode="mock">API</a><a href="#mcp" data-mock-mode="mcp">MCP</a></div>
+  <div id="http-heading" class="http-heading" hidden>
+    <div class="section-head consolidated-head"><h2>HTTP</h2><div class="mock-modes" role="group" aria-label="HTTP direction"><a href="#endpoint" data-http-direction="request">Request</a><a href="#mock" data-http-direction="receive">Receive</a></div></div>
+    <div id="receive-modes" class="mock-modes" role="group" aria-label="Receive type" hidden><a href="#mock" data-mock-mode="mock">API</a><a href="#mcp" data-mock-mode="mcp">MCP</a><a href="#webhook" data-mock-mode="webhook">Webhooks</a></div>
   </div>
   <div id="json-heading" class="section-head consolidated-head" hidden>
     <h2>JSON</h2><div class="mock-modes" role="group" aria-label="JSON view"><a href="#json" data-json-mode="json">JSON</a><a href="#har" data-json-mode="har">HAR</a></div>
@@ -429,7 +428,6 @@ ORDER BY total_spend DESC;</textarea>
 
   <!-- 07 Webhooks -->
   <section id="webhook" class="lab" hidden>
-    <div class="section-head"><div><h2>Webhooks</h2></div></div>
     <p class="muted frame-status" data-for="webhook" role="status">Loading…</p>
     <iframe class="tool-frame" data-lab="webhook" title="Inspect webhook requests live" data-src="https://hooks.chriscyanya.com/embed/" width="100%" height="620" sandbox="allow-scripts allow-same-origin allow-forms" allow="clipboard-write https://hooks.chriscyanya.com" referrerpolicy="no-referrer"></iframe>
   </section>
@@ -1275,7 +1273,7 @@ ORDER BY total_spend DESC;</textarea>
     <div id="gg-graph-mode">
       <div class="panel" id="gg-panel">
         <div class="panel-head"><h3>Commit graph</h3><span id="gg-summary" class="status"></span><button id="gg-expand" type="button" class="secondary small" aria-pressed="false">Expand</button></div>
-        <div class="actions"><button id="gg-sample" class="secondary small" type="button">Sample</button><button id="gg-add" class="secondary small" type="button">+ Commit</button><button id="gg-minus" class="secondary small" type="button">− Tip</button><button id="gg-undo" class="secondary small" type="button">Undo / clear</button></div>
+        <div class="actions"><button id="gg-sample" class="secondary small" type="button">Sample</button><button id="gg-add" class="secondary small" type="button">+ Commit</button><button id="gg-minus" class="secondary small" type="button">− Tip</button><button id="gg-multi" class="secondary small" type="button" aria-pressed="false">Select multiple</button><button id="gg-undo" class="secondary small" type="button">Undo / clear</button></div>
         <details id="gg-import-details"><summary>Import GitHub history</summary>
           <label for="gg-repo">Public repository</label><input id="gg-repo" placeholder="owner/repo or GitHub URL" autocomplete="off" spellcheck="false" maxlength="220">
           <div class="actions"><button id="gg-list" type="button">Find branches</button><button id="gg-import" type="button" disabled>Import selected</button></div>
@@ -1285,13 +1283,18 @@ ORDER BY total_spend DESC;</textarea>
         <div id="gg-labels" class="actions" aria-label="Select source then target branch"></div>
         <div id="gg-canvas" tabindex="0" aria-label="Commit graph"></div>
         <p id="gg-connection" class="mono" aria-live="polite"></p><p id="gg-detail" class="mono" aria-live="polite"></p>
-        <p class="muted">Drag any commit onto another, or tap two commits. A single tap inspects and selects. Branch labels are shortcuts.</p>
+        <p class="muted">Drag commits, branch labels or the HEAD pin. Tap two commits to connect; use Select multiple for ranges. Drop on empty space to branch or extend.</p>
         <p id="gg-status" role="status" class="status"></p>
         <div id="gg-actions" hidden>
-          <label for="gg-op">Connect branches</label><select id="gg-op"><option value="merge">Merge (preserve history)</option><option value="rebase">Rebase source onto target</option><option value="squash">Squash into target</option><option value="cherry-pick">Cherry-pick source commit</option></select>
-          <label for="gg-commands">Terminal commands</label><textarea id="gg-commands" rows="4" class="mono" readonly></textarea>
-          <div class="actions"><button id="gg-copy" type="button">Copy commands</button></div>
-          <p class="muted">Graph preview only; conflicts and patch equivalence are not checked. Commands assume matching local branches, available commits and a clean working tree. Intermediate nodes may create a new local branch. Sample commands are examples. No push or force-push.</p>
+          <label for="gg-op">Action</label><select id="gg-op"></select>
+          <div id="gg-value-wrap" hidden><label id="gg-value-label" for="gg-value">Name or message</label><input id="gg-value" maxlength="500" autocomplete="off"></div>
+          <div id="gg-context-wrap" hidden><label for="gg-context-branch">Affected branch</label><select id="gg-context-branch"></select></div>
+          <div id="gg-reset-wrap" hidden><label for="gg-reset-mode">Keep working changes?</label><select id="gg-reset-mode"><option value="mixed">Mixed · keep unstaged</option><option value="soft">Soft · keep staged</option><option value="keep">Keep · stop if changes would be overwritten</option><option value="hard">Hard · discard tracked changes</option></select></div>
+          <div id="gg-parent-wrap" hidden><label for="gg-parent">Mainline parent to retain</label><select id="gg-parent"></select></div>
+          <div id="gg-result" hidden><label for="gg-commands">Terminal commands</label><textarea id="gg-commands" rows="4" class="mono" readonly></textarea>
+          <div class="actions"><button id="gg-copy" type="button">Copy commands</button><button id="gg-head-apply" class="secondary" type="button" hidden>Use this simulated HEAD</button></div>
+          <div id="gg-todo-wrap" hidden><label for="gg-todo">Replace interactive rebase todo with these lines</label><textarea id="gg-todo" rows="5" class="mono" readonly></textarea><div class="actions"><button id="gg-copy-todo" type="button" class="secondary">Copy rebase todo</button></div></div>
+          <p class="muted">One structural preview at a time. HEAD is simulated, not your actual checkout. Faded ≈ means intended restored content, not a verified tree. Rewrites and resets can remove branch reachability. Commands assume matching local refs and a clean working tree; sample IDs are illustrative. Remote commands are copy-only.</p></div>
         </div>
       </div>
     </div>
@@ -1413,14 +1416,13 @@ ORDER BY total_spend DESC;</textarea>
   <section id="raid" class="lab" hidden data-no-history>
     <div class="section-head"><h2>RAID</h2><span class="tag local">in browser</span></div>
     <div class="panel rc-shell">
-      <div class="rc-top"><div class="rc-platform"><label for="ra-platform">Platform</label><select id="ra-platform"><option value="">Choose platform…</option><option value="truenas">TrueNAS</option><option value="unraid">Unraid</option></select><div id="ra-mode" class="rc-mode" hidden><button id="ra-design" type="button" class="secondary small" aria-pressed="true">Design</button><button id="ra-simulate" type="button" class="secondary small" aria-pressed="false">Simulate</button></div><p class="muted" id="ra-hint">Choose a NAS platform.</p></div><div class="rc-tools" id="ra-tools" hidden><button id="ra-record" type="button" class="secondary small" aria-pressed="false">● Record</button><button id="ra-multi" class="secondary small" type="button" aria-pressed="false">Multi-select</button><button id="ra-undo" class="secondary small" type="button">↶ Undo</button><button id="ra-reset" class="secondary small" type="button">Reset</button></div></div>
+      <div class="rc-top"><div class="rc-platform"><label for="ra-platform">Platform</label><select id="ra-platform"><option value="">Choose platform…</option><option value="truenas">TrueNAS</option><option value="unraid">Unraid</option></select><div id="ra-speed-controls" class="rc-actions" hidden><button id="ra-media" type="button" value="hdd" class="secondary small">Speed: HDD</button></div><span id="ra-readiness" class="rc-health" hidden></span><p class="muted" id="ra-hint">Choose a NAS platform.</p></div><div class="rc-tools" id="ra-tools" hidden><button id="ra-record" type="button" class="secondary small" aria-pressed="false">● Record</button><button id="ra-multi" class="secondary small" type="button" aria-pressed="false">Multi-select</button><button id="ra-undo" class="secondary small" type="button">↶ Undo</button><button id="ra-reset" class="secondary small" type="button">Reset</button></div></div>
       <div id="ra-bays" class="rc-canvas" aria-label="Storage drive bays"></div>
       <div id="ra-legend" class="rc-legend" aria-label="Storage groups"></div>
       <div id="ra-context" class="rc-context" hidden></div>
       <p id="ra-message" class="status" role="status"></p>
       <div id="ra-overview" class="rc-overview" role="status"></div>
       <div id="ra-detail" class="rc-detail" hidden></div>
-      <div id="ra-speed-controls" class="rc-actions" hidden><button id="ra-media" type="button" value="hdd" class="secondary small">Speed: HDD</button></div>
       <details id="ra-settings" class="rc-settings"><summary>Advanced</summary>
         <div class="rc-fields">
           <label>Read MB/s<input id="ra-read" type="number" min="1" max="50000" value="180"></label>
@@ -1430,6 +1432,7 @@ ORDER BY total_spend DESC;</textarea>
           <label>Rebuild MB/s<input id="ra-speed" type="number" min="1" max="50000" value="150"></label>
           <label>Occupancy <output id="ra-fill-out">50%</output><input id="ra-fill" type="range" min="1" max="100" value="50"></label>
           <label class="rc-check"><input id="ra-auto" type="checkbox" checked> Auto-activate spare on failure</label>
+          <button id="ra-restart" type="button" class="secondary small" hidden>Restore starting layout</button>
         </div>
       </details>
       <section id="ra-recording" class="rc-recording" hidden aria-label="Recorded history"><div class="rc-context-head"><strong>Recorded history</strong><div class="rc-tools"><button id="ra-live" class="secondary small" type="button" hidden>Return to live</button><button id="ra-branch" class="secondary small" type="button" hidden>Branch here</button><button id="ra-export" class="secondary small" type="button">Export plan</button><button id="ra-clear-history" class="secondary small" type="button">Clear</button></div></div><div class="rc-replay"><button id="ra-prev" class="secondary small" type="button" aria-label="Previous event">◀</button><input id="ra-scrub-history" type="range" min="0" max="0" value="0" aria-label="History position"><button id="ra-next" class="secondary small" type="button" aria-label="Next event">▶</button></div><ol id="ra-history" class="rc-history"></ol></section><details id="ra-events" hidden><summary>Event log</summary><ol id="ra-log" class="raid-log"></ol></details>

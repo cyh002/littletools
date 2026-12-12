@@ -82,5 +82,20 @@ test('network sizing and native array sequential estimate',()=>{
  }
  assert.equal(M.recommendedNetwork(112.5,90),1);
  assert.equal(M.recommendedNetwork(112.6,90),2.5);
- assert.equal(M.recommendedNetwork(1126,90),null);
+ assert.equal(M.recommendedNetwork(1126,90),25);
+ assert.equal(M.recommendedNetwork(11251,90),null);
+});
+
+test('fixed qualitative speed bands and protection labels reflect consequences',()=>{
+ assert.equal(M.speedRating(100).label,'Everyday');
+ assert.equal(M.speedRating(2200).label,'Extremely fast');
+ assert.equal(M.speedRating(100,true).label,'Limited');
+ assert.equal(M.speedRating(200000,true).label,'Extremely fast');
+ const t=M.topology('truenas');assert.ok(M.assign(t,[1,2,3,4],'zstripe',4));
+ assert.equal(M.protectionRating(M.health(q(t))).label,'Unprotected');
+ const u=M.topology('truenas');assert.ok(M.assign(u,[1,2,3,4],'raidz1',4));
+ assert.equal(M.protectionRating(M.health(q(u))).label,'1 drive protected');
+ u.mode='simulate';M.diskAction(u,1,'fail');
+ assert.equal(M.protectionRating(M.health(q(u))).label,'No protection left');
+ M.diskAction(u,2,'fail');assert.equal(M.protectionRating(M.health(q(u))).label,'Data lost');
 });

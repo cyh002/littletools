@@ -1,9 +1,9 @@
 // Entry point: wires up every lab and switches between them with the URL hash (#regex, #sql, …).
 import * as word from './labs/word.js?v=5';
-import * as raid from './labs/raid.js?v=10';
+import * as raid from './labs/raid.js?v=16';
 import * as color from './labs/color.js?v=2';
-import * as gitGraph from './labs/git-graph.js?v=5';
-import * as repotree from './labs/repotree.js?v=9';
+import * as gitGraph from './labs/git-graph.js?v=11';
+import * as repotree from './labs/repotree.js?v=12';
 import * as security from './labs/security.js?v=2';
 import * as ipPorts from './labs/ip-ports.js?v=6';
 import * as regex from './labs/regex.js?v=4';
@@ -20,7 +20,7 @@ import * as convert from './labs/convert.js?v=4';
 import * as prompts from './labs/prompts.js?v=2';
 import * as har from './labs/har.js?v=4';
 
-import * as cronPlan from './labs/cron-plan.js?v=2';
+import * as cronPlan from './labs/cron-plan.js?v=3';
 import * as quick from './labs/quick.js?v=7';
 import * as algorithms from './labs/algorithms.js?v=6';
 import * as instagram from './labs/instagram.js?v=2';
@@ -55,21 +55,22 @@ function show() {
   // The hash can carry lab state after a "?", e.g. #regex?p=…
   let id = location.hash.slice(1).split('?')[0];
   if (id === 'repotree' || id === 'git') id = 'tree'; // Legacy bookmark.
-  if (id === 'http') id = 'endpoint'; // Legacy bookmark: reference now linked from Endpoint Lab.
+  if (id === 'http') id = 'endpoint'; // HTTP defaults to Request.
   if (!LABS.includes(id)) id = LABS[0];
   const diffMode = document.getElementById('qd-mode');
   const diffGroup = ['diff', 'instagram', 'prompts'].includes(id);
-  const mockGroup = ['mock', 'mcp'].includes(id);
   const jsonGroup = ['json', 'har'].includes(id);
+  const receiveGroup = ['mock', 'mcp', 'webhook'].includes(id);
+  const httpGroup = receiveGroup || id === 'endpoint';
   if (id === 'diff') {
     const requested = new URLSearchParams(location.hash.split('?')[1] || '').get('mode');
     diffMode.value = DIFF_MODES.includes(requested) ? requested : (DIFF_MODES.includes(diffMode.value) ? diffMode.value : 'lines');
   } else if (id === 'instagram') diffMode.value = 'instagram';
   else if (id === 'prompts') diffMode.value = 'versions';
   const groupHeader = document.getElementById('diff-heading');
-  const mockHeader = document.getElementById('mock-heading');
+  const httpHeader = document.getElementById('http-heading');
+  const receiveModes = document.getElementById('receive-modes');
   groupHeader.hidden = !diffGroup;
-  mockHeader.hidden = !mockGroup;
   const jsonHeader = document.getElementById('json-heading');
   jsonHeader.hidden = !jsonGroup;
   if (jsonGroup) document.getElementById(id).before(jsonHeader);
@@ -77,13 +78,19 @@ function show() {
     if (link.dataset.jsonMode === id) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
+  httpHeader.hidden = !httpGroup;
+  receiveModes.hidden = !receiveGroup;
   if (diffGroup) document.getElementById(id).before(groupHeader);
-  if (mockGroup) document.getElementById(id).before(mockHeader);
-  for (const link of mockHeader.querySelectorAll('[data-mock-mode]')) {
+  if (httpGroup) document.getElementById(id).before(httpHeader);
+  for (const link of httpHeader.querySelectorAll('[data-http-direction]')) {
+    if (httpGroup && link.dataset.httpDirection === (receiveGroup ? 'receive' : 'request')) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  for (const link of receiveModes.querySelectorAll('[data-mock-mode]')) {
     if (link.dataset.mockMode === id) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  const navId = diffGroup ? 'diff' : mockGroup ? 'mock' : jsonGroup ? 'json' : id;
+  const navId = diffGroup ? 'diff' : httpGroup ? 'http' : jsonGroup ? 'json' : id;
   if (id === 'diff') quick.refreshDiff();
   for (const lab of document.querySelectorAll('.lab')) lab.hidden = lab.id !== id;
   for (const t of document.querySelectorAll('[data-tab]')) {

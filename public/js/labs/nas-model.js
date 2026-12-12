@@ -88,7 +88,19 @@ export function capacity(p,fill=.5){
  return {raw,physical:raw,usable,effective:usable,accessible,efficiency:raw?usable/raw:0,used:usable*fill};
 }
 export function recommendedNetwork(read,write){
- const peak=Math.max(read,write);return [1,2.5,5,10].find(n=>n*112.5>=peak)??null;
+ const peak=Math.max(read,write);return [1,2.5,5,10,25,40,100].find(n=>n*112.5>=peak)??null;
+}
+// Fixed illustrative home-NAS reference bands; never normalize against this pool.
+export function speedRating(mbps,random=false){
+ const bands=random?[200,1000,10000,50000]:[100,300,600,1200];
+ const i=bands.filter(x=>mbps>=x).length;
+ return {label:['Limited','Everyday','Fast','Very fast','Extremely fast'][i],tone:['warn','neutral','good','good','good'][i]};
+}
+export function protectionRating(h,native=false){
+ if(h.lost)return {label:h.partial?'Partial data loss':'Data lost',tone:'bad',note:h.partial?'Surviving files remain accessible.':'Pool data loss is permanent in this simulation.'};
+ if(h.unavailable||h.partial)return {label:'Unavailable',tone:'bad',note:h.partial?'Some files are inaccessible.':'Reconnect or recover missing drives.'};
+ if(!h.tolerance)return {label:h.state==='DEGRADED'?'No protection left':'Unprotected',tone:'bad',note:native?'A failed data drive loses its files.':'One more drive failure can lose the pool.'};
+ return {label:h.tolerance+' drive'+(h.tolerance===1?'':'s')+' protected',tone:h.state==='DEGRADED'?'warn':'good',note:(h.state==='DEGRADED'?'Degraded · ':'')+'Can lose any '+h.tolerance+' more drive'+(h.tolerance===1?'':'s')+'.'};
 }
 export function perf(p,o){
  if(!custom(p))return C.perf(p,o);

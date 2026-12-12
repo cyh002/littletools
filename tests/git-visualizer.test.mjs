@@ -32,3 +32,81 @@ test('connect c to intermediate d without changing feature branch e',async()=>{
  assert.equal(reverse.state.branches.find(b=>b.name==='feature').tip,'e');
  assert.throws(()=>nodeOperation(s,'merge','c','c'));
 });
+
+import {plan,initialHead,headId,options,linearRange} from '../public/js/labs/git-plan.js';
+const graph=()=>initialHead(sample());
+const run=(kind,ids,to=null,extra={})=>plan(graph(),kind,{ids,to,...extra});
+test('HEAD is independent of branch tips; create, rename, safe/force delete and recovery',()=>{
+ const s=graph();assert.equal(headId(s),'c');
+ const detached=run('checkout',['d']);assert.equal(headId(detached.state),'d');assert.equal(detached.state.head.branch,null);assert.equal(detached.state.branches[1].tip,'e');
+ const switched=run('checkout',['e'],null,{branchName:'feature'});assert.equal(switched.state.head.branch,'feature');
+ const created=run('create',['d'],null,{value:'recovered'});assert.equal(created.state.branches.at(-1).tip,'d');assert.equal(created.state.head.branch,'recovered');
+ const renamed=run('rename',['c'],null,{branchName:'main',value:'trunk'});assert.equal(renamed.state.head.branch,'trunk');
+ const safe=run('delete',['e'],null,{branchName:'feature'});assert.equal(safe.unverified,true);assert.equal(safe.state.branches.length,2);
+ const forced=run('force-delete',['e'],null,{branchName:'feature'});assert.equal(forced.state.branches.length,1);assert.ok(forced.state.commits.some(c=>c.id==='e'));
+ assert.equal(run('create',['d'],null,{value:'--bad'}).commands,'');
+ assert.match(run('force-push',['e'],null,{branchName:'feature'}).commands,/--force-with-lease/);
+ assert.match(run('remote-delete',['e'],null,{branchName:'feature'}).commands,/--delete/);
+});
+test('E to D: revert adds F, retains E and marks D equivalent; reset moves pointer',()=>{
+ const r=run('revert-range',['e'],'d'),f=r.state.commits.at(-1);
+ assert.equal(f.equivalent,'d');assert.equal(f.conditional,true);assert.deepEqual(f.parents,['e']);assert.ok(r.state.commits.some(c=>c.id==='e'));assert.equal(headId(r.state),f.id);assert.match(r.commands,/git revert --no-edit 'e'/);
+ const range=run('revert-range',['e'],'b');assert.match(range.commands,/git revert --no-commit 'e' 'd'/);
+ const restore=run('restore',['e'],'d');assert.equal(restore.state.commits.at(-1).equivalent,'d');assert.match(restore.commands,/git restore --source='d'/);
+ for(const mode of ['soft','mixed','hard','keep']){const z=run('reset',['e'],'d',{resetMode:mode});assert.equal(z.state.branches[1].tip,'d');assert.equal(z.state.commits.length,5);assert.match(z.commands,new RegExp('--'+mode));}
+ assert.equal(options(graph(),{ids:['e'],to:'d'})[0][0],'revert-range');
+});
+test('rewrite todo and topology: reword, squash, fixup, drop, reorder',()=>{
+ const s=graph();
+ for(const kind of ['squash-commits','fixup']){const r=run(kind,['d','e']);assert.match(r.todo,new RegExp(kind==='fixup'?'fixup e':'squash e'));const tip=r.state.commits.find(c=>c.id===r.state.branches[1].tip);assert.deepEqual(tip.parents,['b']);}
+ const drop=run('drop',['d']);assert.match(drop.todo,/drop d/);assert.deepEqual(drop.state.commits.at(-1).parents,['b']);
+ const reorder=run('reorder',['e'],'d');assert.match(reorder.todo,/pick e[^\n]*\npick d/);assert.equal(reorder.state.commits.at(-1).origin,'d');
+ const msg=run('reword',['d'],null,{value:'Changed'});assert.match(msg.todo,/reword d/);assert.equal(msg.state.commits.at(-2).message,'Changed');
+ assert.equal(run('drop',['a']).commands,'');
+ assert.equal(run('squash-commits',['c','e']).commands,'');
+ assert.equal(s.branches[1].tip,'e');
+});
+test('advance, move range, copy range, amend, commit, tag, merge parent and truncated range',()=>{
+ const s=graph();s.branches.push({name:'older',tip:'b'});
+ const ff=plan(s,'fast-forward',{ids:['b'],to:'e',branchName:'older'});assert.equal(ff.state.branches.at(-1).tip,'e');assert.match(ff.commands,/--ff-only/);
+ const onto=run('rebase-onto',['d','e'],'c');assert.match(onto.commands,/rebase --onto 'c' 'b'/);assert.equal(onto.state.commits.at(-2).parents[0],'c');
+ const picks=run('cherry-pick',['d','e'],'c');assert.match(picks.commands,/cherry-pick 'd' 'e'/);assert.equal(picks.state.commits.at(-2).parents[0],'c');
+ assert.match(run('commit',['e'],null,{value:'New'}).commands,/git commit -m/);
+ const amend=run('amend',['e'],null,{value:'New'});assert.deepEqual(amend.state.commits.at(-1).parents,['d']);assert.match(amend.commands,/--amend/);
+ const tag=run('tag',['d'],null,{value:'v1'});assert.equal(tag.state.tags[0].tip,'d');assert.match(plan(tag.state,'untag',{ids:['d'],value:'v1'}).commands,/tag -d/);
+ s.commits.push({id:'m',parents:['e','c'],message:'Merge'});s.branches[1].tip='m';
+ const merged=plan(s,'revert-merge',{ids:['m'],branchName:'feature',parent:2});assert.match(merged.commands,/-m 2/);assert.equal(merged.state.commits.at(-1).equivalent,'c');
+ assert.equal(plan(s,'revert-range',{ids:['m'],to:'d',branchName:'feature'}).commands,'');
+ assert.equal(linearRange(s,'m','d'),null);
+});
+
+import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {execFileSync} from 'node:child_process';
+test('generated commands agree with actual Git trees in a disposable repository',()=>{
+const dir=mkdtempSync(join(tmpdir(),'git-plan-real-'));
+const git=(...args)=>execFileSync('git',args,{cwd:dir,encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
+const execute=cmd=>execFileSync('sh',['-c',cmd],{cwd:dir,encoding:'utf8',stdio:['ignore','pipe','pipe']});
+try{
+ git('init','-b','main');git('config','user.name','Test');git('config','user.email','test@example.invalid');
+ const commit=(file,content,msg)=>{writeFileSync(join(dir,file),content);git('add',file);git('commit','-m',msg);return git('rev-parse','HEAD');};
+ const a=commit('base','a','A'),b=commit('base','b','B'),c=commit('main-file','c','C');
+ git('switch','-c','feature',b);const d=commit('feature-file','d','D'),e=commit('feature-file','e','E');
+ const graph=initialHead({commits:[[a,[],'A'],[b,[a],'B'],[c,[b],'C'],[d,[b],'D'],[e,[d],'E']].map(([id,parents,message])=>({id,parents,message})),branches:[{name:'main',tip:c},{name:'feature',tip:e}]});
+ const p=(kind,ids,to=null,extra={})=>plan(graph,kind,{ids,to,...extra});
+ const restore=()=>{git('switch','feature');git('reset','--hard',e);};
+ execute(p('revert-range',[e],d).commands);assert.equal(git('rev-parse','HEAD^{tree}'),git('rev-parse',d+'^{tree}'));assert.equal(git('rev-parse','HEAD^'),e);restore();
+ execute(p('revert-range',[e],b).commands);assert.equal(git('rev-parse','HEAD^{tree}'),git('rev-parse',b+'^{tree}'));assert.equal(git('rev-parse','HEAD^'),e);restore();
+ execute(p('restore',[e],d).commands);assert.equal(git('rev-parse','HEAD^{tree}'),git('rev-parse',d+'^{tree}'));assert.equal(git('rev-parse','HEAD^'),e);restore();
+ execute(p('reset',[e],d,{resetMode:'hard'}).commands);assert.equal(git('rev-parse','HEAD'),d);restore();
+ execute(p('create',[d],null,{value:'recovery'}).commands);assert.equal(git('rev-parse','HEAD'),d);git('switch','feature');
+ execute(p('rebase-onto',[d,e],c).commands);assert.equal(git('rev-parse','HEAD~2'),c);restore();
+ const fix=p('fixup',[d,e]);const todo=join(dir,'todo');writeFileSync(todo,fix.todo+'\n');
+ const editor=join(dir,'editor.sh');writeFileSync(editor,'#!/bin/sh\ncp '+JSON.stringify(todo)+' "$1"\n',{mode:0o755});
+ execFileSync('sh',['-c',fix.commands],{cwd:dir,env:{...process.env,GIT_SEQUENCE_EDITOR:editor,GIT_EDITOR:'true'},stdio:['ignore','pipe','pipe']});
+ assert.equal(git('rev-parse','HEAD^'),b);assert.equal(git('rev-parse','HEAD^{tree}'),git('rev-parse',e+'^{tree}'));restore();
+
+}finally{rmSync(dir,{recursive:true,force:true});}
+
+});
