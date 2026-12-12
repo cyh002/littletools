@@ -149,6 +149,22 @@ try {
     await page.getByRole('button',{name:'Generate',exact:true}).click();assert.match(await page.textContent('#gen-error'),/Choose at least one/);
   });
 
+  await check('Git: drag any commit onto an intermediate commit and copy instructions', async () => {
+    await page.goto(TOOLS+'#git');await page.click('#gg-sample');
+    assert.equal(await page.locator('.gg-node[draggable=true]').count(),5);
+    await page.locator('[data-commit=c]').dragTo(page.locator('[data-commit=d]'));
+    assert.equal(await page.textContent('#gg-connection'),'c → d');
+    assert.match(await page.inputValue('#gg-commands'),/git switch -c 'git-plan-d' 'd'/);
+    await page.selectOption('#gg-op','cherry-pick');
+    await page.click('#gg-copy');assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/git cherry-pick 'c'/);
+    await page.click('#gg-undo');
+    await page.locator('[data-commit=d]').click();await page.locator('[data-commit=c]').click();
+    assert.equal(await page.textContent('#gg-connection'),'d → c');
+    await page.selectOption('#gg-op','rebase');
+    assert.match(await page.inputValue('#gg-commands'),/git switch -c 'git-plan-d' 'd'/);
+    await page.click('#gg-undo');
+  });
+
   await check('Color dual themes, export and Tree clipboard history', async () => {
     await page.goto(TOOLS+'#color');
     await page.getByRole('button',{name:'Edit light accent',exact:true}).click();

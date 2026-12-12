@@ -16,3 +16,19 @@ test('disconnected six-commit branches occupy parallel columns, not twelve seque
  assert.equal(Math.max(...points.map(p=>p.column)),5);
  assert.equal(new Set(points.map(p=>p.x+','+p.y)).size,12);
 });
+
+test('connect c to intermediate d without changing feature branch e',async()=>{
+ const {nodeOperation}=await import('../public/js/labs/git-core.js');
+ const s=sample(),m=nodeOperation(s,'merge','c','d'),r=nodeOperation(s,'rebase','c','d'),p=nodeOperation(s,'cherry-pick','c','d');
+ assert.match(m.commands,/git switch -c 'git-plan-d' 'd' &&\ngit merge --no-ff 'main'/);
+ assert.equal(m.state.branches.find(b=>b.name==='feature').tip,'e');
+ assert.deepEqual(m.state.commits.at(-1).parents,['d','c']);
+ assert.match(r.commands,/git switch 'main' &&\ngit rebase 'd'/);
+ assert.equal(r.state.branches.find(b=>b.name==='feature').tip,'e');
+ assert.match(p.commands,/git cherry-pick 'c'/);
+ assert.deepEqual(p.state.commits.at(-1).parents,['d']);
+ const reverse=nodeOperation(s,'rebase','d','c');
+ assert.match(reverse.commands,/git switch -c 'git-plan-d' 'd' &&\ngit rebase 'main'/);
+ assert.equal(reverse.state.branches.find(b=>b.name==='feature').tip,'e');
+ assert.throws(()=>nodeOperation(s,'merge','c','c'));
+});
