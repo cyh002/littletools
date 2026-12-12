@@ -114,17 +114,23 @@ try {
     await page.locator('#wc-generate summary').click();
     await page.check('#wc-gen-letters');await page.check('#wc-gen-digits');await page.check('#wc-gen-symbols');
     await page.click('#wc-gen-run');
-    const texts=(await page.inputValue('#wc-gen-output')).split('\n');assert.equal(texts.length,3);
+    const texts=(await page.inputValue('#wc-source')).split('\n');assert.equal(texts.length,3);
     for(const s of texts){assert.equal(s.split(' ').length,17);assert.match(s,/[A-Z]\d[^A-Za-z0-9]\.$/);}
-    await page.click('#wc-gen-replace');assert.equal(await page.inputValue('#wc-source'),texts.join('\n'));
+    assert.equal(await page.locator('#wc-gen-output').count(),0);
+    assert.equal(await page.locator('#wc-gen-actions').isVisible(),false);
+    await page.click('#wc-undo');assert.equal(await page.inputValue('#wc-source'),'Um, hello   world');
+    await page.check('#wc-gen-append');await page.click('#wc-gen-run');
+    const appended=await page.inputValue('#wc-source');assert.ok(appended.startsWith('Um, hello   world\n'));assert.equal(appended.split('\n').length,4);
+    await page.uncheck('#wc-gen-append');
     await page.fill('#wc-gen-words','10000');await page.fill('#wc-gen-quantity','11');await page.click('#wc-gen-run');
     assert.match(await page.textContent('#wc-gen-status'),/100,000 words/);
     await page.fill('#wc-gen-quantity','10');await page.click('#wc-gen-run');
-    const large=(await page.inputValue('#wc-gen-output')).split('\n');
-    assert.equal(large.length,10);assert.ok(large.every(s=>s.split(' ').length===10000));
+    assert.equal(await page.inputValue('#wc-source'),appended);
+    assert.match(await page.textContent('#wc-gen-status'),/editor limit/);
     const pendingDownload=page.waitForEvent('download');await page.click('#wc-gen-download');
     const download=await pendingDownload;assert.equal(download.suggestedFilename(),'littletools-text.txt');
-    assert.equal(await readFile(await download.path(),'utf8'),large.join('\n'));
+    const large=(await readFile(await download.path(),'utf8')).split('\n');
+    assert.equal(large.length,10);assert.ok(large.every(s=>s.split(' ').length===10000));
   });
 
   await check('Generate: exact random character counts', async () => {

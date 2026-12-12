@@ -1,7 +1,7 @@
 {
  "js/app.js": {
-  "v": 79,
-  "sha": "ba98a90fbabef99f"
+  "v": 80,
+  "sha": "cf9cb96b4ad63585"
  },
  "js/csv.js": {
   "v": 3,
@@ -188,8 +188,8 @@
   "sha": "74f25cadf0d475f1"
  },
  "js/labs/quick.js": {
-  "v": 6,
-  "sha": "62047c78e01b0252"
+  "v": 7,
+  "sha": "ca312abae3346aeb"
  },
  "js/labs/raid-core.js": {
   "v": 1,
@@ -256,8 +256,8 @@
   "sha": "72e39062ecf5a146"
  },
  "js/labs/word.js": {
-  "v": 3,
-  "sha": "d44775e039b48943"
+  "v": 4,
+  "sha": "47941e6f49b0781a"
  },
  "js/pdf-security-worker.js": {
   "v": 4,
@@ -296,7 +296,7 @@
   "sha": "10466b408f7ef68d"
  },
  "style.css": {
-  "v": 53,
-  "sha": "dc11c46efdb3fede"
+  "v": 54,
+  "sha": "9d9a48f89b271e58"
  }
 }

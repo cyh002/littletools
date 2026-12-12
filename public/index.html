@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=53">
-  <script type="module" src="/js/app.js?v=79"></script>
+  <link rel="stylesheet" href="/style.css?v=54">
+  <script type="module" src="/js/app.js?v=80"></script>
 </head>
 <body>
 <header class="top">
@@ -32,7 +32,7 @@
     <a href="#sql" data-tab="sql"><kbd>3</kbd>SQL</a>
     <a href="#json" data-tab="json"><kbd>4</kbd>JSON</a>
     <a href="#decode" data-tab="decode"><kbd>5</kbd>Decode</a>
-    <a href="#mock" data-tab="mock" ><kbd>6</kbd>Mock API</a>
+    <a href="#mock" data-tab="mock" ><kbd>6</kbd>Mock</a>
     <a href="#webhook" data-tab="webhook" ><kbd>7</kbd>Webhooks</a>
     <a href="#endpoint" data-tab="endpoint"><kbd>8</kbd>Endpoint</a>
     <a href="#paste" data-tab="paste" ><kbd>9</kbd>Transfer</a>
@@ -41,9 +41,7 @@
     <a href="#cost" data-tab="cost"><kbd>C</kbd>Cost</a>
     <a href="#devices" data-tab="devices"><kbd>D</kbd>Devices</a>
     <a href="#convert" data-tab="convert"><kbd>X</kbd>Convert</a>
-    <a href="#prompts" data-tab="prompts"><kbd>P</kbd>Prompts</a>
     <a href="#har" data-tab="har"><kbd>H</kbd>HAR</a>
-    <a href="#mcp" data-tab="mcp"><kbd>M</kbd>Mock MCP</a>
     <a href="#diff" data-tab="diff"><kbd>F</kbd>Diff</a>
     <a href="#cron" data-tab="cron"><kbd>N</kbd>Cron</a>
     <a href="#hash" data-tab="hash"><kbd>B</kbd>Hash</a>
@@ -51,7 +49,6 @@
     <a href="#data" data-tab="data"><kbd>T</kbd>Data</a>
     <a href="#algorithms" data-tab="algorithms"><kbd>A</kbd>Algorithms</a>
     <a href="#ip-ports" data-tab="ip-ports"><kbd>U</kbd>IP &amp; Ports</a>
-    <a href="#instagram" data-tab="instagram"><kbd>I</kbd>Instagram</a>
     <a href="#security" data-tab="security"><kbd>S</kbd>Security</a>
     <a href="#files" data-tab="files"><kbd>L</kbd>Files</a>
     <a href="#git" data-tab="tree"><kbd>R</kbd>Git</a>
@@ -60,6 +57,12 @@
     <a href="#word" data-tab="word">Word Counter</a>
   </nav>
 
+  <div id="diff-heading" class="section-head consolidated-head" hidden>
+    <h2>Diff</h2><label class="mode-picker">Compare by <select id="qd-mode"><option value="words">Words</option><option value="lines" selected>Lines</option><option value="json">JSON</option><option value="instagram">Instagram</option><option value="versions">Versions</option></select></label>
+  </div>
+  <div id="mock-heading" class="section-head consolidated-head" hidden>
+    <h2>Mock</h2><div class="mock-modes" role="group" aria-label="Mock server type"><a href="#mock" data-mock-mode="mock">API</a><a href="#mcp" data-mock-mode="mcp">MCP</a></div>
+  </div>
   <!-- 01 Generate -->
   <section id="generate" class="lab">
     <div class="section-head">
@@ -419,7 +422,7 @@ ORDER BY total_spend DESC;</textarea>
 
   <!-- 06 Mock API -->
   <section id="mock" class="lab" hidden>
-    <div class="section-head"><div><h2>Mock API</h2></div></div>
+
     <p class="muted frame-status" data-for="mock" role="status">Loading…</p>
     <iframe class="tool-frame" data-lab="mock" title="Create temporary mock API endpoints" data-src="https://mock.chriscyanya.com/embed/" width="100%" height="720" sandbox="allow-scripts allow-same-origin allow-forms" allow="clipboard-write https://mock.chriscyanya.com" referrerpolicy="no-referrer"></iframe>
   </section>
@@ -890,10 +893,7 @@ ORDER BY total_spend DESC;</textarea>
   </section>
 
   <section id="prompts" class="lab" hidden>
-    <div class="section-head">
-      <div><h2>Prompts</h2><p class="muted">Local versions</p></div>
-      <span class="tag local">in browser</span>
-    </div>
+
     <div class="columns ph-columns">
       <div class="panel">
         <div class="ph-bar-row">
@@ -1009,14 +1009,14 @@ ORDER BY total_spend DESC;</textarea>
   </section>
 
   <section id="mcp" class="lab" hidden>
-    <div class="section-head"><div><h2>Mock MCP</h2><a class="muted" href="https://mcp.chriscyanya.com/" target="_blank" rel="noopener noreferrer">Open standalone ↗</a></div><span class="tag">temporary server</span></div>
+    <p><a class="muted" href="https://mcp.chriscyanya.com/" target="_blank" rel="noopener noreferrer">Open standalone ↗</a></p>
     <p class="frame-status" data-for="mcp">Loading Mock MCP…</p>
     <iframe class="tool-frame" data-lab="mcp" data-src="https://mcp.chriscyanya.com/embed/" title="Mock MCP" height="800" referrerpolicy="no-referrer"></iframe>
   </section>
   <section id="diff" class="lab" hidden>
-    <div class="section-head"><h2>Diff</h2><span class="tag local">in browser</span></div>
+
     <div class="panel quick-toolbar">
-      <label for="qd-mode">Compare</label><select id="qd-mode"><option value="lines">Lines</option><option value="words">Words</option><option value="json">JSON (ignore key order)</option></select>
+
       <label class="check"><input id="qd-ws" type="checkbox"> Ignore whitespace</label>
       <button id="qd-sample" class="secondary" type="button">Example</button><button id="qd-swap" class="secondary" type="button">Swap</button><button id="qd-clear" class="secondary" type="button">Clear</button>
     </div>
@@ -1216,7 +1216,7 @@ ORDER BY total_spend DESC;</textarea>
   </section>
 
   <section id="instagram" class="lab" hidden>
-    <div class="section-head"><h2>Instagram follow diff</h2><span class="tag local">in browser</span></div>
+
     <div class="panel">
       <div class="panel-head"><h3>Followers + following</h3><div class="actions tight"><button id="ig-sample" class="secondary small" type="button">Example</button><button id="ig-clear" class="secondary small" type="button">Clear</button></div></div>
       <label id="ig-drop" class="cv-drop" for="ig-files"><strong>Choose or drop both export lists</strong><span class="muted">followers_1.json, following.json · all numbered parts · JSON or HTML</span></label><input id="ig-files" type="file" class="cv-file" multiple accept=".json,.html,.htm,application/json,text/html">
@@ -1408,7 +1408,7 @@ ORDER BY total_spend DESC;</textarea>
           <div class="wc-action-row" id="wc-frequency-actions"><button id="wc-show-all" class="secondary small">Show all</button><button id="wc-repetition" class="secondary small">Focus on repetition</button></div></div>
           <p id="wc-rate" class="muted"></p><label id="wc-report-label">Report <select id="wc-report"><option value="frequency">Content words</option><option value="phrases">Repeated phrases (2–5 words)</option><option value="ai">Writing expressions</option><option value="fillers">Potential fillers</option></select></label><div id="wc-ranks" class="wc-ranks"></div><p class="muted">Select a word or phrase to highlight occurrences. Phrase matches are not evidence of AI authorship.</p>
           <details id="wc-filler-settings"><summary>Custom filler phrases</summary><label for="wc-custom">Custom filler phrase</label><input id="wc-custom" maxlength="120"><button id="wc-add" class="secondary small">Add phrase</button><div id="wc-dictionary" class="wc-ranks"></div></details></div>
-        <div id="wc-generate" hidden><label for="wc-gen-words">Words per result</label><input id="wc-gen-words" type="number" min="1" max="10000" value="12"><label for="wc-gen-quantity">Quantity</label><input id="wc-gen-quantity" type="number" min="1" max="100" value="1"><label class="check"><input type="checkbox" id="wc-gen-punctuation" checked> Sentence-ending punctuation</label><details><summary>Append test characters</summary><div class="flags"><label class="check"><input type="checkbox" id="wc-gen-letters"> Letter</label><label class="check"><input type="checkbox" id="wc-gen-digits"> Digit</label><label class="check"><input type="checkbox" id="wc-gen-symbols"> Symbol</label></div></details><p class="muted">Local grammar templates · no AI. Editor limit: 50,000 characters. Larger batches can be copied or downloaded separately.</p><div class="actions"><button id="wc-gen-run">Generate</button></div><p id="wc-gen-status" role="status"></p><textarea id="wc-gen-output" rows="5" readonly aria-label="Generated text preview" hidden></textarea><div id="wc-gen-actions" class="actions" hidden><button id="wc-gen-append" class="secondary small">Append to editor</button><button id="wc-gen-replace" class="secondary small">Replace editor</button><button id="wc-gen-copy" class="secondary small">Copy</button><button id="wc-gen-download" class="secondary small">Download TXT</button></div></div>
+        <div id="wc-generate" hidden><label for="wc-gen-words">Words per result</label><input id="wc-gen-words" type="number" min="1" max="10000" value="12"><label for="wc-gen-quantity">Quantity</label><input id="wc-gen-quantity" type="number" min="1" max="100" value="1"><label class="check"><input type="checkbox" id="wc-gen-punctuation" checked> Sentence-ending punctuation</label><details><summary>Append test characters</summary><div class="flags"><label class="check"><input type="checkbox" id="wc-gen-letters"> Letter</label><label class="check"><input type="checkbox" id="wc-gen-digits"> Digit</label><label class="check"><input type="checkbox" id="wc-gen-symbols"> Symbol</label></div></details><label class="check"><input type="checkbox" id="wc-gen-append"> Append to existing text</label><div class="actions"><button id="wc-gen-run">Generate</button></div><p id="wc-gen-status" role="status"></p><div id="wc-gen-actions" class="actions" hidden><button id="wc-gen-copy" class="secondary small">Copy oversized batch</button><button id="wc-gen-download" class="secondary small">Download TXT</button></div><p class="muted">Replaces editor text by default. Undo restores it. Local grammar templates · no AI.</p></div>
       </aside></div>
       <p class="muted">Text is not saved or uploaded; custom filler phrases are stored locally. Cleanup actions can be undone.</p>
     </div>

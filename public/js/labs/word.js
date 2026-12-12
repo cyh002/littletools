@@ -57,12 +57,22 @@ export function init(){
  $('wc-show-all').onclick=()=>{enabled=new Set(groups.map((_,i)=>i));legend();paint();};
  $('wc-repetition').onclick=()=>{enabled=new Set([4,5,6]);legend();paint();};
  $('wc-custom-groups').oninput=e=>{if(e.target.matches('[data-wc-group]')){customGroups[Number(e.target.dataset.wcGroup)]=e.target.value;paint();}};
- const genOutput=$('wc-gen-output'),genStatus=$('wc-gen-status');
- $('wc-gen-run').onclick=()=>{try{const words=$('wc-gen-words').valueAsNumber,quantity=$('wc-gen-quantity').valueAsNumber;validateTextBatch(words,quantity);const random=bufferedRandom();const options={words,punctuation:$('wc-gen-punctuation').checked,letters:$('wc-gen-letters').checked,digits:$('wc-gen-digits').checked,symbols:$('wc-gen-symbols').checked};genOutput.value=Array.from({length:quantity},()=>randomText(options,random)).join('\n');genOutput.hidden=$('wc-gen-actions').hidden=false;genStatus.textContent=quantity+' result(s) · '+words+' words each';}catch(e){genOutput.value='';genOutput.hidden=$('wc-gen-actions').hidden=true;genStatus.textContent=e.message;}};
- $('wc-gen-append').onclick=()=>{const next=source.value+(source.value?'\n':'')+genOutput.value;if(next.length>LIMIT){genStatus.textContent='Editor limit exceeded; copy or download the batch instead.';return;}apply(next);genStatus.textContent='Appended · Undo available';};
- $('wc-gen-replace').onclick=()=>{if(genOutput.value.length>LIMIT){genStatus.textContent='Editor limit exceeded; copy or download the batch instead.';return;}apply(genOutput.value);genStatus.textContent='Editor replaced · Undo available';};
- $('wc-gen-copy').onclick=()=>copyWithFeedback($('wc-gen-copy'),genOutput.value);
- $('wc-gen-download').onclick=()=>download('littletools-text.txt',genOutput.value,'text/plain;charset=utf-8');
+ const genStatus=$('wc-gen-status'),genActions=$('wc-gen-actions');let overflow='';
+ $('wc-gen-run').onclick=()=>{
+  overflow='';genActions.hidden=true;
+  try{
+   const words=$('wc-gen-words').valueAsNumber,quantity=$('wc-gen-quantity').valueAsNumber;
+   validateTextBatch(words,quantity);
+   const random=bufferedRandom(),options={words,punctuation:$('wc-gen-punctuation').checked,letters:$('wc-gen-letters').checked,digits:$('wc-gen-digits').checked,symbols:$('wc-gen-symbols').checked};
+   const generated=Array.from({length:quantity},()=>randomText(options,random)).join('\n');
+   const append=$('wc-gen-append').checked&&source.value.length>0;
+   const next=append?source.value+'\n'+generated:generated;
+   if(next.length>LIMIT){overflow=generated;genActions.hidden=false;genStatus.textContent='Exceeds the 50,000-character editor limit. Existing text unchanged. Copy or download the generated batch.';return;}
+   apply(next);genStatus.textContent=words*quantity+' words generated'+(append?' and appended.':' into the editor.');
+  }catch(e){genStatus.textContent=e.message;}
+ };
+ $('wc-gen-copy').onclick=()=>{if(overflow)copyWithFeedback($('wc-gen-copy'),overflow);};
+ $('wc-gen-download').onclick=()=>{if(overflow)download('littletools-text.txt',overflow,'text/plain;charset=utf-8');};
  $('wc-copy').onclick=()=>copyWithFeedback($('wc-copy'),source.value);
  $('wc-clear').onclick=()=>apply('');
  $('wc-undo').onclick=()=>{if(history.length){source.value=history.pop();selected='';render();}$('wc-undo').disabled=!history.length;};

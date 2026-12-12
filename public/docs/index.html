@@ -7,7 +7,7 @@
   <meta name="color-scheme" content="dark">
   <title>little tools · docs</title>
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=53">
+  <link rel="stylesheet" href="/style.css?v=54">
   <script type="module" src="/js/docs.js?v=4"></script>
 </head>
 <body class="docs">
@@ -32,7 +32,7 @@
     <a href="#sql">3 SQL</a>
     <a href="#json">4 JSON</a>
     <a href="#decode">5 Decode</a>
-    <a href="#mock">6 Mock API</a>
+    <a href="#mock">6 Mock</a>
     <a href="#webhook">7 Webhooks</a>
     <a href="#endpoint">8 Endpoint Lab</a>
     <a href="#paste">9 Transfer</a>
@@ -41,16 +41,13 @@
     <a href="#cost">C Cost</a>
     <a href="#devices">D Devices</a>
     <a href="#convert">X Convert</a>
-    <a href="#prompts">P Prompts</a>
     <a href="#har">H HAR</a>
-    <a href="#mcp">M Mock MCP</a>
     <a href="#diff">F Diff</a>
     <a href="#cron">N Cron</a>
     <a href="#hash">B Hash</a>
     <a href="#data">T Data</a>
     <a href="#algorithms">A Algorithms</a>
     <a href="#ip-ports">U IP &amp; Ports</a>
-    <a href="#instagram">I Instagram</a>
     <a href="#security">S Security</a>
     <a href="#files">L Files</a>
     <a href="#tree">R Git</a>
@@ -270,7 +267,7 @@ ORDER BY revenue DESC;</pre><button class="secondary small" type="button" data-c
   <!-- Mock API -->
   <section id="mock" class="doc">
     <div class="doc-head"><h2><kbd>6</kbd> Mock API</h2><span class="tag remote">temporary</span></div>
-    <p><a class="try" href="/#mock">Open Mock API →</a> Make a fake API that returns the JSON you choose. Point an integration, an agent tool or curl at it before the real API exists, or to force errors like <code>429</code> and <code>500</code>.</p>
+    <p><a class="try" href="/#mock">Open Mock API →</a> Choose API or <a href="#mcp">MCP</a> in the Mock header. API mode makes a fake API that returns the JSON you choose. Point an integration, an agent tool or curl at it before the real API exists, or to force errors like <code>429</code> and <code>500</code>.</p>
     <div class="flow">
       <span>You define <code>GET /customers</code> → 200 + JSON</span>
       <span>You get a random base URL</span>
@@ -465,7 +462,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
 
   <!-- Prompts -->
   <section id="prompts" class="doc">
-    <div class="doc-head"><h2><kbd>P</kbd> Prompts</h2><span class="tag local">in browser</span></div>
+    <div class="doc-head"><h2><kbd>P</kbd> Diff · Versions</h2><span class="tag local">in browser</span></div>
     <ol>
       <li>Paste a prompt, add an optional note, <strong>Save version</strong> (Ctrl/⌘ + Enter).</li>
       <li>Edit it. The dashed <strong>draft</strong> bar shows what you're about to save.</li>
@@ -490,8 +487,8 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
 
   <!-- Mock MCP -->
   <section id="mcp" class="doc">
-    <div class="doc-head"><h2><kbd>M</kbd> Mock MCP</h2><span class="tag remote">temporary</span></div>
-    <p><a class="try" href="/#mcp">Open Mock MCP →</a> A synthetic Streamable HTTP server for testing MCP clients and gateways.</p>
+    <div class="doc-head"><h2><kbd>M</kbd> Mock · MCP</h2><span class="tag remote">temporary</span></div>
+    <p><a class="try" href="/#mcp">Open Mock · MCP →</a> A synthetic Streamable HTTP server for testing MCP clients and gateways.</p>
     <div class="flow"><span>Configure</span><span>Spin up → connect</span><span>Inspect → edit → retest</span></div>
     <ol class="steps">
       <li><h3>Connect</h3><p>Start with the default tool. Choose authentication and JSON or single-event SSE, complete verification and click <b>Spin up</b>. Copy the temporary MCP URL. Keep the inspector tab open.</p></li>
@@ -507,7 +504,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
 
   <section id="diff" class="doc">
     <div class="doc-head"><h2><kbd>F</kbd> Diff</h2><span class="tag local">in browser</span></div>
-    <p><a class="try" href="/#diff">Open Diff →</a> Paste Before and After, or click Example. Choose Lines, Words, or JSON. Removed text is struck through on the left; added text is underlined on the right.</p>
+    <p><a class="try" href="/#diff">Open Diff →</a> Paste Before and After, or click Example. Choose Words, Lines, or JSON. Instagram and Versions are also available from the same selector; see <a href="#instagram">Instagram</a> and <a href="#prompts">Versions</a>. Removed text is struck through on the left; added text is underlined on the right.</p>
     <p>JSON mode sorts object keys before comparison, preserves array order, and colors JSON tokens. Ignore whitespace is available for text modes. Large or highly divergent inputs may be displayed as a complete replacement. Limit: 200,000 input characters combined, 400,000 normalized JSON characters. Inputs are not saved.</p>
   </section>
   <section id="cron" class="doc">
@@ -575,8 +572,8 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
     <details><summary>Privacy and accuracy</summary><p>Nothing is saved. The Worker echoes your request details back once and keeps no log; everything else is measured in the tab. Cookies and localStorage are tested with a throwaway key that is removed immediately. The uniqueness score adds typical per-attribute values from published fingerprinting studies; it is not compared with other visitors. Location is an estimate for the IP and can be several kilometres off. Request headers are those of a script request; a page load sends a few more. Firefox and some privacy browsers hide or randomize values on purpose.</p><p>A page cannot see what trackers other sites run: browsers keep sites apart. To see which third parties a site contacts, export a HAR from that site and open it in <a href="/#har">HAR</a>.</p></details>
   </section>
   <section id="instagram" class="doc">
-    <div class="doc-head"><h2><kbd>I</kbd> Instagram follow diff</h2><span class="tag local">in browser</span></div>
-    <p><a class="try" href="/#instagram">Open Instagram →</a> Compare two relationship lists from the same export.</p>
+    <div class="doc-head"><h2><kbd>I</kbd> Diff · Instagram</h2><span class="tag local">in browser</span></div>
+    <p><a class="try" href="/#instagram">Open Diff · Instagram →</a> Compare two relationship lists from the same export.</p>
     <div class="flow"><span>Export Followers and following</span><span>Extract ZIP / select all lists</span><span>Filter and copy results</span></div>
     <ol><li>In Instagram's Accounts Center, open Your information and permissions, then Export your information (menu names may vary). Select your Instagram account, export to device, choose Followers and following, All time, and JSON (recommended).</li><li>Extract the downloaded archive. Select all followers files (including followers_1.json, followers_2.json, etc.) and following.json together. Named HTML export files also work when they contain profile links. Alternatively, paste one username or full profile URL per line in both boxes.</li><li>Click a result category: Doesn't follow you back, You don't follow back, or Mutual. Search, copy or download all filtered usernames as CSV. Click a username to open its profile explicitly.</li></ol>
     <p class="tip">No Instagram login, scraping, upload, persistent history or automatic account changes. Up to 100 files, 20 MiB total, 100,000 unique usernames per list. ZIPs must be extracted first. Empty HTML lists cannot be verified; use JSON. Results describe the export, not live relationships or who previously unfollowed you. Include all parts from the same all-time export; missing final files cannot be detected automatically.</p>
@@ -618,7 +615,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
       <li><a href="/#algorithms">Algorithms</a>: example splits 10 rows into 7/3; adjust to 50% and copy five rows. Switch tasks and adjust weights, threshold, capacities, budget and group count; verify live output and export. In Availability change quorum, in Proportional change units, compare voting rules, slide Monte Carlo target and outlier threshold, and vary A/B planning lift.</li>
       <li><a href="/#decode">URL builder</a>: import an HTTP URL with duplicate parameters and edit them.</li>
       <li><a href="/#ip-ports">IP &amp; Ports</a>: confirm the detected address, check a known port and verify the target and result. The report below shows your network and city, a uniqueness score and checks; set a baseline, switch networks and Refresh to compare IPs, then Test WebRTC to inspect candidates. Measure latency, select a port preset, and resolve a public DNS record.</li>
-      <li><a href="/#word">Word Counter</a>: generate 12 words, insert into the editor, apply uppercase and undo, then inspect Frequency and Speech.</li>
+      <li><a href="/#word">Word Counter</a>: generate 12 words directly into the editor, apply uppercase and undo, then inspect Frequency and Speech.</li>
       <li><a href="/#security">Security</a>: try candidate password “password”, public domain example.com, and npm lodash 4.17.20; confirm results or explicit provider failure, then Clear.</li>
       <li><a href="/#instagram">Instagram</a>: Example shows one non-reciprocal account on each side and two mutuals. Switch categories and filter the sample list.</li>
       <li>The page footer shows a short commit id; <code>npm run verify</code> checks every service matches GitHub.</li>
@@ -629,7 +626,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
     <span>littletools · docs</span>
     <a href="/">back to the tools</a>
   </footer>
-  <section id="word" class="doc"><h2>Word Counter</h2><p><a class="try" href="/#word">Open Word Counter →</a> Paste or type text. Open Cleanup for before/after transformation cards, Speech for potential fillers and speaking time, or Frequency for seven count-based color bands, repeated phrases, writing expressions and custom word groups. Toggle a band or select a ranked word or phrase to emphasize it in the highlighted preview. Close a scratchpad to return to the editor. Cleanup is undoable; code naming and literal find/replace are expandable. Writing expressions are not evidence of AI authorship.</p><p>Generate text replaces the Random sentences option in Generate: choose 1–10,000 words per result and up to 100 results (100,000 words per batch), punctuation and optional extra letter, digit and symbol. The local grammar templates generate synthetic English without AI. Append or replace the editor up to its 50,000 UTF-16-unit limit; larger batches remain available to copy or download as TXT. Text is browser-local and not persisted; custom filler phrases are saved locally. Reading time assumes 220 words/minute.</p></section>
+  <section id="word" class="doc"><h2>Word Counter</h2><p><a class="try" href="/#word">Open Word Counter →</a> Paste or type text. Open Cleanup for before/after transformation cards, Speech for potential fillers and speaking time, or Frequency for seven count-based color bands, repeated phrases, writing expressions and custom word groups. Toggle a band or select a ranked word or phrase to emphasize it in the highlighted preview. Close a scratchpad to return to the editor. Cleanup is undoable; code naming and literal find/replace are expandable. Writing expressions are not evidence of AI authorship.</p><p>Generate text replaces the Random sentences option in Generate: choose 1–10,000 words per result and up to 100 results (100,000 words per batch), punctuation and optional extra letter, digit and symbol. The local grammar templates generate synthetic English without AI. Generate writes directly into the editor, replacing existing text by default; check Append to existing text to keep it. Undo restores the prior text. If the result exceeds the 50,000 UTF-16-unit editor limit, existing text stays unchanged and only the oversized batch can be copied or downloaded as TXT. Text is browser-local and not persisted; custom filler phrases are saved locally. Reading time assumes 220 words/minute.</p></section>
   <section id="raid" class="doc"><h2><kbd>J</kbd> RAID · NAS lifecycle</h2><p><a class="try" href="/#raid">Open RAID →</a> Choose TrueNAS or Unraid. In Design, start with four free 8 TB disks; click + to insert another, select a free disk to edit capacity. Ctrl/Cmd-click drives or vdev titles, Shift-click a range of drives, or double-tap a drive/vdev on touch to pin the selection. Tap or double-tap more objects to add them once, tap a selected object to remove it, and tap Pinned or Clear to exit. Multi-select is an accessible single-tap alternative. Valid layouts appear only for the current selection. Color denotes pool/array membership; only ZFS vdevs have enclosing outlines. With a mouse, double-click a vdev title to dissolve a staged group. On touch, double-tap pins the vdev instead; select Dissolve vdev in Design to dissolve it. Ctrl/Cmd-select two matching staged single-vdev pools and combine; select a vdev plus a free drive for validated extension/attachment, or select a pool plus free drives to add a matching new vdev.</p><p>Click Simulate to commit a populated initial design. Select an allocated drive to disconnect, reconnect or fail permanently. Replace a missing member using Put in drive or drag/select an existing free drive. Replacement must be at least as large as the old drive. Advance recovery, play accelerated or finish; a second failure may destroy the pool before redundancy returns. Catastrophic ZFS loss latches and marks all affected members red; independent pools survive. Unraid native array preserves surviving data disks after parity protection is exceeded. A temporary disconnection is different from permanent loss. No arbitrary dissolve or merge of populated pools. Undo is a simulation rewind, not actual data recovery; Design returns to the original scenario after confirmation.</p><p>TrueNAS: select a free disk and open Add to ZFS to assign a pool-specific spare (auto-activation enabled by default), L2ARC, SLOG, special or dedup vdev. After spare resilver completes, select the active spare and a replacement disk to return the spare to standby. RAIDZ expansion keeps parity level; sequential larger replacements grow capacity after the last limiting disk is replaced (auto-expand assumption). Unraid: select disks for one native array with zero, one or two largest disks as parity; change parity assignment in Design; select array member and free disk to add data or parity. Parity sync/clearing must finish before new protection/capacity becomes available. Btrfs single and RAID 0/1/10/1C3/1C4 available; adding a disk to single converts to RAID 1 after balance. ZFS RAIDZ expansion only in a single-vdev Unraid pool.</p><p>Click Record to capture up to 160 semantic events, including failure, spare activation, rebuild/expansion and completion. Click history rows or scrub through snapshots; preview is read-only. Return to live or branch from a snapshot (discarding later events). Export plan downloads JSON with event descriptions, topology and assumptions. No persistence after reload.</p><details><summary>Scope, limitations and planning assumptions</summary><p>Conservative supported subset of TrueNAS SCALE and Unraid 7.2+ GUI workflows; matching layout/width for added vdevs, RAIDZ minima 3/4/5, dRAID minimum 10 disks and simplified distributed-spare allocation. Unraid native array max 28 data disks plus two parity; licensing and actual device limits are not checked. Btrfs RAID0/10 restricted to equal-size disks, mirrored profiles use theoretical distinct-device copy allocation and worst-case loss bounds (not actual Btrfs chunk placement); experimental RAID5/6 omitted. No full Btrfs profile conversion, Unraid mover/auxiliary ZFS roles, mirror detach, pool evacuation, arbitrary ZFS topology migration, or actual filesystem allocation/recovery. Only one recovery job per pool; degraded RAIDZ expansion can pause until originals reconnect; complex interruption recovery is not modeled. Spare return and disk clearing are simplified timing models. Dedicated log/cache failure is not a full filesystem recovery model. Capacity uses decimal TB and binary TiB, excludes metadata/padding; RAIDZ expansion retains old-parity overhead approximately. Read/write bandwidth and 4K IOPS estimates assume enclosure-wide drive profile, uncached healthy parallel workloads and optional network limit; no measured degraded throughput. Memory planner uses workload-based 8/16/32 GiB baselines and L2ARC/DDT approximations. No actual data, real disk operations, API, backend or persistence. RAID is not backup. See <a href="https://www.truenas.com/docs/scale/storage/pools/managepools/">TrueNAS managing pools</a>, <a href="https://docs.unraid.net/unraid-os/using-unraid-to/manage-storage/cache-pools/">Unraid cache pools</a> and <a href="https://docs.unraid.net/unraid-os/using-unraid-to/manage-storage/array/overview/">Unraid arrays</a>.</p></details></section>
 </main>
 </body>
