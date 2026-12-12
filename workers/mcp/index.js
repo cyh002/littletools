@@ -1,3 +1,4 @@
+import {workbench} from './workbench.js';
 import {config,rpc,metadata,redact,TTL,MAX_CALLS,MAX_CONFIG,MAX_BODY,MAX_EDITS} from './core.js';
 import {reserve,prune,readBounded,random,digest,ipKey,same,turnstile} from '../shared/limits.js';
 const base={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
@@ -11,6 +12,7 @@ const read=async(req,n)=>JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode
 export default {async fetch(req,env){
  const u=new URL(req.url),p=u.pathname;
  if(u.hostname!==env.PUBLIC_HOST)return err(404,'Unknown host');
+ if(p==='/workbench')return workbench(req,env);
  if(req.method==='GET'&&['/','/embed/','/app.js','/style.css'].includes(p)){
   const res=await env.ASSETS.fetch(p==='/'||p==='/embed/'?new Request(new URL('/index.html',u)):req),h=new Headers(res.headers);
   for(const [k,v] of Object.entries(base))h.set(k,v);

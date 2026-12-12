@@ -26,3 +26,21 @@ class_name = "Session"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Registry", "Session"]
+
+# Private workbench: cross-script bindings reuse the existing lab storage and quotas.
+[[durable_objects.bindings]]
+name = "WORKBENCH_MOCK_REGISTRY"
+class_name = "Registry"
+script_name = "littletools-mock"
+[[durable_objects.bindings]]
+name = "WORKBENCH_MOCKS"
+class_name = "Mock"
+script_name = "littletools-mock"
+[[durable_objects.bindings]]
+name = "WORKBENCH_HOOK_REGISTRY"
+class_name = "Registry"
+script_name = "littletools-live-webhook"
+[[durable_objects.bindings]]
+name = "WORKBENCH_HOOKS"
+class_name = "Hook"
+script_name = "littletools-live-webhook"

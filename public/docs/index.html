@@ -498,6 +498,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
     </ol>
     <details class="more"><summary>Compatibility &amp; limits</summary><table class="ref"><tbody><tr><th>Protocol</th><td>2025-era JSON-RPC fixture; not full SDK conformance. No OAuth, standalone SSE, sampling or modern 2026 stateless revision.</td></tr><tr><th>Session</th><td>1 hour, 100 requests, 30 edits; live inspector required.</td></tr><tr><th>Size</th><td>20 tools, 32 KiB config, 8 KiB request, 2 s maximum artificial latency.</td></tr><tr><th>Responses</th><td>Fixed synthetic values. Normal mode checks basic configuration shape, not full JSON Schema validation.</td></tr></tbody></table></details>
     <p class="tip">Synthetic data and disposable credentials only. Request traffic is not stored server-side; redaction is best effort. Local saves and exports can contain your supplied data. No real tool execution or upstream proxying.</p>
+    <details class="more"><summary>Private agent workbench (experimental, owner only)</summary><p>Separate from Mock MCP, the disabled-by-default workbench can expose synthetic mock API, live webhook and restricted HTTP/JSON tools to an authenticated agent. It does not provide a public proxy or stored webhook history. See <a href="https://github.com/cyh002/littletools/blob/main/workers/mcp/README.md#private-agent-workbench-separate-from-mock-mcp">owner setup and compatibility limitations</a>. Use the existing browser tools for arbitrary authorized endpoints.</p></details>
   </section>
 
   <section id="diff" class="doc">
