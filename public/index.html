@@ -9,7 +9,7 @@
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css?v=69">
-  <script type="module" src="/js/app.js?v=103"></script>
+  <script type="module" src="/js/app.js?v=107"></script>
 </head>
 <body>
 <header class="top">
@@ -62,7 +62,7 @@
     <div id="receive-modes" class="mock-modes" role="group" aria-label="Receive type" hidden><a href="#mock" data-mock-mode="mock">API</a><a href="#mcp" data-mock-mode="mcp">MCP</a><a href="#webhook" data-mock-mode="webhook">Webhooks</a></div>
   </div>
   <div id="json-heading" class="section-head consolidated-head" hidden>
-    <h2>JSON</h2><div class="mock-modes" role="group" aria-label="JSON view"><a href="#json" data-json-mode="json">JSON</a><a href="#har" data-json-mode="har">HAR</a></div>
+    <h2>JSON</h2><div class="mock-modes" role="group" aria-label="Structured data format"><a href="#json" data-json-mode="json">JSON</a><a href="#xml" data-json-mode="xml">XML</a><a href="#har" data-json-mode="har">HAR</a></div>
   </div>
   <!-- 01 Generate -->
   <section id="generate" class="lab">
@@ -377,6 +377,51 @@ ORDER BY total_spend DESC;</textarea>
         <div id="json-tree" class="json-tree" hidden role="region" aria-label="JSON output tree" tabindex="0"></div>
         <textarea id="json-out" rows="22" spellcheck="false" readonly aria-label="Raw JSON output" placeholder="Formatted JSON will appear here."></textarea>
         <p class="muted mono" id="json-stats"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- XML -->
+  <section id="xml" class="lab" hidden>
+    <div class="section-head" hidden><h2>XML</h2></div>
+    <div class="columns">
+      <div class="panel">
+        <div class="panel-head"><label for="xml-in">Input <span class="muted">Live · Ctrl+Enter</span></label><button id="xml-open" class="secondary small" type="button">Open file</button></div>
+        <input id="xml-file" type="file" accept=".xml,application/xml,text/xml" hidden>
+        <textarea id="xml-in" rows="14" spellcheck="false"></textarea>
+        <div class="actions">
+          <button id="xml-format" type="button">Format</button>
+          <button id="xml-minify" class="secondary" type="button">Minify</button>
+          <select id="xml-indent" class="compact" aria-label="Indent">
+            <option value="2">2 spaces</option>
+            <option value="4">4 spaces</option>
+            <option value="tab">Tabs</option>
+          </select>
+        </div>
+        <p class="muted">Format and minify change whitespace between elements; mixed text and xml:space are preserved.</p>
+        <p class="status" id="xml-status" role="status"></p>
+        <label for="xml-path">XPath <span class="muted">e.g. //item/@sku</span></label>
+        <input id="xml-path" value="//item/@sku" spellcheck="false" autocomplete="off">
+        <pre id="xml-path-out" class="preview"></pre>
+        <p class="status" id="xml-path-status" role="status"></p>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Output</h3>
+          <div class="actions tight">
+            <button id="xml-swap" class="secondary small" type="button" title="Use the output as the new input">↰ Use as input</button>
+            <button id="xml-copy" class="secondary small" type="button">Copy</button>
+            <button id="xml-download" class="secondary small" type="button">Download</button>
+          </div>
+        </div>
+        <div class="actions">
+          <button id="xml-view" class="secondary small" type="button" aria-controls="xml-tree xml-out" disabled>Show tree</button>
+          <button id="xml-expand" class="secondary small" type="button" aria-controls="xml-tree" hidden>Expand all</button>
+          <button id="xml-collapse" class="secondary small" type="button" aria-controls="xml-tree" hidden>Collapse all</button>
+        </div>
+        <div id="xml-tree" class="json-tree" hidden role="region" aria-label="XML output tree" tabindex="0"></div>
+        <textarea id="xml-out" rows="22" spellcheck="false" readonly aria-label="Raw XML output" placeholder="Formatted XML will appear here."></textarea>
+        <p class="muted mono" id="xml-stats"></p>
       </div>
     </div>
   </section>
