@@ -1214,3 +1214,25 @@ button.rt-node.rt-drop { border-top:2px solid var(--gold); }
 .wc-actions details summary{font-size:.82rem;color:var(--muted);cursor:pointer}
 .wc-actions details .wc-action-row{margin-top:.5rem}
 @media(max-width:540px){.wc-action-group{grid-template-columns:1fr;gap:.2rem}.wc-action-row button,.wc-lenses button{min-height:44px}.wc-lenses{flex-basis:100%}}
+
+/* Cron planner: sticky job labels, bounded timeline density, accessible touch controls. */
+.cp-panel {margin-bottom:1rem}
+.cp-toolbar [aria-pressed=true] {border-color:var(--gold);color:var(--gold-text)}
+.cp-scroll {overflow-x:auto;max-width:100%;margin:.6rem 0}
+.cp-grid {min-width:660px}
+.cp-row {display:grid;grid-template-columns:155px minmax(0,1fr);gap:.3rem;border-bottom:1px solid var(--line);align-items:stretch}
+.cp-label {position:sticky;left:0;z-index:1;background:var(--panel);padding:.3rem;min-width:0}
+.cp-name {width:100%;text-align:left;overflow-wrap:anywhere;border-left:5px solid var(--cp-job-color,var(--line-hi))!important}
+.cp-row-tools {display:flex;flex-wrap:wrap;gap:.2rem;margin-top:.25rem}
+.cp-row-tools button {font-size:10px;min-height:28px;padding:.15rem}
+.cp-axis {display:grid;align-items:stretch;text-align:center;font-size:10px}
+.cp-axis>span {padding:.3rem 0;color:var(--ink)}
+.cp-cell {border-left:1px solid var(--line);display:flex;align-items:center;justify-content:center;min-width:0}
+.cp-mark {width:calc(100% - 2px);min-width:0;min-height:24px;padding:0!important;border:0!important;border-radius:3px;color:#111!important;font-size:10px;box-shadow:none!important}
+.cp-overlap {outline:2px dashed var(--bad);outline-offset:-2px}
+.cp-expr {display:flex;align-items:center;justify-content:space-between;gap:.5rem;overflow-wrap:anywhere;padding:.3rem}
+.cp-disabled .cp-name {opacity:.65}
+.cp-add input[type=color] {width:44px;height:36px;padding:2px}
+#cp-date {width:auto;max-width:100%}
+#cp-content:has(.cp-expr) .cp-grid {min-width:0}
+@media(max-width:500px){.cp-row {grid-template-columns:135px minmax(0,1fr)}.cp-row-tools button {min-height:32px}.cp-expr {flex-wrap:wrap}}

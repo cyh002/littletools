@@ -19,6 +19,7 @@ import * as convert from './labs/convert.js?v=4';
 import * as prompts from './labs/prompts.js?v=2';
 import * as har from './labs/har.js?v=3';
 
+import * as cronPlan from './labs/cron-plan.js?v=2';
 import * as quick from './labs/quick.js?v=6';
 import * as algorithms from './labs/algorithms.js?v=6';
 import * as instagram from './labs/instagram.js?v=2';
@@ -87,7 +88,7 @@ document.addEventListener('keydown', (e) => {
   if (n >= 1 && n <= LABS.length) location.hash = LABS[n - 1];
 });
 
-for (const lab of [ipPorts, regex, sql, json, decode, endpoint, generate, calc, vram, cost, devices, convert, prompts, har, quick, algorithms, instagram, security, scratchpad, files, repotree, color, raid, word]) lab.init();
+for (const lab of [ipPorts, regex, sql, json, decode, endpoint, generate, calc, vram, cost, devices, convert, prompts, har, quick, cronPlan, algorithms, instagram, security, scratchpad, files, repotree, color, raid, word]) lab.init();
 for (const id of ['vr-ai-json','vr-config','co-ai-json']) jsonEditor(document.getElementById(id));
 window.addEventListener('hashchange', show);
 show();

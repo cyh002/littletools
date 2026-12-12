@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=49">
-  <script type="module" src="/js/app.js?v=73"></script>
+  <link rel="stylesheet" href="/style.css?v=51">
+  <script type="module" src="/js/app.js?v=75"></script>
 </head>
 <body>
 <header class="top">
@@ -1040,11 +1040,22 @@ ORDER BY total_spend DESC;</textarea>
 
   <section id="cron" class="lab" hidden>
     <div class="section-head"><h2>Cron</h2><span class="tag local">UTC · 5 fields</span></div>
+    <div class="panel cp-panel">
+      <div class="actions cp-toolbar" aria-label="Schedule views">
+        <button type="button" class="secondary small" data-cp-view="Day">Day</button><button type="button" class="secondary small" data-cp-view="Week">Week</button><button type="button" class="secondary small" data-cp-view="Month">Month</button><button type="button" class="secondary small" data-cp-view="Expr">Expr</button>
+        <button type="button" id="cp-copy-all" class="secondary small">Copy all</button>
+      </div>
+      <div class="actions"><button type="button" id="cp-prev" class="secondary small" aria-label="Previous period">‹</button><input type="date" id="cp-date" aria-label="Timeline date"><button type="button" id="cp-next" class="secondary small" aria-label="Next period">›</button><button type="button" id="cp-today" class="secondary small">Today</button></div>
+      <div id="cp-content"></div><p id="cp-status" role="status" class="muted"></p>
+      <div class="actions"><button type="button" id="cp-undo" class="secondary small">Undo</button><label><input type="checkbox" id="cp-remember"> Remember on this browser</label></div>
+      <details class="context-help"><summary>Paste schedule (replace)</summary><textarea id="cp-paste" rows="5" aria-label="Paste UTC cron schedule" placeholder="0 2 * * * # Backup"></textarea><button type="button" id="cp-import" class="secondary small">Import schedule</button></details>
+    </div>
     <div class="columns">
       <div class="panel">
         <label for="qc-expression">Expression</label><input id="qc-expression" value="*/15 9-17 * * MON-FRI" spellcheck="false" autocomplete="off">
         <div id="qc-fields" class="cron-fields"></div>
         <div class="actions"><button data-cron="*/5 * * * *" class="secondary small" type="button">Every 5 min</button><button data-cron="0 * * * *" class="secondary small" type="button">Hourly</button><button data-cron="0 9 * * MON-FRI" class="secondary small" type="button">Weekdays 09:00</button><button data-cron="0 0 1 * *" class="secondary small" type="button">Monthly</button></div>
+        <div class="actions cp-add"><label for="cp-color">Job colour</label><input id="cp-color" type="color" value="#6598e9"><button id="cp-add" type="button">+ Add</button><button id="cp-update" type="button" class="secondary" disabled>Update selected</button></div>
         <label for="qc-start">After (UTC ISO timestamp)</label><input id="qc-start" spellcheck="false" placeholder="Now (UTC)">
         <div class="actions"><button id="qc-now" class="secondary" type="button">Now</button><button id="qc-copy" class="secondary" type="button">Copy expression</button></div>
         <details class="context-help"><summary>Syntax</summary><p>Minute · hour · day of month · month · weekday. Supports *, lists, ranges, steps and English month/day names. Restricted day-of-month and weekday match with OR. UTC only; no seconds, special macros or Quartz syntax.</p></details>

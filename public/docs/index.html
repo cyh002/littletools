@@ -7,7 +7,7 @@
   <meta name="color-scheme" content="dark">
   <title>little tools · docs</title>
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=49">
+  <link rel="stylesheet" href="/style.css?v=51">
   <script type="module" src="/js/docs.js?v=4"></script>
 </head>
 <body class="docs">
@@ -512,7 +512,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
   </section>
   <section id="cron" class="doc">
     <div class="doc-head"><h2><kbd>N</kbd> Cron</h2><span class="tag local">UTC</span></div>
-    <p><a class="try" href="/#cron">Open Cron →</a> Enter a five-field expression or choose a preset. View the next ten matching runs after now or an explicit UTC timestamp, with local-time equivalents.</p>
+    <p><a class="try" href="/#cron">Open Cron →</a> Enter a five-field expression or choose a preset. Choose a colour and Add to the planner. Day shows hourly execution counts (tap a marker for exact minutes), Week and Month show daily counts. Expr lists all expressions; Copy all includes UTC and descriptions for AI. Tap a job name to load it, Rename or double-click to edit its description, Update selected to change its expression or colour. Hide affects the timeline only. Paste schedule replaces the plan after validation; Undo restores the previous plan. Up to 50 jobs, optional browser-local unencrypted Remember. No jobs are executed. The next ten matching runs remain available after now or an explicit UTC timestamp, with local-time equivalents.</p>
     <div class="flow"><span>Minute</span><span>Hour</span><span>Day of month</span><span>Month</span><span>Weekday</span></div>
     <p>Example: <code>0 9 * * MON-FRI</code> runs at 09:00 UTC on weekdays. Lists, ranges, steps, English three-letter month/day names, and Sunday 0 or 7 are supported. If day-of-month and weekday are both restricted, either can match. No seconds, special macros, scheduler-specific extensions or timezone scheduling. Search horizon: eight years.</p>
   </section>
@@ -612,7 +612,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
       <li><a href="/#convert">Convert</a>: convert a synthetic image or CSV locally and download the result.</li>
       <li><a href="/#mcp">Mock MCP</a>: spin up the default fixture, test tools/list, inspect a trace, then spin down.</li>
       <li><a href="/#diff">Diff</a>: Example shows added and removed JSON.</li>
-      <li><a href="/#cron">Cron</a>: weekday preset shows ten UTC runs.</li>
+      <li><a href="/#cron">Cron</a>: weekday preset shows ten UTC runs; add a coloured job, switch views and copy its expression.</li>
       <li><a href="/#hash">Hash</a>: calculate SHA-256 of abc and verify the known digest.</li>
       <li><a href="/#data">Data</a>: Example, filter SG and export two rows. Paste data with NA and blank cells, check Profile counts, switch Drop rows and Fill, download the result CSV, Copy result CSV and load it in Algorithms with From Scratchpad; check it in Scratchpad › History and Keep in note.</li>
       <li><a href="/#algorithms">Algorithms</a>: example splits 10 rows into 7/3; adjust to 50% and copy five rows. Switch tasks and adjust weights, threshold, capacities, budget and group count; verify live output and export. In Availability change quorum, in Proportional change units, compare voting rules, slide Monte Carlo target and outlier threshold, and vary A/B planning lift.</li>
