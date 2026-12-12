@@ -1,7 +1,7 @@
 {
  "js/app.js": {
-  "v": 107,
-  "sha": "5594f0501e0b1eb1"
+  "v": 111,
+  "sha": "5e20a75e533466ab"
  },
  "js/credential-patterns.js": {
   "v": 1,
@@ -298,6 +298,10 @@
  "js/labs/word.js": {
   "v": 5,
   "sha": "b8f48da62bc9824c"
+ },
+ "js/labs/xml.js": {
+  "v": 5,
+  "sha": "35e58540cc1ef6a5"
  },
  "js/pdf-security-worker.js": {
   "v": 4,
