@@ -68,3 +68,72 @@ export function markdownTree(value) {
   const fence="`".repeat(length);
   return fence+"text\n"+value+"\n"+fence;
 }
+
+export function annotatedRows(value) {
+  if (value.length > 720000) throw Error("Annotated tree text exceeds the editor limit.");
+  const names=[], notes=[];
+  for(const line of value.replace(/\r\n?/g,"\n").split("\n")){
+    if(!line.trim())continue;
+    const at=line.indexOf("\t# ");
+    names.push(at<0?line:line.slice(0,at));
+    let note="";
+    if(at>=0){
+      try{note=JSON.parse(line.slice(at+3));}catch{throw Error("Invalid note JSON: "+line.slice(0,80));}
+      checkNote(note);
+    }
+    notes.push(note);
+  }
+  const rows=parseLines(names.join("\n"));
+  if(rows.length!==notes.length)throw Error("A note must belong to a file or folder.");
+  return rows.map((row,i)=>({...row,note:notes[i]}));
+}
+
+export function checkNote(note) {
+  if(typeof note!=="string"||note.length>500||/[\u0000-\u001f\u007f]/.test(note))throw Error("Notes must be single-line text, up to 500 characters.");
+  return note;
+}
+
+export function serializeRows(rows) {
+  return rows.map(r=>"  ".repeat(r.depth)+r.name+(r.note?"\t# "+JSON.stringify(checkNote(r.note)):"")).join("\n");
+}
+
+export function annotatedTree(root,rows,rootNote="",include=true) {
+  const lines=renderTree(root,rows).split("\n");
+  if(!include)return lines.join("\n");
+  const notes=[rootNote,...rows.map(r=>r.note||"")];
+  return lines.map((line,i)=>line+(notes[i]?"  # "+notes[i]:"")).join("\n");
+}
+
+export function subtreeEnd(rows,index) {
+  let end=index+1;
+  while(end<rows.length&&rows[end].depth>rows[index].depth)end++;
+  return end;
+}
+
+export function parentIndex(rows,index) {
+  if(index<0||rows[index].depth===0)return -1;
+  for(let j=index-1;j>=0;j--)if(rows[j].depth===rows[index].depth-1)return j;
+  return -1;
+}
+
+export function moveBefore(rows,from,to) {
+  if(from===to||from<0||to<0||from>=rows.length||to>=rows.length||parentIndex(rows,from)!==parentIndex(rows,to))return null;
+  const result=rows.slice(),end=subtreeEnd(rows,from);
+  const block=result.splice(from,end-from);
+  const index=to>from?to-block.length:to;
+  result.splice(index,0,...block);
+  return {rows:result,index};
+}
+
+export function readProject(data) {
+  if(!data||data.version!==1||typeof data.root!=="string"||data.root.length>160||/[\u0000-\u001f\u007f]/.test(data.root)||!Array.isArray(data.rows)||data.rows.length>1000)throw Error("Invalid Tree project file.");
+  const rootNote=checkNote(data.rootNote??"");
+  const rows=data.rows.map(r=>{
+    if(!r||!Number.isInteger(r.depth)||r.depth<0||r.depth>30||typeof r.name!=="string"||!r.name||r.name!==r.name.trim()||/[\u0000-\u001f\u007f]/.test(r.name))throw Error("Invalid project entry.");
+    return {depth:r.depth,name:r.name,note:checkNote(r.note??"")};
+  });
+  const encoded=serializeRows(rows);
+  const parsed=annotatedRows(encoded);
+  if(parsed.length!==rows.length)throw Error("Invalid project hierarchy.");
+  return {version:1,root:data.root,rootNote,rows:parsed};
+}

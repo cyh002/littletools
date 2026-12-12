@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=40">
-  <script type="module" src="/js/app.js?v=61"></script>
+  <link rel="stylesheet" href="/style.css?v=41">
+  <script type="module" src="/js/app.js?v=62"></script>
 </head>
 <body>
 <header class="top">
@@ -54,7 +54,7 @@
     <a href="#instagram" data-tab="instagram"><kbd>I</kbd>Instagram</a>
     <a href="#security" data-tab="security"><kbd>S</kbd>Security</a>
     <a href="#files" data-tab="files"><kbd>L</kbd>Files</a>
-    <a href="#repotree" data-tab="repotree"><kbd>R</kbd>RepoTree</a>
+    <a href="#tree" data-tab="tree"><kbd>R</kbd>Tree</a>
   </nav>
 
   <!-- 01 Generate -->
@@ -1270,34 +1270,48 @@ ORDER BY total_spend DESC;</textarea>
     </div>
   </section>
 
-  <section id="repotree" class="lab" hidden data-no-history>
-    <div class="section-head"><h2>RepoTree</h2><span class="tag">browser · public GitHub API</span></div>
+  <section id="tree" class="lab" hidden data-no-history>
+    <div class="section-head"><h2>Tree</h2><span class="tag">browser · public GitHub API</span></div>
     <div class="panel">
-      <div class="panel-head"><h3>Import a public repository</h3></div>
-      <div class="columns">
-        <div><label for="rt-repo">GitHub repository</label><input id="rt-repo" placeholder="owner/repo or https://github.com/owner/repo" autocomplete="off" spellcheck="false" maxlength="220"></div>
-        <div><label for="rt-branch">Branch (optional)</label><input id="rt-branch" placeholder="Default branch" autocomplete="off" spellcheck="false" maxlength="200"></div>
-      </div>
-      <div class="actions"><button id="rt-import" type="button">Import and replace tree</button></div>
-      <p id="rt-import-status" class="status" role="status"></p>
-      <p class="muted">GitHub receives the repository, branch and your IP. Public repositories only. No tokens or file contents fetched. <a href="/docs/#repotree">Details</a></p>
+      <details><summary>Import public GitHub repository</summary>
+        <div class="columns"><div><label for="rt-repo">Repository</label><input id="rt-repo" placeholder="owner/repo or GitHub URL" autocomplete="off" spellcheck="false" maxlength="220"></div><div><label for="rt-branch">Branch (optional)</label><input id="rt-branch" placeholder="Default branch" autocomplete="off" spellcheck="false" maxlength="200"></div></div>
+        <div class="actions"><button id="rt-import" type="button">Import and replace tree</button></div>
+        <p id="rt-import-status" class="status" role="status"></p>
+        <p class="muted">Public GitHub API receives the repository, branch and your IP. No tokens or file contents fetched. <a href="/docs/#tree">Details</a></p>
+      </details>
     </div>
-    <div class="columns">
+    <div class="columns rt-columns">
       <div class="panel">
-        <div class="panel-head"><h3>Tree editor</h3></div>
-        <label for="rt-root">Root folder name</label><input id="rt-root" maxlength="160" spellcheck="false" autocomplete="off">
-        <label for="rt-editor">Files and folders (two spaces per level)</label>
-        <textarea id="rt-editor" class="mono" rows="15" maxlength="120000" spellcheck="false" wrap="off" aria-describedby="rt-help"></textarea>
-        <div class="actions"><button id="rt-indent" type="button" class="secondary">Indent</button><button id="rt-outdent" type="button" class="secondary">Outdent</button><button id="rt-up" type="button" class="secondary">Move up</button><button id="rt-down" type="button" class="secondary">Move down</button></div>
-        <p class="muted" id="rt-help">Enter adds a line; Tab / Shift+Tab changes depth; Alt+↑ / Alt+↓ moves a subtree. Esc leaves the editor. Add / to mark a folder.</p>
-        <div class="actions"><button id="rt-example" type="button" class="secondary">Example</button><button id="rt-clear" type="button" class="secondary">Clear</button></div>
+        <div class="panel-head"><h3>Project tree</h3><span id="rt-status" class="status" role="status"></span></div>
+        <div class="actions"><button id="rt-add-file" type="button" class="secondary small">+ File</button><button id="rt-add-folder" type="button" class="secondary small">+ Folder</button></div>
+        <div id="rt-nodes" class="rt-nodes" role="group" aria-label="Select a component"></div>
+        <div class="actions"><button id="rt-indent" type="button" class="secondary small">Indent →</button><button id="rt-outdent" type="button" class="secondary small">← Outdent</button><button id="rt-up" type="button" class="secondary small">↑ Up</button><button id="rt-down" type="button" class="secondary small">↓ Down</button><button id="rt-delete" type="button" class="secondary small">Delete</button></div>
+        <p class="muted">Select a component to describe it. New entries go inside a selected folder, or beside a selected file. Drag onto a sibling to move before it.</p>
       </div>
       <div class="panel">
-        <div class="panel-head"><h3>Live tree</h3></div>
-        <pre id="rt-output" class="mono" tabindex="0" aria-label="Generated directory tree"></pre>
-        <p id="rt-status" class="status" role="status"></p>
-        <div class="actions"><button id="rt-copy" type="button">Copy tree</button><button id="rt-markdown" type="button" class="secondary">Copy Markdown</button></div>
+        <div class="panel-head"><h3>Component details</h3></div>
+        <p id="rt-path" class="mono rt-path"></p>
+        <label for="rt-name">Name</label><input id="rt-name" maxlength="160" spellcheck="false" autocomplete="off">
+        <div class="actions"><button id="rt-rename" type="button" class="secondary small">Rename</button></div>
+        <label for="rt-note">Description</label><input id="rt-note" maxlength="500" placeholder="What does this component do?" aria-describedby="rt-note-help" autocomplete="off">
+        <p class="muted" id="rt-note-help">A short, single-line description. Updates automatically.</p>
+        <details id="rt-raw"><summary>Raw tree editor</summary>
+          <label for="rt-root">Root name</label><input id="rt-root" maxlength="160" spellcheck="false" autocomplete="off">
+          <label for="rt-editor">Indented hierarchy</label><textarea id="rt-editor" class="mono" rows="12" maxlength="720000" spellcheck="false" wrap="off" aria-describedby="rt-help"></textarea>
+          <p class="muted" id="rt-help">Two spaces per level. Notes follow a tab, # and a JSON string. Tab / Shift+Tab changes depth; Alt+↑ / Alt+↓ moves a subtree; Esc exits.</p>
+        </details>
       </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3>Live output</h3><label class="check"><input id="rt-include" type="checkbox" checked> Include notes</label></div>
+      <pre id="rt-output" class="mono rt-output" tabindex="0" aria-label="Generated directory tree"></pre>
+      <div class="actions"><button id="rt-copy" type="button">Copy tree</button><button id="rt-markdown" type="button" class="secondary">Copy Markdown</button></div>
+      <details><summary>Save / restore project</summary>
+        <div class="actions"><button id="rt-save" type="button" class="secondary">Save JSON</button><button id="rt-json" type="button" class="secondary">Copy JSON</button><button id="rt-example" type="button" class="secondary">Example</button><button id="rt-clear" type="button" class="secondary">Clear</button></div>
+        <label for="rt-load">Load project JSON</label><input id="rt-load" type="file" accept=".json,application/json">
+        <label class="check"><input id="rt-remember" type="checkbox"> Remember this project in this browser</label>
+        <p id="rt-storage-status" class="status" role="status"></p><p class="muted">Local saving is optional and unencrypted. Export JSON for a portable backup. No notes are uploaded.</p>
+      </details>
     </div>
   </section>
 
