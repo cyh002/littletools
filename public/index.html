@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=41">
-  <script type="module" src="/js/app.js?v=62"></script>
+  <link rel="stylesheet" href="/style.css?v=42">
+  <script type="module" src="/js/app.js?v=64"></script>
 </head>
 <body>
 <header class="top">
@@ -55,6 +55,7 @@
     <a href="#security" data-tab="security"><kbd>S</kbd>Security</a>
     <a href="#files" data-tab="files"><kbd>L</kbd>Files</a>
     <a href="#tree" data-tab="tree"><kbd>R</kbd>Tree</a>
+    <a href="#color" data-tab="color"><kbd>K</kbd>Color</a>
   </nav>
 
   <!-- 01 Generate -->
@@ -1270,7 +1271,7 @@ ORDER BY total_spend DESC;</textarea>
     </div>
   </section>
 
-  <section id="tree" class="lab" hidden data-no-history>
+  <section id="tree" class="lab" hidden>
     <div class="section-head"><h2>Tree</h2><span class="tag">browser · public GitHub API</span></div>
     <div class="panel">
       <details><summary>Import public GitHub repository</summary>
@@ -1306,12 +1307,57 @@ ORDER BY total_spend DESC;</textarea>
       <div class="panel-head"><h3>Live output</h3><label class="check"><input id="rt-include" type="checkbox" checked> Include notes</label></div>
       <pre id="rt-output" class="mono rt-output" tabindex="0" aria-label="Generated directory tree"></pre>
       <div class="actions"><button id="rt-copy" type="button">Copy tree</button><button id="rt-markdown" type="button" class="secondary">Copy Markdown</button></div>
+      <p class="muted">Copy actions enter Scratchpad History (this tab only). Clear History if the tree contains private names or descriptions.</p>
+      <textarea id="rt-manual" rows="5" readonly hidden aria-label="Clipboard fallback: select and copy tree output"></textarea>
       <details><summary>Save / restore project</summary>
         <div class="actions"><button id="rt-save" type="button" class="secondary">Save JSON</button><button id="rt-json" type="button" class="secondary">Copy JSON</button><button id="rt-example" type="button" class="secondary">Example</button><button id="rt-clear" type="button" class="secondary">Clear</button></div>
         <label for="rt-load">Load project JSON</label><input id="rt-load" type="file" accept=".json,application/json">
         <label class="check"><input id="rt-remember" type="checkbox"> Remember this project in this browser</label>
         <p id="rt-storage-status" class="status" role="status"></p><p class="muted">Local saving is optional and unencrypted. Export JSON for a portable backup. No notes are uploaded.</p>
       </details>
+    </div>
+  </section>
+
+  <section id="color" class="lab" hidden>
+    <div class="section-head"><h2>Color</h2><span class="tag local">in browser</span></div>
+    <div class="panel">
+      <div class="panel-head"><h3>Live preview</h3><select id="cl-view" aria-label="Preview theme"><option value="both">Side by side</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
+      <div id="cl-previews" class="columns cl-previews">
+        <div id="cl-preview-light" class="cl-preview"><div class="cl-preview-nav"><strong>☀ Light mode</strong><span>Home · About</span></div><h3>Welcome back.</h3><p>Make something useful today.</p><div class="cl-preview-card"><strong>Your workspace</strong><p>Everything in one place.</p><span class="cl-preview-button">Get started</span></div></div>
+        <div id="cl-preview-dark" class="cl-preview"><div class="cl-preview-nav"><strong>☾ Dark mode</strong><span>Home · About</span></div><h3>Welcome back.</h3><p>Make something useful today.</p><div class="cl-preview-card"><strong>Your workspace</strong><p>Everything in one place.</p><span class="cl-preview-button">Get started</span></div></div>
+      </div>
+    </div>
+    <div class="columns cl-columns">
+      <div class="panel">
+        <div class="panel-head"><h3>Theme tokens</h3><button id="cl-reset" class="secondary small" type="button">Reset</button></div>
+        <div id="cl-tokens" class="cl-tokens"><span></span><strong>☀ Light</strong><strong>☾ Dark</strong></div>
+        <label class="check"><input id="cl-link" type="checkbox"> Link accents</label>
+        <p class="muted">Select any swatch to edit; Copy records the exact color in Scratchpad History.</p>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3 id="cl-editing">Dark · Accent</h3><button id="cl-eyedropper" class="secondary small" type="button" hidden>Screen picker</button></div>
+        <div id="cl-plane" class="cl-plane" aria-hidden="true"><span id="cl-dot" class="cl-dot"></span></div>
+        <label for="cl-hue">Hue</label><input id="cl-hue" class="cl-hue" type="range" min="0" max="359" value="47">
+        <div class="columns cl-sliders"><div><label for="cl-saturation">Saturation</label><input id="cl-saturation" type="range" min="0" max="100"></div><div><label for="cl-value">Brightness</label><input id="cl-value" type="range" min="0" max="100"></div></div>
+        <label for="cl-hex">HEX</label><div class="cl-formats"><input id="cl-native" type="color" aria-label="Native color picker"><input id="cl-hex" spellcheck="false" maxlength="7" autocomplete="off"><button id="cl-copy-hex" class="secondary small" type="button">Copy HEX</button>
+        <span>RGB</span><code id="cl-rgb"></code><button id="cl-copy-rgb" class="secondary small" type="button">Copy RGB</button>
+        <span>HSL</span><code id="cl-hsl"></code><button id="cl-copy-hsl" class="secondary small" type="button">Copy HSL</button></div>
+        <p id="cl-status" class="status" role="status"></p>
+        <div class="actions"><button id="cl-other" class="secondary small" type="button">Copy to other theme</button><button id="cl-generate" class="secondary small" type="button">Generate other theme</button></div>
+        <details><summary>Color harmonies</summary><label for="cl-harmony">Harmony</label><select id="cl-harmony"><option value="analogous">Analogous</option><option value="complementary">Complementary</option><option value="triadic">Triadic</option><option value="mono">Monochromatic shades</option></select><div id="cl-harmony-swatches" class="cl-harmonies"></div><p class="muted">Choose a suggestion, then copy it using the controls above.</p></details>
+        <details><summary>Sample from image</summary><label for="cl-image">Local image (PNG, JPEG, WebP)</label><input type="file" id="cl-image" accept="image/png,image/jpeg,image/webp"><p id="cl-image-status" class="status" role="status">Up to 10 MiB; preview sampled locally at up to 1024 pixels per side.</p><canvas id="cl-image-preview" class="cl-image" hidden></canvas></details>
+      </div>
+    </div>
+    <div class="panel cl-columns">
+      <h3>Contrast checks</h3><p class="muted">WCAG AA thresholds: 4.5:1 for normal text; 3:1 for large text and applicable non-text elements. Individual checks are not a full accessibility audit.</p>
+      <div class="columns"><div><strong>☀ Light</strong><div id="cl-check-light"></div></div><div><strong>☾ Dark</strong><div id="cl-check-dark"></div></div></div>
+    </div>
+    <div class="panel cl-columns">
+      <div class="panel-head"><h3>Export both themes</h3><select id="cl-format" aria-label="Export format"><option value="css">CSS variables</option><option value="tailwind">Tailwind v4 CSS</option><option value="json">JSON tokens</option><option value="ai">AI prompt</option></select></div>
+      <textarea id="cl-output" rows="10" readonly spellcheck="false" aria-label="Exported theme tokens"></textarea>
+      <div class="actions"><button id="cl-copy-all" type="button">Copy theme system</button></div>
+      <textarea id="cl-manual" rows="4" readonly hidden aria-label="Clipboard fallback: select and copy color output"></textarea>
+      <details><summary>Import existing theme</summary><label for="cl-input">JSON or CSS variables (both modes)</label><textarea id="cl-input" rows="5" maxlength="20000" spellcheck="false" placeholder="Paste an exported theme or matching semantic HEX tokens"></textarea><div class="actions"><button id="cl-import" type="button" class="secondary">Import and replace</button></div><p id="cl-import-status" class="status" role="status"></p></details>
     </div>
   </section>
 

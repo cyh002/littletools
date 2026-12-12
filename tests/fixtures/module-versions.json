@@ -1,7 +1,7 @@
 {
  "js/app.js": {
-  "v": 62,
-  "sha": "4d8e4b58f2070e65"
+  "v": 64,
+  "sha": "806528ec8d7fd7d4"
  },
  "js/csv.js": {
   "v": 3,
@@ -34,6 +34,18 @@
  "js/labs/calc.js": {
   "v": 4,
   "sha": "d58c9d4fc9199f89"
+ },
+ "js/labs/clipboard.js": {
+  "v": 2,
+  "sha": "99ae63cdcc3854ee"
+ },
+ "js/labs/color-core.js": {
+  "v": 1,
+  "sha": "3cb260e59f826b01"
+ },
+ "js/labs/color.js": {
+  "v": 2,
+  "sha": "eb7a3180d2ea6121"
  },
  "js/labs/convert-core.js": {
   "v": 2,
@@ -172,8 +184,8 @@
   "sha": "05a69594fc3da08e"
  },
  "js/labs/repotree.js": {
-  "v": 2,
-  "sha": "ec1871f5de0f069e"
+  "v": 4,
+  "sha": "3ea979f9b20fd47f"
  },
  "js/labs/security-core.js": {
   "v": 2,
@@ -244,7 +256,7 @@
   "sha": "10466b408f7ef68d"
  },
  "style.css": {
-  "v": 41,
-  "sha": "bedae26d5a4656b5"
+  "v": 42,
+  "sha": "5cff29ff14d9236c"
  }
 }

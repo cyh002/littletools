@@ -127,6 +127,44 @@ try {
     await page.getByRole('button',{name:'Generate',exact:true}).click();assert.match(await page.textContent('#gen-error'),/Choose at least one/);
   });
 
+  await check('Color dual themes, export and Tree clipboard history', async () => {
+    await page.goto(TOOLS+'#color');
+    await page.getByRole('button',{name:'Edit light accent',exact:true}).click();
+    await page.fill('#cl-hex','#123456');
+    assert.equal(await page.locator('#cl-native').inputValue(),'#123456');
+    await page.getByRole('button',{name:'Copy light accent',exact:true}).click();
+    await page.getByRole('button',{name:'Copy light accent',exact:true}).filter({hasText:'Copied'}).waitFor();
+    assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'#123456');
+    await page.selectOption('#cl-format','json');
+    const tokens=JSON.parse(await page.locator('#cl-output').inputValue());
+    assert.equal(tokens.light.accent,'#123456');
+    assert.equal(tokens.dark.accent,'#D4A600');
+    await page.click('#cl-copy-all');
+    await page.click('#scratch-toggle');
+    await page.click('#scratch-history-button');
+    assert.match(await page.locator('#scratch-history-list').innerText(),/#123456/);
+    await page.click('#scratch-close');
+    await page.locator('[data-tab=tree]').click();
+    // Navigate by hash rather than reload to preserve tab-only History.
+    await page.click('#rt-copy');
+    await page.locator('#rt-copy',{hasText:'Copied'}).waitFor();
+    const plain=await page.locator('#rt-output').innerText();
+    assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),plain);
+    await page.click('#rt-markdown');
+    await page.locator('#rt-markdown',{hasText:'Copied'}).waitFor();
+    assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/^\x60\x60\x60/);
+    await page.click('#scratch-toggle');
+    await page.click('#scratch-history-button');
+    assert.match(await page.locator('#scratch-history-list').innerText(),/Tree · Copy tree/);
+    assert.match(await page.locator('#scratch-history-list').innerText(),/Tree · Copy Markdown/);
+    await page.click('#scratch-close');
+    await page.evaluate(()=>{navigator.clipboard.writeText=async()=>{throw Error('denied');};document.execCommand=()=>false;});
+    await page.click('#rt-copy');
+    await page.locator('#rt-manual').waitFor();
+    assert.equal(await page.locator('#rt-manual').inputValue(),plain);
+    await page.reload();
+  });
+
   await check('Scratchpad: non-modal navigation, tasks, clipboard and opt-in persistence', async () => {
     await page.goto(TOOLS+'#generate');
     await page.click('#scratch-toggle');await page.fill('#scratch-notes','Synthetic endpoint note');
@@ -834,7 +872,7 @@ try {
     const phone = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
     await phone.route('https://challenges.cloudflare.com/turnstile/v0/api.js*', r => r.fulfill({ contentType: 'text/javascript', body: TURNSTILE }));
     const p = await phone.newPage();
-    for (const tab of ['mock', 'webhook', 'paste', 'devices', 'prompts', 'har', 'diff', 'cron', 'hash', 'data', 'algorithms', 'decode', 'instagram', 'ip-ports', 'security', 'files', 'tree']) {
+    for (const tab of ['mock', 'webhook', 'paste', 'devices', 'prompts', 'har', 'diff', 'cron', 'hash', 'data', 'algorithms', 'decode', 'instagram', 'ip-ports', 'security', 'files', 'tree', 'color']) {
       await p.goto(TOOLS + '#' + tab);
       if (['mock','webhook','paste'].includes(tab)) await p.waitForFunction(t => document.querySelector('.frame-status[data-for="' + t + '"]').hidden, tab);
       const wide = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
