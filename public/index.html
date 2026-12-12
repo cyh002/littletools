@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=64">
-  <script type="module" src="/js/app.js?v=98"></script>
+  <link rel="stylesheet" href="/style.css?v=65">
+  <script type="module" src="/js/app.js?v=99"></script>
 </head>
 <body>
 <header class="top">
@@ -1140,21 +1140,30 @@ ORDER BY total_spend DESC;</textarea>
 
   <section id="algorithms" class="lab" hidden>
     <div class="section-head"><h2>Algorithms</h2><span class="tag local">in browser</span></div>
-    <div class="columns">
+    <div id="al-directory">
+      <label for="al-search">What do you want to do?</label>
+      <input id="al-search" type="search" placeholder="Search by goal, e.g. money, teams, probability…" autocomplete="off">
+      <div id="al-gallery" class="al-gallery"></div>
+      <p id="al-empty" class="muted" role="status" hidden>No matching algorithms. Try another search.</p>
+    </div>
+    <div id="al-workspace" hidden>
+      <button id="al-back" class="secondary small" type="button">← All algorithms</button>
+      <h3 id="al-title" class="al-work-title" tabindex="-1"></h3>
+      <p id="al-purpose" class="muted"></p>
+      <div class="al-work-flow">
       <div class="panel">
-        <label for="al-mode">Task</label><select id="al-mode"></select>
         <div id="al-source"><div class="panel-head al-input-head"><label for="al-input">CSV, TSV or JSON array</label><div class="actions tight"><button id="al-example" class="secondary small" type="button">Example</button><button id="al-clear" class="secondary small" type="button">Clear</button></div></div>
         <select id="al-from" aria-label="Load a data block from the Scratchpad"></select>
         <textarea id="al-input" rows="8" spellcheck="false" autocomplete="off" placeholder="Paste data with headers"></textarea>
         <label class="cv-drop" for="al-file"><strong>Open data file</strong><span class="muted">CSV · TSV · JSON · 1 MiB</span></label><input id="al-file" class="cv-file" type="file" accept=".csv,.tsv,.json,.txt,text/csv,application/json,text/plain">
         <div id="al-other-box" hidden><label for="al-other">List B · paste with headers</label><textarea id="al-other" rows="6" spellcheck="false" autocomplete="off"></textarea></div>
-        </div><div id="al-controls"></div><p id="al-status" class="status" role="status"></p>
+        </div><p id="al-description" class="muted al-control-hint"></p><div id="al-controls"></div><p id="al-status" class="status" role="status"></p>
       </div>
       <div class="panel">
         <div class="panel-head"><h3>Results</h3><span class="pill ok">Live</span></div>
-        <p id="al-description" class="muted"></p>
         <div id="al-results"></div>
       </div>
+    </div>
     </div>
   </section>
 
