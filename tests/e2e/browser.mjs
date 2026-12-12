@@ -149,6 +149,28 @@ try {
     await page.getByRole('button',{name:'Generate',exact:true}).click();assert.match(await page.textContent('#gen-error'),/Choose at least one/);
   });
 
+  await check('Git: history-preserving revert, reset, HEAD and multi-commit rewrite', async () => {
+    await page.goto(TOOLS+'#git');await page.click('#gg-sample');
+    const node=id=>page.locator('[data-commit='+id+']');
+    await node('e').dragTo(node('d'));
+    assert.match(await page.inputValue('#gg-commands'),/git revert --no-edit 'e'/);
+    assert.equal(await page.locator('.gg-equivalent').innerText(),'≈ d');
+    assert.equal(await page.locator('.gg-node').count(),6);
+    assert.equal(await page.locator('.gg-head-node').getAttribute('data-commit'),'preview-6');
+    await page.selectOption('#gg-op','reset');
+    assert.equal(await page.locator('.gg-head-node').getAttribute('data-commit'),'d');
+    assert.ok(await node('e').evaluate(e=>e.classList.contains('gg-faded')));
+    await page.click('#gg-undo');
+    await page.locator('.gg-head-pin').dragTo(node('d'));
+    assert.match(await page.inputValue('#gg-commands'),/switch --detach 'd'/);
+    await page.click('#gg-head-apply');
+    assert.equal(await page.locator('.gg-head-node').getAttribute('data-commit'),'d');
+    await page.click('#gg-multi');await node('d').click();await node('e').click();await page.click('#gg-multi');
+    await page.selectOption('#gg-op','fixup');assert.match(await page.inputValue('#gg-todo'),/fixup e/);
+    await page.click('#gg-copy-todo');assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/fixup e/);
+    await page.click('#gg-undo');await page.click('#gg-sample');
+  });
+
   await check('Git: drag any commit onto an intermediate commit and copy instructions', async () => {
     await page.goto(TOOLS+'#git');await page.click('#gg-sample');
     assert.equal(await page.locator('.gg-node[draggable=true]').count(),5);

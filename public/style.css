@@ -1311,3 +1311,18 @@ button.wc-rank[aria-pressed=true] .wc-rank-label{font-weight:700;text-decoration
 
 #gg-panel .gg-node.gg-drop{outline:3px dashed currentColor;outline-offset:3px;}
 #gg-connection:empty{display:none;}
+
+#gg-panel .gg-head-pin.secondary{position:absolute;transform:translateX(-50%);padding:1px 5px;min-height:21px;font-size:10px;line-height:16px;color:var(--gold-text,#e8a52a);border:1px solid var(--gold,#e8a52a);background:var(--field);white-space:nowrap;cursor:grab;z-index:2}
+#gg-panel .gg-node.gg-head-node{border:2px solid var(--gold,#e8a52a);border-radius:50%;}
+#gg-panel .gg-node.gg-faded,.gg-faded,.gg-removed{opacity:.42;}
+.gg-removed{text-decoration:line-through;}
+.gg-equivalent{position:absolute;transform:translateX(-50%);font-size:11px;opacity:.45;white-space:nowrap;pointer-events:none;}
+.gg-insert{position:absolute;transform:translate(-50%,-50%);width:22px;height:34px;display:grid;place-items:center;color:var(--muted);opacity:.12;cursor:copy;}
+.gg-insert.gg-drop,.gg-insert:hover{opacity:1;outline:2px dashed currentColor;}
+.gg-surface.gg-drop{outline:2px dashed var(--gold,#e8a52a);outline-offset:-3px;}
+#gg-panel .gg-node.gg-new{font-weight:bold;}
+
+#gg-panel .gg-tip-name{display:flex;align-items:center;gap:3px;max-width:180px;overflow:visible;pointer-events:auto;white-space:nowrap;}
+#gg-panel .gg-tip-button.secondary,#gg-panel .gg-tip-preview{font-size:10px;line-height:15px;min-height:17px;padding:0 4px;max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:none;}
+#gg-panel .gg-tip-button.secondary{cursor:grab;}
+#gg-panel .gg-tip-preview{opacity:.8;}

@@ -18,7 +18,7 @@ export function layout(state){
   const commits=ordered(state.commits), lanes=new Map();
   state.branches.forEach((b,i)=>{for(const id of ancestors(state,b.tip))if(!lanes.has(id))lanes.set(id,i);});
   const columns=new Map(),lastByLane=new Map();
-  return commits.map(c=>{const lane=lanes.get(c.id)??0;const column=Math.max(0,(lastByLane.get(lane)??-1)+1,...c.parents.filter(p=>columns.has(p)).map(p=>columns.get(p)+1));columns.set(c.id,column);lastByLane.set(lane,column);return {...c,column,x:32+column*62,y:32+lane*58,lane};});
+  return commits.map(c=>{const lane=lanes.get(c.id)??state.laneHints?.get(c.id)??0;const column=Math.max(0,(lastByLane.get(lane)??-1)+1,...c.parents.filter(p=>columns.has(p)).map(p=>columns.get(p)+1));columns.set(c.id,column);lastByLane.set(lane,column);return {...c,column,x:32+column*62,y:32+lane*58,lane};});
 }
 export function commandFor(kind,source,target){
   const a=quote(source),b=quote(target);
@@ -31,7 +31,7 @@ export function operation(state,kind,source,target){
   const a=state.branches.find(b=>b.name===source), b=state.branches.find(b=>b.name===target);
   if(!b||!a||a===b)throw Error('Select two different branches.');
   const next=structuredClone(state), dest=next.branches.find(x=>x.name===target), src=next.branches.find(x=>x.name===source);
-  const add=(parents,message)=>{let id='preview-'+(next.commits.length+1);while(next.commits.some(c=>c.id===id))id+='x';next.commits.push({id,parents,message});return id;};
+  const add=(parents,message,meta={})=>{let id='preview-'+(next.commits.length+1);while(next.commits.some(c=>c.id===id))id+='x';next.commits.push({id,parents,message,...meta});return id;};
   const qa=quote(a.name),qb=quote(b.name), before=ancestors(state,b.tip), from=ancestors(state,a.tip);
   let commands='',note='';
   if(kind==='merge'){
@@ -44,12 +44,12 @@ export function operation(state,kind,source,target){
     else {commands='';note='Already contained in target.';}
   }else if(kind==='rebase'){
     commands='git switch '+qa+'\ngit rebase '+qb;
-    if(!from.has(b.tip)){
+    if(before.has(a.tip)){src.tip=b.tip;}else if(!from.has(b.tip)){
       const unique=ordered(state.commits).filter(c=>from.has(c.id)&&!before.has(c.id));
       if(unique.some(c=>c.parents.some(p=>!before.has(p)&&!state.commits.some(x=>x.id===p))))throw Error('Replay range is incomplete in the loaded history.');
       if(unique.some(c=>c.parents.length>1))throw Error('Merge commits in the replay range; this simple preview does not support that rebase.');
       if(![...from].some(id=>before.has(id)))throw Error('No common ancestor in the loaded history.');
-      let tip=b.tip;for(const c of unique)tip=add([tip],c.message);src.tip=tip;
+      let tip=b.tip;for(const c of unique)tip=add([tip],c.message,{rewritten:true,origin:c.id});src.tip=tip;
       const keep=new Set(next.branches.flatMap(x=>[...ancestors(next,x.tip)]));next.commits=next.commits.filter(c=>keep.has(c.id));
     }
     note='Source commits may get new IDs; target stays unchanged.';
@@ -57,13 +57,13 @@ export function operation(state,kind,source,target){
   return {state:next,commands,note};
 }
 // Connect exact commits. Never silently move a branch which points past the selected node.
-export function nodeOperation(state,kind,from,to){
+export function nodeOperation(state,kind,from,to,sourceBranch=null,targetBranch=null){
   const a=state.commits.find(c=>c.id===from),b=state.commits.find(c=>c.id===to);
   if(!a||!b||from===to)throw Error('Select two different original commits.');
-  const existing=id=>state.branches.find(x=>x.tip===id);
+  const existing=(id,name)=>state.branches.find(x=>x.tip===id&&(!name||x.name===name));
   const used=new Set(state.branches.map(x=>x.name));
   const fresh=id=>{let name='git-plan-'+id.slice(0,12);while(used.has(name))name+='-new';used.add(name);return name;};
-  const source=existing(from),target=existing(to),sourceName=source?.name||fresh(from),targetName=target?.name||fresh(to);
+  const source=existing(from,sourceBranch),target=existing(to,targetBranch),sourceName=source?.name||fresh(from),targetName=target?.name||fresh(to);
   const checkout=(branch,name,id)=>branch?'git switch '+quote(branch.name):'git switch -c '+quote(name)+' '+quote(id);
   const ref=(branch,id)=>quote(branch?.name||id);
   const replay=kind==='rebase',destination=replay?sourceName:targetName;
