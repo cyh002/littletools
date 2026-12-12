@@ -59,7 +59,7 @@ test('cache failure nonfatal; complete special vdev failure catastrophic; scrub 
  changeDisk(p,p.aux[1],p.aux[1].disks[1],'fail');assert.equal(health(p).state,'LOST');
 });
 test('throughput and memory estimates have correct units and network cap',()=>{
- const p=mk(),v=perf(p,{read:200,write:180,iops:100,network:1});assert.equal(v.read,125);assert.equal(v.write,125);assert.equal(v.localRead,800);assert.equal(v.randR,100);
+ const p=mk(),v=perf(p,{read:200,write:180,iops:100,network:1});assert.equal(v.read,112.5);assert.equal(v.write,112.5);assert.equal(v.localRead,800);assert.equal(v.randR,100);
  const m=memory({ram:16,workload:'home',apps:0,cache:1024,block:128,unique:1,dedup:true});
  assert.equal(m.l2,.78125);assert.equal(m.ddt,2.5);assert.equal(m.target,11.28125);
 });

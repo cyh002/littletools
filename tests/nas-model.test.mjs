@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as M from '../public/js/labs/nas-model.js';
 const opt={fill:.5,speed:150};
-const newT=(platform='truenas',n=8)=>M.topology(platform,n);
+const newT=(platform='truenas',n=8)=>{const t=M.topology(platform,n);for(const d of M.members(t))d.size=8;return t;};
 const q=(t,i=0)=>t.pools[i].pool;
 const finish=(t,i=1)=>assert.ok(M.step(t,i,1e20));
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,`${a} != ${b}`);
@@ -66,9 +66,21 @@ test('reserved device failure cancels operation, independent disk identities rem
 test('new NAS enclosures start with four free drives and can grow',()=>{
  for(const platform of ['', 'truenas', 'unraid']){
   const t=M.topology(platform);
-  assert.equal(M.members(t).length,4);
+  assert.equal(M.members(t).length,4);assert.ok(M.members(t).every(d=>d.size===4));
   assert.equal(t.pools.length,0);
   assert.ok(M.addDisk(t,8));
   assert.equal(M.members(t).length,5);
  }
+});
+
+test('network sizing and native array sequential estimate',()=>{
+ const o={read:180,write:160,iops:100,media:'hdd'};
+ for(const [type,r,w,net] of [['raidz1',540,480,5],['raidz2',360,320,5],['zstripe',720,640,10],['unraid1',180,32,2.5]]){
+  const t=M.topology(type.startsWith('unraid')?'unraid':'truenas');
+  assert.ok(M.assign(t,[1,2,3,4],type,4));
+  const f=M.perf(q(t),o);assert.equal(f.localRead,r);assert.equal(f.localWrite,w);assert.equal(M.recommendedNetwork(r,w),net);
+ }
+ assert.equal(M.recommendedNetwork(112.5,90),1);
+ assert.equal(M.recommendedNetwork(112.6,90),2.5);
+ assert.equal(M.recommendedNetwork(1126,90),null);
 });

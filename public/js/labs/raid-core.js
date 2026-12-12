@@ -100,7 +100,7 @@ export function perf(pool,opts){
  }
  seqR+=r*read;seqW+=w*write;randR+=rr*iops;randW+=rw*iops;
  }
- const cap=network>0?network*125:Infinity;
+ const cap=network>0?network*112.5:Infinity;
  // Estimates describe healthy, balanced, uncached workloads, never guarantee degraded I/O.
  return {read:Math.min(seqR,cap),write:Math.min(seqW,cap),localRead:seqR,localWrite:seqW,randR,randW,available:!h.unavailable&&!h.partial,nominal:h.state!=='ONLINE'};
 }
