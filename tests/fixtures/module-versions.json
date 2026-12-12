@@ -1,7 +1,7 @@
 {
  "js/app.js": {
-  "v": 76,
-  "sha": "0e7c1bbb5d84cbdb"
+  "v": 77,
+  "sha": "835e90926d1d2b1e"
  },
  "js/csv.js": {
   "v": 3,
@@ -116,8 +116,8 @@
   "sha": "3854b02f0b09b9c7"
  },
  "js/labs/generate.js": {
-  "v": 7,
-  "sha": "2fd86d4613d043b8"
+  "v": 8,
+  "sha": "233f5f3a5f1b27e2"
  },
  "js/labs/har-core.js": {
   "v": 3,
@@ -244,12 +244,12 @@
   "sha": "1092a870ef846695"
  },
  "js/labs/word-core.js": {
-  "v": 1,
-  "sha": "1067d63ea446a2a6"
+  "v": 2,
+  "sha": "72e39062ecf5a146"
  },
  "js/labs/word.js": {
-  "v": 2,
-  "sha": "d31d09ee28c0e7dd"
+  "v": 3,
+  "sha": "d44775e039b48943"
  },
  "js/pdf-security-worker.js": {
   "v": 4,
@@ -288,7 +288,7 @@
   "sha": "10466b408f7ef68d"
  },
  "style.css": {
-  "v": 51,
-  "sha": "579eb4c3c452fc5c"
+  "v": 52,
+  "sha": "91554778bb91890a"
  }
 }
