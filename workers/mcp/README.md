@@ -50,3 +50,31 @@ Check [config](https://mcp.chriscyanya.com/config) for enabled status and [versi
 
 ## Verification before enabling
 Run npm test. The current browser replica does not include Mock MCP. Manually check a real Turnstile creation, WebSocket, Claude Code/Inspector/gateway discovery and tools/call, JSON and SSE, auth rejection, 429, live edits, delete/expiry, mobile layout and disabled state. No production deployment or conformance claim until checked.
+
+## Private agent workbench (separate from Mock MCP)
+
+The experimental owner-only endpoint is `https://mcp.chriscyanya.com/workbench` using stateless 2025 Streamable HTTP JSON responses and the legacy initialize handshake. It is disabled unless `WORKBENCH_ENABLED=true` and a 64-character lowercase hex `WORKBENCH_TOKEN` secret are set on **littletools-mcp**. No OAuth, public registration, standalone SSE, modern 2026 protocol or unrestricted proxy. Browser tabs and their Turnstile flow are unchanged. Use a client that supports custom bearer headers and legacy negotiation. Do not put the owner key in prompts, URLs, git, browser storage or tool arguments. The short-lived mock/webhook owner tokens returned by tools are disposable, but can appear in agent traces.
+
+### Owner setup and release gate
+
+1. Deploy the existing mock and webhook Workers first, in the same account, with their existing public enablement and safety limits intact. The MCP Worker binds their existing Durable Objects by script name; no extra DO migrations or paid services.
+2. Generate a random key privately (for example `openssl rand -hex 32`). Run `npx wrangler secret put WORKBENCH_TOKEN --config workers/mcp/wrangler.toml` and enter the value at the prompt. Do not commit it. Add WAF rate limiting for `/workbench` (owner-only traffic, e.g. 30/minute) before enabling; the existing lab creation and per-session limits still apply.
+3. Deploy MCP via the usual pipeline; set runtime variable `WORKBENCH_ENABLED=true` only in a controlled owner test. Run `LITTLETOOLS_MCP_TOKEN` as an environment variable with `node scripts/workbench-smoke.mjs` (does not print tokens). Also connect the actual intended MCP client and repeat the mock and webhook workflow. Disable immediately on failure or if not in use. No compatibility or deployment claim until verified.
+4. Configure the client's remote URL above, transport Streamable HTTP, and `Authorization: Bearer <owner key>` via its secure credential configuration. If the client requires OAuth or modern-only MCP, use the existing REST/browser tools instead.
+
+### Tool workflow
+
+- `mock_create` accepts the same literal routes as Mock API and returns an ID, disposable owner token, base URL and expiry. `mock_list_endpoints` inspects that owned session, `mock_update_response` replaces its full route list, and `mock_delete_endpoint` deletes the entire session. Mock responses are fixed, not a stateful database.
+- `http_request` executes actual HTTPS calls only to the temporary mock and webhook route patterns on the two LittleTools hosts; no other URLs, custom credentials, arbitrary headers, redirects or private networking. JSON request body up to 8 KiB; response read capped at 24 KiB. HTTP errors remain visible as test results.
+- `webhook_create` creates a synthetic session in shape or preview mode. `webhook_probe` temporarily connects a listener, sends a test POST and returns the event plus HTTP response. `webhook_wait` attaches for up to ten seconds for a single live event. A browser listener cannot be connected simultaneously; calls outside a listener window are rejected by the existing Worker. No polling history, no storage, no raw capture through MCP. Sessions expire after one hour; no webhook early-delete API is provided.
+- `json_validate` parses JSON; `json_extract` uses JSON Pointer. Entire RPC input is capped at 32 KiB. SQL and other browser-only tools are intentionally not exposed.
+
+All routes and payloads must be fictional. Mock/webhook public capability URLs remain accessible to anyone who knows them. The agent can provision sessions only while the corresponding public lab is enabled. Existing registry, hourly/daily/active and per-session quotas are reused; creation by MCP uses one owner bucket. The private endpoint is not a general-purpose enterprise integration service.
+
+### Interview rehearsal
+
+Ask an agent to create GET /customers/123 and GET /orders/456 plus POST /refunds with synthetic responses, request each route, replace the refund response with a 429, observe the status, then delete the mock session. Create a shape-mode webhook and probe it with a sample refund event. Explain that retries, idempotency and approval are application concerns, not implemented by a fixed mock. This is a diagnostic tool, not a production refund system.
+
+### Scope decision
+
+Friction-first estimate: utility 9/10, friction 8/10, configurability 9/10, simplicity 7/10, reproducibility 8/10; weighted 84/100 (judgment, not measured demand). The repeated use is provisioning and varying mock routes and observing failures from the agent itself, instead of manually copying between three existing tabs or writing disposable scripts. No new browser tab, SDK dependency, public quota increase, persisted payloads or arbitrary HTTP proxy. Existing Endpoint Lab remains the browser interface for arbitrary authorized endpoints.
