@@ -9,7 +9,7 @@
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css?v=62">
-  <script type="module" src="/js/app.js?v=93"></script>
+  <script type="module" src="/js/app.js?v=95"></script>
 </head>
 <body>
 <header class="top">
@@ -39,7 +39,6 @@
     <a href="#cost" data-tab="cost"><kbd>C</kbd>Cost</a>
     <a href="#devices" data-tab="devices"><kbd>D</kbd>Devices</a>
     <a href="#convert" data-tab="convert"><kbd>X</kbd>Convert</a>
-    <a href="#har" data-tab="har"><kbd>H</kbd>HAR</a>
     <a href="#diff" data-tab="diff"><kbd>F</kbd>Diff</a>
     <a href="#cron" data-tab="cron"><kbd>N</kbd>Cron</a>
     <a href="#hash" data-tab="hash"><kbd>B</kbd>Hash</a>
@@ -61,6 +60,9 @@
   <div id="http-heading" class="http-heading" hidden>
     <div class="section-head consolidated-head"><h2>HTTP</h2><div class="mock-modes" role="group" aria-label="HTTP direction"><a href="#endpoint" data-http-direction="request">Request</a><a href="#mock" data-http-direction="receive">Receive</a></div></div>
     <div id="receive-modes" class="mock-modes" role="group" aria-label="Receive type" hidden><a href="#mock" data-mock-mode="mock">API</a><a href="#mcp" data-mock-mode="mcp">MCP</a><a href="#webhook" data-mock-mode="webhook">Webhooks</a></div>
+  </div>
+  <div id="json-heading" class="section-head consolidated-head" hidden>
+    <h2>JSON</h2><div class="mock-modes" role="group" aria-label="JSON view"><a href="#json" data-json-mode="json">JSON</a><a href="#har" data-json-mode="har">HAR</a></div>
   </div>
   <!-- 01 Generate -->
   <section id="generate" class="lab">
@@ -325,13 +327,11 @@ ORDER BY total_spend DESC;</textarea>
 
   <!-- 04 JSON -->
   <section id="json" class="lab" hidden>
-    <div class="section-head">
-      <div><h2>JSON</h2></div>
-      <span class="tag local">in browser</span>
-    </div>
+    <div class="section-head" hidden><h2>JSON</h2></div>
     <div class="columns">
       <div class="panel">
-        <label for="json-in">Input <span class="muted">Live · Ctrl+Enter</span></label>
+        <div class="panel-head"><label for="json-in">Input <span class="muted">Live · Ctrl+Enter</span></label><button id="json-open" class="secondary small" type="button">Open file</button></div>
+        <input id="json-file" type="file" accept=".json,.har,application/json" hidden>
         <textarea id="json-in" rows="14" spellcheck="false"></textarea>
         <div class="actions">
           <button id="json-format" type="button">Format</button>
@@ -929,10 +929,6 @@ ORDER BY total_spend DESC;</textarea>
   </section>
 
   <section id="har" class="lab" data-no-history hidden>
-    <div class="section-head">
-      <div><h2>HAR</h2></div>
-      <span class="tag local">in browser</span>
-    </div>
     <div class="panel hr-drop-panel" id="hr-drop-panel">
       <label class="cv-drop" for="hr-file"><strong>Drop a .har file or click</strong><span class="muted">DevTools → Network → ⤓ Export HAR (with content)</span></label>
       <input type="file" id="hr-file" class="cv-file" accept=".har,.json,application/json">

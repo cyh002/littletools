@@ -323,7 +323,7 @@ function renderChips() {
 
 // ---------- Loading ----------
 
-function load(text, name) {
+export function load(text, name) {
   try {
     const parsed = typeof text === 'string' ? JSON.parse(text.replace(/^﻿/, '')) : text;
     data = parseHar(parsed);
