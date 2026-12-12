@@ -19,6 +19,69 @@ const samples={
 const fuzzySample='Name\nJon Tan\nSara Lim\nMichael Lee\nChristopher Wong\nDaniel Chan';
 const modes={...extraModes,split:'Split & sample',rank:'Weighted ranking',fuzzy:'Fuzzy match',pref:'Preference allocation',budget:'Budget optimizer',groups:'Balanced groups',eval:'Classification'};
 const descriptions={...extraDescriptions,split:'Adjust the ratio, seed and optional class column.',rank:'Change weights and directions to compare options.',fuzzy:'Slide the similarity threshold to review accepted matches.',pref:'Change capacities to see the best available allocation.',budget:'Change the limit and require or exclude individual items.',groups:'Change group count or seed to compare team balance.',eval:'Move the threshold to see the confusion matrix and metrics change.'};
+// Discovery illustrations are static, illustrative examples, never computed user results.
+const catalog={
+ split:['Divide a list randomly','Split 10 records into 7 and 3.','random sample shuffle train test dataset percentage'],
+ rank:['Rank my options','Compare job offers by salary and flexibility.','best option compare decision score criteria weight job laptop'],
+ fuzzy:['Match similar entries','Connect John Tan with Jon Tan.','duplicate names spelling reconcile records approximate'],
+ pref:['Give people their preferred choices','Assign students to projects with limited slots.','assignment capacity matching school choices preferences'],
+ budget:['Get more value from my budget','Choose the best items without overspending.','money shopping knapsack cost purchase optimize best option'],
+ groups:['Create balanced teams','Divide players into teams with similar skill.','group generator random fair skill players teams'],
+ eval:['Check how accurate predictions are','Compare spam predictions with actual results.','classification model AI ML precision recall confusion matrix probability'],
+ availability:['Find a time to meet','Overlap everyone’s free time.','calendar schedule meeting availability time overlap'],
+ proportional:['Divide resources proportionally','Split 100 units according to contributions.','money allocation shares bonus ratio percentage distribute'],
+ expense:['Settle shared expenses','Find who owes whom after a trip.','money bills split debt friends holiday reimbursement'],
+ voting:['Choose a winner from preferences','Rank group choices for dinner.','election ballot ranked vote preference decision'],
+ monte:['Estimate possible outcomes','Estimate the chance a trip exceeds a budget.','random probability risk simulation uncertainty forecast money'],
+ outlier:['Find unusual data','Spot an unusually slow request.','anomaly statistics extreme unusual transaction data'],
+ ab:['Compare two experiments','Compare sign-up rates and plan sample size.','experiment conversion statistical significance hypothesis sample size website']
+};
+const cardOrder=['split','rank','fuzzy','pref','budget','groups','eval','availability','proportional','expense','voting','monte','outlier','ab'];
+const rect=(x,y,w,h,c='neutral')=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="3" class="'+c+'"/>';
+const label=(x,y,s,cls='')=>'<text x="'+x+'" y="'+y+'" class="'+cls+'" text-anchor="middle">'+s+'</text>';
+const line=(x,y,X,Y)=>'<path class="link" d="M'+x+' '+y+' L'+X+' '+Y+'"/>';
+const arrow=()=>'<path class="link" d="M106 52 H132 m-5 -5 l5 5 -5 5"/>';
+const dots=(x,y,count,c='neutral',step=10)=>Array.from({length:count},(_,i)=>rect(x+i*step,y,7,13,c)).join('');
+const bars=(x,y,arr)=>arr.map(([s,v,c],i)=>label(x+8,y+i*19+9,s,'small')+rect(x+20,y+i*19,v,12,c)).join('');
+const resultPart=s=>'<g class="out">'+s+'</g>';
+const demos={
+ split:()=>label(51,20,'10 records')+dots(10,33,10,'neutral',9)+arrow()+resultPart(label(178,20,'7 / 3 split','em')+dots(143,31,7,'a')+dots(143,57,3,'b')+label(177,85,'70% / 30%')),
+ rank:()=>label(51,18,'Salary + flexibility')+bars(9,28,[['A',38,'neutral'],['B',57,'neutral'],['C',47,'neutral']])+arrow()+resultPart(label(182,18,'Ranked','em')+bars(138,28,[['B',63,'a'],['C',45,'b'],['A',28,'neutral']])),
+ fuzzy:()=>label(48,18,'List A')+label(190,18,'List B')+['John Tan','Sarah Lim','David Lee'].map((s,i)=>label(48,36+i*25,s)).join('')+resultPart(['Sara Lim','Jon Tan','David Lee'].map((s,i)=>label(190,36+i*25,s)).join('')+line(83,32,153,57)+line(83,57,153,32)+line(83,82,153,82)),
+ pref:()=>label(51,16,'First choices')+['Ana → A','Ben → A','Cal → B'].map((s,i)=>label(48,35+i*24,s)).join('')+arrow()+resultPart(label(181,16,'1 slot each','em')+['A: Ana','B: Cal','C: Ben'].map((s,i)=>rect(144,22+i*24,75,19,i===2?'b':'a')+label(181,36+i*24,s)).join('')),
+ budget:()=>label(48,15,'Cost / value')+['A $40 / 9','B $30 / 8','C $20 / 7','D $35 / 1'].map((s,i)=>label(49,32+i*17,s,'small')).join('')+arrow()+resultPart(label(183,16,'$100 budget','em')+rect(144,24,77,49,'a')+label(183,44,'A + B + C')+label(183,59,'$90 · value 24')+label(183,89,'Best value')),
+ groups:()=>label(51,18,'Mixed skills')+['9','8','5','4','3','1'].map((s,i)=>rect(14+(i%3)*27,26+Math.floor(i/3)*27,23,21,'outline')+label(25+(i%3)*27,41+Math.floor(i/3)*27,s)).join('')+arrow()+resultPart(label(181,18,'Equal totals','em')+rect(142,27,79,25,'outline')+label(181,44,'9 + 5 = 14')+rect(142,58,79,25,'outline')+label(181,75,'8 + 4 + 3 + 1')+label(181,95,'Same score')),
+ eval:()=>label(50,16,'Actual / predicted')+['Spam / Spam','OK / OK','Spam / OK'].map((s,i)=>label(53,37+i*23,s,'small')).join('')+arrow()+resultPart(label(182,17,'2 of 3 correct','em')+rect(144,29,75,14,'outline')+rect(144,29,50,14,'a')+label(181,64,'✓ 2 correct')+label(181,83,'× 1 missed')),
+ availability:()=>label(51,15,'Free times')+label(13,37,'A')+rect(26,26,68,13,'a')+label(13,59,'B')+rect(44,48,57,13,'b')+label(13,81,'C')+rect(39,70,44,13,'neutral')+arrow()+resultPart(label(180,17,'Overlap','em')+rect(141,44,85,15,'outline')+rect(159,44,37,15,'a')+label(178,77,'All free')),
+ proportional:()=>label(51,16,'Contributions')+bars(9,27,[['A',60,'neutral'],['B',36,'neutral'],['C',24,'neutral']])+arrow()+resultPart(label(181,16,'100 units','em')+bars(138,27,[['A',60,'a'],['B',36,'b'],['C',24,'neutral']])+label(182,95,'50 / 30 / 20')),
+ expense:()=>label(51,17,'Paid')+['Ana $60','Ben $0','Cal $30'].map((s,i)=>label(51,37+i*23,s)).join('')+arrow()+resultPart(label(181,18,'Settle up','em')+label(181,36,'Ben')+line(181,42,181,66)+label(198,56,'$30')+label(181,80,'Ana')+label(181,98,'$30 each')),
+ voting:()=>label(51,17,'Ranked ballots')+['A › B › C','B › A › C','A › C › B'].map((s,i)=>label(51,36+i*24,s)).join('')+arrow()+resultPart(label(181,17,'Ranked result','em')+bars(137,29,[['A',63,'a'],['B',43,'b'],['C',24,'neutral']])+label(182,96,'A wins')),
+ monte:()=>label(51,17,'Possible costs')+['Flight $150–400','Hotel $80–180','Meals $40–100'].map((s,i)=>label(51,36+i*23,s,'small')).join('')+arrow()+resultPart(label(181,17,'Simulated totals','em')+[8,16,33,48,42,24,12,5].map((v,i)=>rect(141+i*10,77-v,8,v,i>5?'c':'a')).join('')+line(200,23,200,79)+label(181,95,'Over budget?')),
+ outlier:()=>label(51,18,'Request times')+[18,24,25,28,30,68].map((v,i)=>rect(10+i*15,77-v*.75,10,v*.75,'neutral')).join('')+arrow()+resultPart(label(182,18,'Unusual value','em')+[18,24,25,28,30,68].map((v,i)=>rect(140+i*15,77-v*.75,10,v*.75,i===5?'c':'a')).join('')+label(182,95,'68 ms flagged')),
+ ab:()=>label(51,17,'Sign-up rates')+label(30,37,'A 10%')+rect(13,43,34,28,'neutral')+label(75,37,'B 13%')+rect(58,43,34,37,'a')+arrow()+resultPart(label(181,17,'Compare rates','em')+label(181,40,'+3 percentage points')+label(181,61,'Is it real?')+label(181,81,'Check uncertainty'))
+};
+function filterGallery(){
+ const tokens=$('al-search').value.toLowerCase().trim().split(/\s+/).filter(Boolean);let visible=0;
+ for(const card of $('al-gallery').children){const key=card.dataset.mode;const hay=[modes[key],...catalog[key]].join(' ').toLowerCase();card.hidden=!tokens.every(t=>hay.includes(t));if(!card.hidden)visible++;}
+ $('al-empty').hidden=visible!==0;
+}
+function openAlgorithm(key){
+ $('al-directory').hidden=true;$('al-workspace').hidden=false;
+ $('al-title').textContent=catalog[key][0]+' · '+modes[key];$('al-purpose').textContent=catalog[key][1];
+ choose(key);$('al-title').focus();
+}
+function backToGallery(){
+ clearTimeout(timer);fileGeneration++;$('al-workspace').hidden=true;$('al-directory').hidden=false;
+ const card=$('al-gallery').querySelector('[data-mode="'+mode+'"]');if(card&&!card.hidden)card.focus();else $('al-search').focus();
+}
+function initGallery(){
+ for(const key of cardOrder){const [goal,example]=catalog[key];const b=el('button',undefined,'al-card');b.type='button';b.dataset.mode=key;
+ const picture=el('div');picture.innerHTML='<svg class="al-demo" viewBox="0 0 240 104" aria-hidden="true" focusable="false">'+demos[key]()+'</svg>';
+ b.append(picture.firstElementChild,el('span',goal,'al-card-title'),el('span',modes[key],'al-card-name'),el('span',example,'al-card-example'));b.onclick=()=>openAlgorithm(key);$('al-gallery').append(b);}
+ $('al-search').oninput=filterGallery;$('al-back').onclick=backToGallery;
+ filterGallery();
+}
+
 const state={};let mode='split',data=null,other=null,signature='',timer=0,outputs=[],fuzzyCache=null,fileGeneration=0;
 const root=()=> $('al-controls'), result=()=> $('al-results');
 const settings=()=>state[mode].settings;
@@ -245,17 +308,15 @@ function changed(){
 function choose(next,reset=false){
   clearTimeout(timer);fileGeneration++;mode=next;data=null;signature='';fuzzyCache=null;
   if(reset||!state[mode])state[mode]={raw:samples[mode],other:fuzzySample,settings:{}};
-  $('al-mode').value=mode;$('al-input').value=state[mode].raw;$('al-other').value=state[mode].other;
+  $('al-input').value=state[mode].raw;$('al-other').value=state[mode].other;
   $('al-source').hidden=false;$('al-other-box').hidden=mode!=='fuzzy';$('al-description').textContent=descriptions[mode];load();
 }
 export function init(){
-  const groups=[['Data & analysis',['split','fuzzy','outlier']],['Decisions',['rank','voting','budget','monte']],['Matching & allocation',['pref','groups','availability','proportional','expense']],['Evaluation',['eval','ab']]];
-  for(const [label,keys] of groups){const g=el('optgroup');g.label=label;for(const k of keys)g.append(new Option(modes[k],k));$('al-mode').append(g);}
-  $('al-mode').onchange=()=>choose($('al-mode').value);
+  initGallery();
   $('al-example').onclick=()=>choose(mode,true);
   $('al-clear').onclick=()=>{$('al-input').value='';$('al-other').value='';changed();};
   $('al-input').oninput=changed;$('al-other').oninput=changed;
   bindScratchSelect($('al-from'),b=>{$('al-input').value=b.body;changed();status('al-status','Loaded '+b.label+' from Scratchpad');});
   $('al-file').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;const gen=++fileGeneration;if(file.size>1024*1024){status('al-status','File exceeds 1 MiB.',true);return;}try{const raw=await file.text();if(gen!==fileGeneration)return;$('al-input').value=raw;changed();}catch(err){if(gen===fileGeneration)status('al-status',err.message,true);}};
-  choose('split');
 }
+
