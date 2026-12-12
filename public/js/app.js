@@ -18,7 +18,7 @@ import * as cost from './labs/cost.js?v=3';
 import * as devices from './labs/devices.js?v=3';
 import * as convert from './labs/convert.js?v=4';
 import * as prompts from './labs/prompts.js?v=2';
-import * as har from './labs/har.js?v=3';
+import * as har from './labs/har.js?v=4';
 
 import * as cronPlan from './labs/cron-plan.js?v=2';
 import * as quick from './labs/quick.js?v=7';
@@ -60,6 +60,7 @@ function show() {
   const diffMode = document.getElementById('qd-mode');
   const diffGroup = ['diff', 'instagram', 'prompts'].includes(id);
   const mockGroup = ['mock', 'mcp'].includes(id);
+  const jsonGroup = ['json', 'har'].includes(id);
   if (id === 'diff') {
     const requested = new URLSearchParams(location.hash.split('?')[1] || '').get('mode');
     diffMode.value = DIFF_MODES.includes(requested) ? requested : (DIFF_MODES.includes(diffMode.value) ? diffMode.value : 'lines');
@@ -69,13 +70,20 @@ function show() {
   const mockHeader = document.getElementById('mock-heading');
   groupHeader.hidden = !diffGroup;
   mockHeader.hidden = !mockGroup;
+  const jsonHeader = document.getElementById('json-heading');
+  jsonHeader.hidden = !jsonGroup;
+  if (jsonGroup) document.getElementById(id).before(jsonHeader);
+  for (const link of jsonHeader.querySelectorAll('[data-json-mode]')) {
+    if (link.dataset.jsonMode === id) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
   if (diffGroup) document.getElementById(id).before(groupHeader);
   if (mockGroup) document.getElementById(id).before(mockHeader);
   for (const link of mockHeader.querySelectorAll('[data-mock-mode]')) {
     if (link.dataset.mockMode === id) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  const navId = diffGroup ? 'diff' : mockGroup ? 'mock' : id;
+  const navId = diffGroup ? 'diff' : mockGroup ? 'mock' : jsonGroup ? 'json' : id;
   if (id === 'diff') quick.refreshDiff();
   for (const lab of document.querySelectorAll('.lab')) lab.hidden = lab.id !== id;
   for (const t of document.querySelectorAll('[data-tab]')) {
@@ -115,6 +123,45 @@ for (const id of ['vr-ai-json','vr-config','co-ai-json']) jsonEditor(document.ge
 document.getElementById('qd-mode').addEventListener('change', e => {
   const mode = e.target.value;
   location.hash = mode === 'instagram' ? 'instagram' : mode === 'versions' ? 'prompts' : 'diff?mode=' + mode;
+});
+// Recognize complete HAR captures before handing them to the general JSON
+// editor, so imported capture content never enters JSON copy history.
+const jsonInput = document.getElementById('json-in');
+const jsonFile = document.getElementById('json-file');
+function isHarText(text) {
+  try { return Array.isArray(JSON.parse(text.replace(/^\uFEFF/, '') )?.log?.entries); }
+  catch { return false; }
+}
+function openHar(text, name) {
+  location.hash = 'har';
+  show(); // Make the waterfall visible before it measures its width.
+  har.load(text, name);
+}
+async function openJsonFile(file) {
+  if (!file) return;
+  try {
+    const text = await file.text();
+    if (/\.har$/i.test(file.name) || isHarText(text)) openHar(text, file.name);
+    else {
+      jsonInput.value = text.replace(/^\uFEFF/, '');
+      jsonInput.dispatchEvent(new Event('input', { bubbles: true }));
+      document.getElementById('json-format').click();
+    }
+  } catch {
+    document.getElementById('json-status').textContent = 'Could not read the file.';
+  }
+}
+document.getElementById('json-open').onclick = () => jsonFile.click();
+jsonFile.addEventListener('change', () => { const file = jsonFile.files[0]; jsonFile.value = ''; openJsonFile(file); });
+jsonInput.addEventListener('paste', e => {
+  const text = e.clipboardData?.getData('text/plain');
+  if (text && isHarText(text)) { e.preventDefault(); openHar(text, 'pasted.har'); }
+});
+const jsonPanel = document.getElementById('json');
+jsonPanel.addEventListener('dragover', e => { if (Array.from(e.dataTransfer?.types || []).includes('Files')) e.preventDefault(); });
+jsonPanel.addEventListener('drop', e => {
+  const file = e.dataTransfer?.files[0];
+  if (file) { e.preventDefault(); openJsonFile(file); }
 });
 window.addEventListener('hashchange', show);
 show();
