@@ -1,7 +1,7 @@
 {
  "js/app.js": {
-  "v": 103,
-  "sha": "31ac20e751f67029"
+  "v": 104,
+  "sha": "aa2779e7e9b2919a"
  },
  "js/credential-patterns.js": {
   "v": 1,
@@ -164,8 +164,8 @@
   "sha": "9ec266377311d72a"
  },
  "js/labs/ip-ports.js": {
-  "v": 7,
-  "sha": "f65cc8a01b75cc17"
+  "v": 8,
+  "sha": "a7a23b075f9e040f"
  },
  "js/labs/json.js": {
   "v": 10,
@@ -194,6 +194,14 @@
  "js/labs/pdf-security.js": {
   "v": 3,
   "sha": "7711d60796ea225b"
+ },
+ "js/labs/policy-core.js": {
+  "v": 1,
+  "sha": "a4b77492477ffa7f"
+ },
+ "js/labs/policy.js": {
+  "v": 2,
+  "sha": "6aa3dfdaf8eca80d"
  },
  "js/labs/profile-core.js": {
   "v": 2,
@@ -316,7 +324,7 @@
   "sha": "10466b408f7ef68d"
  },
  "style.css": {
-  "v": 69,
-  "sha": "6b55ef53d885f9e0"
+  "v": 70,
+  "sha": "a720fa6f5da096ef"
  }
 }

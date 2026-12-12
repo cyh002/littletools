@@ -7,7 +7,7 @@
   <meta name="color-scheme" content="dark">
   <title>little tools · docs</title>
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=69">
+  <link rel="stylesheet" href="/style.css?v=70">
   <script type="module" src="/js/docs.js?v=4"></script>
 </head>
 <body class="docs">
@@ -557,6 +557,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
   </section>
 
   <section id="ip-ports" class="doc"><h2>Network</h2>
+    <p>In Network → Policy mapper, select a saved machine or practice host, add inbound/outbound UFW rules, pause and reorder them, and test an IPv4 TCP/UDP connection against the draft. Export additive commands for review, not a firewall replacement. In Tailscale, select source and destination tags to add or edit network grants, inspect the access matrix, and copy or import a strict JSON grants array. This is a local draft, not a live firewall or complete tailnet policy evaluator.</p>
     <p>In Homelab, add machines with addresses, SSH users and ports, descriptions, recorded services and UFW availability. Select a source and destination directly from their cards, choose an action, and copy the command for the indicated machine. Swap direction or pick an alternate address. Import or copy the inventory as JSON; it is stored in this browser, without credentials. SSH key setup generates commands to run on the source, never private keys in the browser. Ports and trust are not verified automatically; Linux commands are not executed by the site. Choose Public IP &amp; diagnostics for the existing live checks.</p>
     <p><a class="try" href="/#ip-ports">Open Network →</a> See what any site learns from your visit, and check up to six comma-separated TCP ports on your current public IP or an address configured by the site owner. Use Refresh beside Copy to remeasure the public IP and browser report without leaving the tool. Under VPN &amp; leak checks, Set baseline with VPN off, enable VPN, then Refresh and Test WebRTC. The baseline is held only in this tab. An IP change is evidence of different web egress, not proof of VPN coverage. Network-name and timezone hints are heuristic. Cloudflare estimates location from the IP.</p>
     <p>Test IPv4 and IPv6 separately. A connection to port 22 shows that a listener accepted TCP from Cloudflare. Confirm the service and review UFW rules on the host.</p>

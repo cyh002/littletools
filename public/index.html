@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=69">
-  <script type="module" src="/js/app.js?v=103"></script>
+  <link rel="stylesheet" href="/style.css?v=70">
+  <script type="module" src="/js/app.js?v=104"></script>
 </head>
 <body>
 <header class="top">
@@ -1179,7 +1179,7 @@ ORDER BY total_spend DESC;</textarea>
 
   <section id="ip-ports" class="lab" hidden>
     <div class="section-head"><h2>Network</h2></div>
-    <div class="actions tight" aria-label="Network views"><button type="button" id="hl-view" aria-pressed="true">Homelab</button><button type="button" id="hl-public" class="secondary" aria-pressed="false">Public IP &amp; diagnostics</button></div>
+    <div class="actions tight" aria-label="Network views"><button type="button" id="hl-view" aria-pressed="true">Homelab</button><button type="button" id="hl-policy-view" class="secondary" aria-pressed="false">Policy mapper</button><button type="button" id="hl-public" class="secondary" aria-pressed="false">Public IP &amp; diagnostics</button></div>
     <div id="hl-main" class="panel quick-space">
       <div class="panel-head"><h3>Machines</h3><div class="actions tight"><button type="button" id="hl-add">+ Machine</button><button type="button" id="hl-export" class="secondary small">Copy JSON</button><button type="button" id="hl-import" class="secondary small">Import</button></div></div>
       <p class="muted">Select a source and destination from your machines. Recorded ports are not live scan results.</p>
@@ -1206,6 +1206,7 @@ ORDER BY total_spend DESC;</textarea>
       </div>
       <p class="muted">Linux / OpenSSH commands only. Run in the indicated machine's terminal. Inventory stays in this browser; no credentials, remote execution or scanning.</p>
     </div>
+    <div id="hl-policy" class="panel quick-space" hidden></div>
     <div id="hl-diagnostics" hidden>
     <div class="columns">
       <div class="panel">
