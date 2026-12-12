@@ -1192,3 +1192,14 @@ button.rt-node.rt-drop { border-top:2px solid var(--gold); }
 .wc-ranks{margin:.6rem 0}
 .wc-shell p{margin:0}
 @media(max-width:540px){.wc-toolbar label{flex-wrap:wrap}.wc-reading{max-height:60vh}.wc-toolbar select{max-width:100%}}
+
+/* Touch pinning: membership color stays intact; pin marker is separate from health. */
+.rc-drive[data-pinned=true]::after {content:'📌';position:absolute;top:3px;right:3px;font-size:12px;line-height:1;pointer-events:none}
+.rc-vdev[data-pinned=true]>.rc-vdev-label::after {content:' 📌';font-size:12px}
+#raid .rc-vdev,#raid .rc-canvas,#raid .rc-legend {touch-action:manipulation}
+@media(pointer:coarse){
+ #raid .rc-drive,#raid .rc-vdev-label,#raid .rc-chip {user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+ #raid .rc-vdev-label,#raid .rc-chip {min-height:44px}
+ #raid .rc-vdev-label {width:100%}
+ #raid .rc-actions button,#raid .rc-tools button,#raid .rc-mode button,#raid .rc-context-head button {min-height:44px}
+}
