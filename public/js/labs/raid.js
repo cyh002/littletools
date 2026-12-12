@@ -8,7 +8,8 @@ const ssdIcon='<svg viewBox="0 0 36 40" aria-hidden="true"><rect x="2" y="2" wid
 const icon='<svg viewBox="0 0 36 40" aria-hidden="true"><rect x="2" y="2" width="32" height="36" rx="4" fill="#242831" stroke="#87909d"/><circle cx="18" cy="16" r="10" fill="#161a20" stroke="#aab1bd"/><circle cx="18" cy="16" r="3" fill="#aab1bd"/><path d="M29 29L19 17" stroke="#b9c2cf" stroke-width="2"/><path d="M7 33H29" stroke="#87909c" stroke-width="2"/></svg>';
 const short=t=>({unraid0:'Unraid array · no parity',unraid1:'Unraid array · 1 parity',unraid2:'Unraid array · 2 parity',bsingle:'Btrfs Single',b0:'Btrfs RAID 0',b1:'Btrfs RAID 1',b1c3:'Btrfs RAID 1C3',b1c4:'Btrfs RAID 1C4',b10:'Btrfs RAID 10',span:'JBOD span',zstripe:'Stripe',zmirror:'Mirror',raidz1:'RAIDZ1',raidz2:'RAIDZ2',raidz3:'RAIDZ3',draid1:'dRAID1',draid2:'dRAID2',draid3:'dRAID3',raid01:'RAID 0+1'})[t]||'RAID '+t.slice(4);
 const isZ=p=>layouts[p.pool.type].z;
-const name=p=>isZ(p)?'ZFS '+p.id:short(p.pool.type)+' · '+p.id;
+const standalone=p=>p.pool.type==='zstripe'&&p.pool.groups.length===1&&p.pool.groups[0].disks.length===1;
+const name=p=>standalone(p)?'ZFS '+p.id+' · Standalone':isZ(p)?'ZFS '+p.id:short(p.pool.type)+' · '+p.id;
 const hue=p=>p.id<=colors.length?colors[p.id-1]:'hsl('+((p.id*137.508)%360).toFixed(2)+' 62% '+(p.id%2?45:64)+'%)';
 const allGroups=p=>[...p.pool.groups,...p.pool.aux];
 const role=g=>g.dedup?'Dedup':g.role?({cache:'L2ARC',log:'SLOG',special:'Special'})[g.role]:short(g.type);
@@ -67,6 +68,10 @@ export function init(){
   try{if(!fn()){restore(before);report('Unavailable for this selection or state.');draw();return false;}save(before);touchPinned=false;lastTap=null;lastGroup=null;const sentence=transitions(before,msg);log(sentence);record(sentence);if(!keep)activeMenu=null;report(sentence);draw();return true;}
   catch(e){restore(before);report(e.message);draw();return false;}
  }
+ // Lifecycle operations populate the starting layout atomically with the requested action.
+ // The pre-action snapshot remains available for Undo and restoring the starting layout.
+ function lifecycle(fn){if(t.mode==='design'){baseline=snapshot();t.mode='simulate';}return fn();}
+ function liveModel(){const copy=structuredClone(t);copy.mode='simulate';return copy;}
  function selectedIds(){return [...selected].sort((a,b)=>a-b);}
  function clearPin(){touchPinned=false;lastTap=null;lastGroup=null;}
  function selection(ids,view=null){selected=new Set(ids);inspect=view;groupRefs=view?[view]:[];if(!ids.length){clearPin();multi=false;}activeMenu=null;report('');draw();}
@@ -90,7 +95,7 @@ export function init(){
   const additive=e.ctrlKey||e.metaKey||multi||touchPinned;
   if(e.shiftKey&&anchor!==null){const order=[...$('bays').querySelectorAll('[data-disk]')].map(b=>Number(b.dataset.disk));const a=order.indexOf(anchor),b=order.indexOf(id);if(a>=0&&b>=0)for(const x of order.slice(Math.min(a,b),Math.max(a,b)+1))selected.add(x);}
   else if(additive){selected.has(id)?selected.delete(id):selected.add(id);anchor=id;}
-  else{selected=selected.size===1&&selected.has(id)?new Set():new Set([id]);anchor=id;groupRefs=[];}
+  else{selected=!inspect&&selected.size===1&&selected.has(id)?new Set():new Set([id]);anchor=id;groupRefs=[];}
   syncRefs();activeMenu=null;report('');draw();if(!touchInput)$('bays').querySelector('[data-disk="'+id+'"]')?.focus({preventScroll:true});
  }
  function groupView(p,g=null,e=null){
@@ -120,7 +125,7 @@ export function init(){
   if(source.d.spare){act('Hot spare D'+fromId+' activated.',()=>activateSpare(t,targetId,fromId,opts()));return;}
   if(target.d.activeSpare&&canReturn(t,targetId,fromId)){act('Replacing active spare D'+targetId+'.',()=>returnSpare(t,targetId,fromId,opts()));return;}
   if(['failed','offline'].includes(target.d.state)){act('Replacing D'+targetId+' with D'+fromId+'.',()=>replaceWith(t,targetId,fromId,opts()));return;}
-  if(canExtend(t,targetId,fromId)){act('Extending '+name(target.p)+' with D'+fromId+'.',()=>extend(t,targetId,fromId,opts()));return;}
+  if(canExtend(liveModel(),targetId,fromId)){act('Extending '+name(target.p)+' with D'+fromId+'.',()=>lifecycle(()=>extend(t,targetId,fromId,opts())));return;}
   report('No supported extension for this selection. Add a matching vdev, or select a missing member for replacement.');
  }
  function bay(d,p=null,g=null){
@@ -151,7 +156,7 @@ export function init(){
   for(const {p,g,i} of vdevs){
    const v=el('div',undefined,'rc-vdev');v.style.setProperty('--member',hue(p));v.dataset.vdev=p.id+'-'+i;
    v.dataset.selected=String(groupRefs.some(r=>r.pid===p.id&&(r.g===i||r.g===null)));v.dataset.pinned=String((touchPinned||multi)&&v.dataset.selected==='true');
-   const header=button('ZFS '+p.id+' · '+role(g),e=>groupView(p,g,e),'rc-vdev-label');
+   const header=button('ZFS '+p.id+' · '+(standalone(p)?'Standalone':role(g)),e=>groupView(p,g,e),'rc-vdev-label');
    header.setAttribute('aria-pressed',v.dataset.selected);v.onclick=e=>{if(e.target===v||e.target.classList.contains('rc-vdev-drives'))groupView(p,g,e);};
    const row=el('div',undefined,'rc-vdev-drives');for(const d of g.disks)row.append(bay(d,p,g));
    v.append(header,row);frag.append(v);
@@ -176,8 +181,8 @@ export function init(){
  }
  function allocationMenu(host,ids,target=null){
   const options=compatible(t,ids).filter(o=>target===null||canAdd(t,target,o)),list=el('div',undefined,'rc-actions');
-  const perform=(o,dc=3,ds=1)=>act((target?'Added matching vdev to ZFS '+target:'Created '+o.label)+'.',()=>{if(!assign(t,ids,o.type,o.width,target,dc,ds))return false;const p=target?t.pools.find(p=>p.id===target):t.pools.at(-1);inspect={pid:p.id,g:null};groupRefs=[inspect];selected=new Set(allGroups(p).flatMap(g=>g.disks.map(d=>d.id)));return true;});
-  const addOption=o=>{const b=button((target?'Add ':'')+short(o.type),()=>perform(o));b.dataset.layout=o.type;b.dataset.target=target??'new';return b;};
+  const perform=(o,dc=3,ds=1)=>act((target?'Added matching vdev to ZFS '+target:'Created '+o.label)+'.',()=>{if(!assign(t,ids,o.type,o.width,target,dc,ds))return false;const p=target?t.pools.find(p=>p.id===target):t.pools.at(-1);multi=false;inspect={pid:p.id,g:null};groupRefs=[inspect];selected=new Set(allGroups(p).flatMap(g=>g.disks.map(d=>d.id)));return true;});
+  const addOption=o=>{const standaloneLabel=target===null&&ids.length===1&&(o.type==='zstripe'||o.type==='bsingle');const b=button(standaloneLabel?(o.type==='zstripe'?'JBOD · single-disk ZFS':'JBOD · single-disk Btrfs'):(target?'Add ':'')+short(o.type),()=>perform(o));b.dataset.layout=o.type;b.dataset.target=target??'new';return b;};
   const ordinary=options.filter(o=>!o.type.startsWith('draid'));
   if(t.platform==='unraid'&&target===null){
    for(const [prefix,title] of [['unraid','Native array'],['b','Btrfs pool'],['zfs','ZFS pool']]){const os=ordinary.filter(o=>prefix==='zfs'?layouts[o.type].z:o.type.startsWith(prefix));if(os.length){const row=el('div',undefined,'rc-layout-family');row.append(el('span',title,'muted'));const a=el('div',undefined,'rc-actions');for(const o of os)a.append(addOption(o));row.append(a);list.append(row);}}
@@ -208,13 +213,13 @@ export function init(){
    }
   }
   if(xs.every(x=>x.free&&x.d.spare&&x.d.state==='online'))actions.append(button('Return to unallocated',()=>act('Unassigned hot spare.',()=>setSpare(t,ids,false))));
-  if(groupRefs.length>=2&&t.mode==='design'&&combine(structuredClone(t),groupRefs))actions.append(button('Combine into ZFS pool',()=>act('Combined matching staged vdevs into a pool.',()=>{if(!combine(t,groupRefs))return false;inspect=null;groupRefs=[];return true;})));
+  if(groupRefs.length>=2&&t.mode==='design'&&combine(structuredClone(t),groupRefs))actions.append(button('Combine into ZFS pool',()=>act('Combined matching staged vdevs into a pool.',()=>{if(!combine(t,groupRefs))return false;multi=false;inspect=null;groupRefs=[];return true;})));
   const occupied=xs.filter(x=>x.p);
   if(free.length===1&&occupied.length){
    const f=free[0],p=occupied[0].p,same=occupied.every(x=>x.p===p);
    const g=occupied[0].g,id=occupied[0].d.id;
-   if(same&&canAddParity(t,p.id,f))actions.append(button('Add parity D'+f,()=>act('Adding parity D'+f+'.',()=>addParity(t,p.id,f,opts()))));
-   if(same&&occupied.every(x=>x.g===g)&&canExtend(t,id,f))actions.append(button(isZ(p)?g.kind==='parity'?'Extend '+role(g):'Attach mirror member':'Extend '+name(p),()=>act('Extending with D'+f+'.',()=>extend(t,id,f,opts()))));
+   if(same&&canAddParity(liveModel(),p.id,f))actions.append(button('Add parity D'+f,()=>act('Adding parity D'+f+'.',()=>lifecycle(()=>addParity(t,p.id,f,opts())))));
+   if(same&&occupied.every(x=>x.g===g)&&canExtend(liveModel(),id,f))actions.append(button(isZ(p)?g.kind==='parity'?'Extend '+role(g):'Attach mirror member':'Extend '+name(p),()=>act('Extending with D'+f+'.',()=>lifecycle(()=>extend(t,id,f,opts())))));
    if(occupied.length===1){
     const d=occupied[0].d;
     if(canReturn(t,d.id,f))actions.append(button('Replace active spare',()=>act('Replacing active spare D'+d.id+'.',()=>returnSpare(t,d.id,f,opts()))));
@@ -227,12 +232,12 @@ export function init(){
    const {d,p,g}=single;
    if(!p&&d.state!=='reserved')actions.append(button('Remove drive',()=>act('Removed D'+d.id+'.',()=>{t.free=t.free.filter(x=>x.id!==d.id);selected.clear();return true;})));
    if(!sim&&p&&p.pool.type.startsWith('unraid')&&d.role==='data')for(const q of g.disks.filter(q=>q.role==='parity'))if(selectParity(structuredClone(t),d.id,q.id))actions.append(button('Swap parity with D'+q.id,()=>act('Changed parity assignment.',()=>selectParity(t,d.id,q.id))));
-   if(sim&&d.state==='online'&&!p?.pool.lost)actions.append(button('Disconnect',()=>act('D'+d.id+' disconnected.',()=>diskAction(t,d.id,'disconnect'))));
+   if(d.state==='online'&&!p?.pool.lost)actions.append(button('Disconnect',()=>act('D'+d.id+' disconnected.',()=>lifecycle(()=>diskAction(t,d.id,'disconnect')))));
    if(sim&&d.state==='offline'&&(!p?.pool.lost||p?.pool.type.startsWith('unraid')))actions.append(button('Reconnect',()=>act('D'+d.id+' reconnected.',()=>diskAction(t,d.id,'reconnect'))));
-   if(sim&&['online','offline','rebuilding','copyback','reserved'].includes(d.state)&&(!p?.pool.lost||p?.pool.type.startsWith('unraid')))actions.append(button('Fail drive',()=>{
-    if(!act('D'+d.id+' failed.',()=>diskAction(t,d.id,'fail')))return;
+   if(['online','offline','rebuilding','copyback','reserved'].includes(d.state)&&(!p?.pool.lost||p?.pool.type.startsWith('unraid')))actions.append(button('Fail drive',()=>{
+    if(!act('D'+d.id+' failed.',()=>lifecycle(()=>diskAction(t,d.id,'fail'))))return;
     if(p&&$('auto').checked&&!health(p.pool).lost){const s=t.free.find(s=>s.spare&&s.spareFor===p.id&&s.state==='online'&&s.size>=d.size);if(s)act('Hot spare D'+s.id+' activated.',()=>{if(!activateSpare(t,d.id,s.id,opts()))return false;selected=new Set([s.id]);return true;});}
-   }));
+   },'secondary small rc-fail'));
    if(sim&&['failed','offline','distributed'].includes(d.state)&&canReplace(t,d.id,d.size)){
     actions.append(button('Put in drive',()=>fieldEdit(actions,'Replacement TB',d.size,v=>act('Replacement '+fmt(v)+' TB inserted for D'+d.id+'.',()=>replace(t,d.id,v,opts())),{min:d.size})));
     if(p&&isZ(p))for(const s of t.free.filter(s=>s.spare&&s.spareFor===p.id&&s.state==='online'&&s.size>=d.size))actions.append(button('Use spare D'+s.id,()=>act('Hot spare D'+s.id+' activated.',()=>{if(!activateSpare(t,d.id,s.id,opts()))return false;selected=new Set([s.id]);return true;})));
@@ -243,7 +248,8 @@ export function init(){
   const same=xs[0].p&&xs.every(x=>x.p===xs[0].p)?xs[0].p:null;
   if(same&&!same.pool.job){
    if(!sim&&inspect)actions.append(button(inspect.g!==null?'Dissolve vdev':'Dissolve pool',()=>ungroup(same,inspect.g)));
-   if(sim&&!health(same.pool).unavailable&&!health(same.pool).lost)actions.append(button(same.pool.type.startsWith('unraid')?'Parity check':'Scrub pool',()=>act('Maintenance started.',()=>startScrub(same.pool,opts().fill,opts().speed))));
+   if(sim&&inspect)host.append(el('p','Populated layout: use Undo or restore the starting layout in Advanced to regroup drives.','muted'));
+   if(!health(same.pool).unavailable&&!health(same.pool).lost)actions.append(button(same.pool.type.startsWith('unraid')?'Parity check':'Scrub pool',()=>act('Maintenance started.',()=>lifecycle(()=>startScrub(same.pool,opts().fill,opts().speed)))));
   }
   if(!actions.children.length)actions.remove();
  }
@@ -337,20 +343,20 @@ export function init(){
   groupRefs=groupRefs.filter(r=>t.pools.some(p=>p.id===r.pid&&(r.g===null||allGroups(p)[r.g])));
   $('platform').value=t.platform;$('platform').disabled=preview!==null;
   const ready=!!t.platform;
-  for(const k of ['bays','legend','overview','mode','tools','settings'])$(k).hidden=!ready;
+  for(const k of ['bays','legend','overview','tools','settings'])$(k).hidden=!ready;
   $('settings').inert=preview!==null;$('media').disabled=preview!==null;$('media').textContent='Speed: '+($('media').value==='ssd'?'SSD':'HDD');$('speed-controls').hidden=!ready;
-  $('design').setAttribute('aria-pressed',String(t.mode==='design'));$('simulate').setAttribute('aria-pressed',String(t.mode==='simulate'));
-  for(const k of ['design','simulate','record','reset'])$(k).disabled=preview!==null;
+  $('restart').hidden=!baseline;
+  for(const k of ['restart','record','reset'])$(k).disabled=preview!==null;
   $('undo').disabled=preview!==null||!history.length;const pinMode=touchPinned||multi;$('multi').setAttribute('aria-pressed',String(pinMode));$('multi').textContent=pinMode?'Pinned · '+selected.size+' drives':'Multi-select';$('multi').disabled=preview!==null;
-  $('hint').textContent=!ready?'Choose a NAS platform.':preview!==null?'Read-only history preview.':pinMode?'Tap to add or remove. Tap Pinned to clear.':touchInput||matchMedia('(pointer: coarse)').matches?'Double-tap a drive or vdev to pin; tap more to select.':t.mode==='design'?'Ctrl / Cmd-click to compose. Double-click vdev to dissolve.':'Ctrl / Cmd-click to select. Simulated data loss is permanent.';
+  const unassigned=t.free.filter(d=>!d.spare&&d.state==='online').length;const readiness=$('readiness');readiness.hidden=!ready||!t.pools.length;readiness.dataset.tone=unassigned||t.mode==='simulate'?'neutral':'good';readiness.textContent=unassigned?unassigned+' unallocated · assign or leave unused':t.mode==='simulate'?'Simulation active':'✓ All drives configured · ready to simulate';
+  $('hint').textContent=!ready?'Choose a NAS platform.':preview!==null?'Read-only history preview.':pinMode?'Tap to add or remove. Tap Pinned to clear.':touchInput||matchMedia('(pointer: coarse)').matches?'Double-tap a drive or vdev to pin; tap more to select.':'Select a drive for actions. Ctrl / Cmd-click to combine.';
   $('auto').closest('label').hidden=t.platform!=='truenas';if(ready){drawCanvas();drawOverview();contextual();drawDetails();}else{$('context').hidden=true;$('detail').hidden=true;}
   for(const j of document.querySelectorAll('#raid .rc-job'))j.remove();if(ready)jobs();
   $('events').hidden=!events.length;$('log').replaceChildren(...events.map(e=>el('li',e)));$('fill-out').textContent=$('fill').value+'%';drawHistory();
  }
  $('platform').onchange=()=>{const platform=$('platform').value;if(t.pools.length&&!confirm('Changing platform discards this topology and simulation. Continue?')){$('platform').value=t.platform;return;}stop();clearPin();multi=false;t=topology(platform);baseline=null;selected.clear();groupRefs=[];inspect=null;history=[];events=[];records=[];recording=false;report('');draw();};
- $('simulate').onclick=()=>{if(t.mode==='simulate')return;if(!t.pools.length){report('Design at least one storage pool or array first.');return;}act('Simulation started: initial storage populated.',()=>{baseline=snapshot();t.mode='simulate';selected.clear();groupRefs=[];inspect=null;return true;});};
- $('design').onclick=()=>{if(t.mode==='design')return;if(!confirm('Discard simulated changes and return to the initial design?'))return;stop();act('Returned to initial design.',()=>{if(!baseline)return false;restore(baseline);t.mode='design';return true;});};
- $('record').onclick=()=>{if(preview!==null)return;if(recording){recording=false;report('Recording stopped.');draw();return;}if(records.length>=160){report('Export or clear the 160-event recording first.');return;}recording=true;record(records.length?'Recording resumed.':'Initial '+(t.mode==='design'?'design':'simulation')+' snapshot.');draw();};
+ $('restart').onclick=()=>{if(!baseline||!confirm('Restore the starting layout? This discards later storage changes.'))return;stop();act('Restored starting layout.',()=>{restore(baseline);t.mode='design';selected.clear();groupRefs=[];inspect=null;multi=false;return true;});};
+ $('record').onclick=()=>{if(preview!==null)return;if(recording){recording=false;report('Recording stopped.');draw();return;}if(records.length>=160){report('Export or clear the 160-event recording first.');return;}recording=true;record(records.length?'Recording resumed.':'Initial layout snapshot.');draw();};
  $('prev').onclick=()=>previewAt((preview??records.length-1)-1);$('next').onclick=()=>previewAt((preview??records.length-1)+1);
  $('scrub-history').oninput=()=>previewAt(Number($('scrub-history').value));
  $('live').onclick=returnLive;
@@ -359,7 +365,7 @@ export function init(){
  $('export').onclick=()=>{const content=JSON.stringify({version:1,events:records.map(r=>({message:r.message,topology:r.state.t,settings:r.state.settings,ram:r.state.ram}))},null,2),url=URL.createObjectURL(new Blob([content],{type:'application/json'})),a=el('a');a.href=url;a.download='nas-upgrade-plan.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  $('multi').onclick=()=>{if(touchPinned||multi){multi=false;selection([]);}else{multi=true;lastTap=null;draw();}};
  $('undo').onclick=()=>{stop();const h=history.pop();if(h){restore(h);record('Rewound one operation (simulation history).');report('Rewound one operation.');draw();}};
- $('reset').onclick=()=>{if(!confirm('Reset to four unallocated drives? This abandons the current scenario.'))return;stop();act('Reset enclosure.',()=>{t=topology(t.platform);baseline=null;selected.clear();groupRefs=[];inspect=null;return true;});};
+ $('reset').onclick=()=>{if(!confirm('Reset to four unallocated drives? This abandons the current scenario.'))return;stop();act('Reset enclosure.',()=>{t=topology(t.platform);baseline=null;multi=false;selected.clear();groupRefs=[];inspect=null;return true;});};
  $('media').onclick=()=>{const b=$('media');b.value=b.value==='hdd'?'ssd':'hdd';b.dispatchEvent(new Event('change'));};
  $('media').onchange=()=>{const a={hdd:[180,160,100],ssd:[550,450,50000]}[$('media').value];if(a)['read','write','iops'].forEach((k,i)=>$(k).value=a[i]);draw();};
  for(const k of ['read','write','iops','network','fill'])$(k).oninput=()=>{$('fill-out').textContent=$('fill').value+'%';drawOverview();drawDetails();};

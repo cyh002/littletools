@@ -1159,14 +1159,14 @@ button.rt-node.rt-drop { border-top:2px solid var(--gold); }
 .raid-log {font:11px var(--mono);padding-left:20px;overflow-wrap:anywhere}
 #ra-message:empty {display:none}
 #raid .rc-shell button {touch-action:manipulation}
+#raid .rc-fail {color:var(--bad);border-color:var(--bad)}
 @media(max-width:540px){.rc-canvas{gap:7px}.rc-drive,.rc-add{width:64px;min-height:98px}.rc-vdev-drives{gap:5px}.rc-overview{gap:10px}.rc-tools{gap:5px}.rc-metric{flex-basis:76px}}
 /* NAS lifecycle: one canvas, mode and replay are independent. */
 .rc-platform {display:flex;gap:7px;align-items:center;flex-wrap:wrap;flex:1 1 280px}
 .rc-platform>label {font-size:12px;color:var(--muted)}
 .rc-platform select {width:auto;max-width:100%;min-width:135px}
 .rc-platform p {flex-basis:100%}
-.rc-mode {display:flex;gap:2px}
-.rc-mode button[aria-pressed=true],#ra-multi[aria-pressed=true] {background:var(--panel-hi);color:var(--gold);outline:1px solid var(--gold)}
+#ra-multi[aria-pressed=true] {background:var(--panel-hi);color:var(--gold);outline:1px solid var(--gold)}
 #ra-record[aria-pressed=true] {color:#ff8585}
 .rc-vdev[data-selected=true] {outline:2px solid var(--gold);outline-offset:2px}
 .rc-drive-role {font-size:9px;color:var(--ink);line-height:1.1}
