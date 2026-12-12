@@ -1437,3 +1437,18 @@ button.wc-rank[aria-pressed=true] .wc-rank-label{font-weight:700;text-decoration
 #color .cl-image { width:auto; height:auto; max-width:100%; max-height:460px; object-fit:initial; }
 #color #cl-photo-result { align-items:center; }
 @media(max-width:540px) { #color .cl-season-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } #color .cl-copy { width:auto; } }
+
+/* Credential catalogue */
+#regex-secret-catalogue { margin-block: .65rem; }
+#regex-credential-search { width: 100%; margin-block: .45rem; }
+#regex .credential-row { display:flex; align-items:stretch; gap:.4rem; margin-block:.3rem; }
+#regex .credential-load { flex:1; min-width:0; text-align:left; white-space:normal; overflow-wrap:anywhere; }
+#regex .credential-section { margin-block:.5rem; }
+#regex .credential-section summary { cursor:pointer; }
+#regex mark[data-secret-group] { color:#151515; }
+#regex mark[data-secret-group="0"] { background:#ffb3a7; }
+#regex mark[data-secret-group="1"] { background:#cfb8ff; }
+#regex mark[data-secret-group="2"] { background:#a1e6bd; }
+#regex mark[data-secret-group="3"] { background:#abd7ff; }
+#regex mark[data-secret-group="4"] { background:#ffd38b; }
+#regex mark[data-secret-group="5"] { background:#f5b5df; }

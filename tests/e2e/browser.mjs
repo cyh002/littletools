@@ -354,6 +354,20 @@ try {
     assert.equal(new URL(page.url()).hash, '#regex');
     await page.locator('#regex-clear').click();
     assert.equal(await page.locator('#sample').inputValue(), '');
+    await page.locator('#regex-secret-catalogue summary').click();
+    await page.locator('#regex-credential-search').fill('GitHub classic');
+    await page.getByRole('button',{name:'GitHub classic PAT',exact:true}).click();
+    await page.locator('#sample').fill('ghp_'+'A'.repeat(36)+'\nAKIA'+'A'.repeat(16));
+    await page.locator('#regex-status',{hasText:'1 match'}).waitFor();
+    await page.getByRole('button',{name:'Copy GitHub classic PAT regex'}).click();
+    assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/ghp_/);
+    await page.locator('#regex-all-secrets').click();
+    await page.locator('#regex-status',{hasText:'2 matches'}).waitFor();
+    assert.equal(await page.locator('#regex-highlight mark').count(),2);
+    await page.locator('#regex-share').click();
+    const share = new URL(await page.evaluate(()=>navigator.clipboard.readText()));
+    assert.equal(new URLSearchParams(share.hash.split('?')[1]).has('t'),false);
+    assert.equal(new URLSearchParams(share.hash.split('?')[1]).has('r'),false);
 
     await page.goto(TOOLS + '#sql');
     await page.locator('#sql-status', { hasText: 'Done' }).waitFor();

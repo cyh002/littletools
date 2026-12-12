@@ -1,7 +1,11 @@
 {
  "js/app.js": {
-  "v": 102,
-  "sha": "7482c641e5a7c176"
+  "v": 103,
+  "sha": "31ac20e751f67029"
+ },
+ "js/credential-patterns.js": {
+  "v": 1,
+  "sha": "65d09bf7e5c533c8"
  },
  "js/csv.js": {
   "v": 3,
@@ -224,8 +228,8 @@
   "sha": "b5a38ae402c2878d"
  },
  "js/labs/regex.js": {
-  "v": 4,
-  "sha": "f7688e244fa49ae3"
+  "v": 6,
+  "sha": "10ced8bc166544e3"
  },
  "js/labs/repotree-core.js": {
   "v": 2,
@@ -284,8 +288,8 @@
   "sha": "7e200fbd5da7f2a0"
  },
  "js/regex-worker.js": {
-  "v": 3,
-  "sha": "c1745f85938aeb41"
+  "v": 4,
+  "sha": "13ce791d8bd36640"
  },
  "js/scratch-blocks.js": {
   "v": 3,
@@ -312,7 +316,7 @@
   "sha": "10466b408f7ef68d"
  },
  "style.css": {
-  "v": 68,
-  "sha": "6d9f995bfe4abd04"
+  "v": 69,
+  "sha": "6b55ef53d885f9e0"
  }
 }
