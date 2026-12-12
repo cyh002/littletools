@@ -1172,3 +1172,23 @@ button.rt-node.rt-drop { border-top:2px solid var(--gold); }
 @media(max-width:540px){.rc-platform {flex-basis:100%}.rc-mini {max-width:85px}.rc-history button {font-size:12px}}
 .rc-layout-family {display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%}
 .rc-layout-family>span {font-size:11px;min-width:72px}
+
+/* Word Counter: information is encoded on the reading surface, not in permanent controls. */
+.wc-shell{display:grid;gap:.75rem}
+.wc-toolbar,.wc-metrics,.wc-ranks{display:flex;flex-wrap:wrap;align-items:center;gap:.55rem}
+.wc-toolbar label{display:flex;align-items:center;gap:.5rem;margin:0}
+.wc-toolbar select{width:auto;max-width:100%}
+.wc-metrics{font-variant-numeric:tabular-nums;color:var(--muted)}
+.wc-metrics button{color:var(--ink)}
+.wc-reading{white-space:pre-wrap;overflow-wrap:anywhere;min-height:12rem;max-height:55vh;overflow:auto;padding:1rem;border:1px solid var(--line-hi);border-radius:var(--radius);background:var(--field);line-height:1.85;color:var(--ink);font-size:1rem}
+.wc-token{cursor:text}
+.wc-token.muted{color:var(--muted)}
+.wc-token.content{font-weight:650}
+.wc-token.logic{font-weight:700;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
+.wc-token.number{color:var(--ok);font-weight:650}
+.wc-token.filler,.wc-token.ai{color:var(--gold-text);text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px;font-weight:650}
+.wc-token.wc-selected{background:var(--gold);color:var(--bg);border-radius:2px}
+.wc-heat-1{color:var(--ok)}.wc-heat-2{color:var(--gold-text)}.wc-heat-3{color:var(--gold-text);text-decoration:underline}
+.wc-ranks{margin:.6rem 0}
+.wc-shell p{margin:0}
+@media(max-width:540px){.wc-toolbar label{flex-wrap:wrap}.wc-reading{max-height:60vh}.wc-toolbar select{max-width:100%}}

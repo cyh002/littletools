@@ -155,3 +155,7 @@ SQL: 1 MB per import, 100 columns, 10,000 rows, 20 statements, 1,000 result rows
 ## Maintenance contract
 
 Keep tools independent: no shared databases or credentials, no sensitive data, no paid dependencies without review. Never silently loosen CSP, framing, auth, limits or retention. Follow [DESIGN.md](DESIGN.md), and update this README and the public `/docs/` for any changed workflow, capability, limit or deployment step in the same PR. Consolidate before adding features; verify production (`npm run verify`), not just CI.
+
+### Word Counter
+
+Browser-local text counting, English filler and phrase frequency, focus/speech/AI/frequency reading lenses, literal replacement, case and cleanup transformations with undo. No transcript persistence or upload; custom dictionary stored locally. Candidate phrases are not AI detection. Reading time assumes 220 words/minute.

@@ -6,6 +6,8 @@ Troubleshooting first, learning examples on demand, raw protocol access availabl
 
 For every changed user workflow, capability, limit or deployment step, update the relevant public guide in `public/docs/index.html`, the root README and Worker-specific documentation in the same PR. Check that every tool tab has a documentation section and deployment smoke-test entry. Keep the documented workflow consistent with the actual controls; put advanced explanations in expandable reference sections.
 
+Enrich the representation before expanding the interface: make important information hard to overlook, use existing surfaces for meaningful visual encoding, and require every persistent control to earn its place. Optimize total human effort, not control count.
+
 For any proposed tool or feature addition, apply the friction-first weighted scoring rubric and hard complexity ceiling in DESIGN.md. Compare existing tools first; include the score, concrete use case, current workaround or abandonment, interactive controls and minimal implementation. A high score does not authorize implementation or override security and maintenance constraints.
 
 ## Functional release gate
