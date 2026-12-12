@@ -9,7 +9,7 @@
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css?v=40">
-  <script type="module" src="/js/app.js?v=60"></script>
+  <script type="module" src="/js/app.js?v=61"></script>
 </head>
 <body>
 <header class="top">
@@ -54,6 +54,7 @@
     <a href="#instagram" data-tab="instagram"><kbd>I</kbd>Instagram</a>
     <a href="#security" data-tab="security"><kbd>S</kbd>Security</a>
     <a href="#files" data-tab="files"><kbd>L</kbd>Files</a>
+    <a href="#repotree" data-tab="repotree"><kbd>R</kbd>RepoTree</a>
   </nav>
 
   <!-- 01 Generate -->
@@ -1240,7 +1241,7 @@ ORDER BY total_spend DESC;</textarea>
 
   <footer>
     <span>littletools · no accounts, no tracking · <span id="version" class="mono"></span></span>
-    <span>press 1–9, 0, V, C, D, X, P, H, M, F, N, B, T or I to switch</span>
+    <span>press 1–9, 0, V, C, D, X, P, H, M, F, N, B, T, A, U, I, S, L or R to switch</span>
   </footer>
   <section id="security" class="lab" hidden>
     <div class="section-head"><h2>Security checks</h2><span class="tag remote">direct public APIs</span></div>
@@ -1266,6 +1267,37 @@ ORDER BY total_spend DESC;</textarea>
         <p class="muted">No API keys, account or storage. The selected provider sees your IP and query data. <a href="/docs/#security">Details</a></p>
       </div>
       <div class="panel"><div class="panel-head"><h3>Result</h3></div><p id="sec-status" class="status" role="status"></p><div id="sec-result"></div></div>
+    </div>
+  </section>
+
+  <section id="repotree" class="lab" hidden data-no-history>
+    <div class="section-head"><h2>RepoTree</h2><span class="tag">browser · public GitHub API</span></div>
+    <div class="panel">
+      <div class="panel-head"><h3>Import a public repository</h3></div>
+      <div class="columns">
+        <div><label for="rt-repo">GitHub repository</label><input id="rt-repo" placeholder="owner/repo or https://github.com/owner/repo" autocomplete="off" spellcheck="false" maxlength="220"></div>
+        <div><label for="rt-branch">Branch (optional)</label><input id="rt-branch" placeholder="Default branch" autocomplete="off" spellcheck="false" maxlength="200"></div>
+      </div>
+      <div class="actions"><button id="rt-import" type="button">Import and replace tree</button></div>
+      <p id="rt-import-status" class="status" role="status"></p>
+      <p class="muted">GitHub receives the repository, branch and your IP. Public repositories only. No tokens or file contents fetched. <a href="/docs/#repotree">Details</a></p>
+    </div>
+    <div class="columns">
+      <div class="panel">
+        <div class="panel-head"><h3>Tree editor</h3></div>
+        <label for="rt-root">Root folder name</label><input id="rt-root" maxlength="160" spellcheck="false" autocomplete="off">
+        <label for="rt-editor">Files and folders (two spaces per level)</label>
+        <textarea id="rt-editor" class="mono" rows="15" maxlength="120000" spellcheck="false" wrap="off" aria-describedby="rt-help"></textarea>
+        <div class="actions"><button id="rt-indent" type="button" class="secondary">Indent</button><button id="rt-outdent" type="button" class="secondary">Outdent</button><button id="rt-up" type="button" class="secondary">Move up</button><button id="rt-down" type="button" class="secondary">Move down</button></div>
+        <p class="muted" id="rt-help">Enter adds a line; Tab / Shift+Tab changes depth; Alt+↑ / Alt+↓ moves a subtree. Esc leaves the editor. Add / to mark a folder.</p>
+        <div class="actions"><button id="rt-example" type="button" class="secondary">Example</button><button id="rt-clear" type="button" class="secondary">Clear</button></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Live tree</h3></div>
+        <pre id="rt-output" class="mono" tabindex="0" aria-label="Generated directory tree"></pre>
+        <p id="rt-status" class="status" role="status"></p>
+        <div class="actions"><button id="rt-copy" type="button">Copy tree</button><button id="rt-markdown" type="button" class="secondary">Copy Markdown</button></div>
+      </div>
     </div>
   </section>
 
