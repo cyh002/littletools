@@ -1,0 +1,7 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {parseLogs,filterLogs,groupLogs,histogram,exportLogs,LIMIT} from '../public/js/labs/log-core.js';
+test('mixed logs preserve raw and unknown lines',()=>{const raw='2026-12-13T09:00:00Z ERROR crash\r\n    at foo()\r\nunknown\n'+JSON.stringify({level:'warning',message:'pool',service:'db',request_id:'r1'});const e=parseLogs(raw);assert.equal(e.length,3);assert.equal(e[0].severity,'ERROR');assert.equal(e[1].severity,'UNKNOWN');assert.equal(e[2].severity,'WARN');assert.equal(exportLogs(e),raw);assert.equal(filterLogs(e,{query:'r1'}).length,1);});
+test('grouping and histogram counts',()=>{const e=parseLogs('2026-12-13T09:00:00Z INFO hi\n2026-12-13T09:00:01Z INFO hi\n');assert.equal(groupLogs(e)[0].length,2);assert.equal(histogram(e).bins.reduce((n,b)=>n+b.INFO,0),2);assert.equal(filterLogs(e,{range:[e[0].time,e[0].time]}).length,1);});
+test('docker, access and journal JSON',()=>{const e=parseLogs('api | 2026-12-13T09:00:00Z WARN retry\n127.0.0.1 - - [13/Dec/2026:09:00:00 +0000] "GET / HTTP/1.1" 503 12\n{"PRIORITY":"3","MESSAGE":"failed","SYSLOG_IDENTIFIER":"systemd"}');assert.equal(e[0].source,'api');assert.equal(e[1].severity,'ERROR');assert.equal(e[2].severity,'ERROR');});
+test('bounds and malformed JSON',()=>{assert.throws(()=>parseLogs('x'.repeat(LIMIT+1)));assert.throws(()=>parseLogs('x\n'.repeat(20001)));assert.equal(parseLogs('{oops','jsonl')[0].raw,'{oops');});
