@@ -637,6 +637,8 @@ try {
     await page.evaluate(() => { location.hash = 'generate'; });
     await page.keyboard.press('h');
     await page.waitForURL('**/#har');
+    assert.equal(await page.locator('[data-tab="har"]').count(), 0);
+    assert.equal(await page.locator('[data-tab="json"]').getAttribute('aria-current'), 'page');
     await page.click('#hr-sample');
     await page.locator('#hr-summary', { hasText: '6errors' }).waitFor();
     assert.match(await page.textContent('.hr-hint'), /Not found/);
@@ -649,6 +651,28 @@ try {
     await page.click('#hr-reset');
     await page.click('#hr-list .hr-row:has-text("/api/v1/usage")');
     assert.match(await page.textContent('.hr-hint'), /expired 10 min/);
+  });
+
+  await check('JSON/HAR: shared navigation, file detection, paste and preserved input', async () => {
+    await page.goto(TOOLS + '#json');
+    await page.locator('#json-in').fill('{"keep":true}');
+    await page.click('#json-format');
+    const capture = JSON.stringify({log:{version:'1.2',creator:{name:'test',version:'1'},entries:[]}});
+    await page.locator('#json-file').setInputFiles({name:'capture.json',mimeType:'application/json',buffer:Buffer.from(capture)});
+    await page.waitForURL('**/#har');
+    await page.locator('#hr-view').waitFor({state:'visible'});
+    assert.match(await page.textContent('#hr-status'), /capture\.json/);
+    await page.locator('[data-json-mode="json"]').click();
+    assert.equal(await page.locator('#json-in').inputValue(), '{"keep":true}');
+    await page.locator('#json-in').evaluate((el, capture) => {
+      const data = new DataTransfer(); data.setData('text/plain',capture);
+      el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}));
+    }, capture);
+    await page.waitForURL('**/#har');
+    assert.match(await page.textContent('#hr-status'), /pasted\.har/);
+    assert.equal(await page.locator('#har').getAttribute('data-no-history'), '');
+    await page.locator('[data-json-mode="json"]').click();
+    assert.equal(await page.locator('#json-in').inputValue(), '{"keep":true}');
   });
 
   await check('JSON: colored native editor, raw/tree switch and exact copy', async () => {
