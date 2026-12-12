@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=60">
-  <script type="module" src="/js/app.js?v=91"></script>
+  <link rel="stylesheet" href="/style.css?v=61">
+  <script type="module" src="/js/app.js?v=92"></script>
 </head>
 <body>
 <header class="top">
@@ -32,9 +32,7 @@
     <a href="#sql" data-tab="sql"><kbd>3</kbd>SQL</a>
     <a href="#json" data-tab="json"><kbd>4</kbd>JSON</a>
     <a href="#decode" data-tab="decode"><kbd>5</kbd>Decode</a>
-    <a href="#mock" data-tab="mock" ><kbd>6</kbd>Mock</a>
-    <a href="#webhook" data-tab="webhook" ><kbd>7</kbd>Webhooks</a>
-    <a href="#endpoint" data-tab="endpoint"><kbd>8</kbd>Endpoint</a>
+    <a href="#http" data-tab="http"><kbd>8</kbd>HTTP</a>
     <a href="#paste" data-tab="paste" ><kbd>9</kbd>Transfer</a>
     <a href="#calc" data-tab="calc"><kbd>0</kbd>Calc</a>
     <a href="#vram" data-tab="vram"><kbd>V</kbd>VRAM</a>
@@ -60,8 +58,9 @@
   <div id="diff-heading" class="section-head consolidated-head" hidden>
     <h2>Diff</h2><label class="mode-picker">Compare by <select id="qd-mode"><option value="words">Words</option><option value="lines" selected>Lines</option><option value="json">JSON</option><option value="instagram">Instagram</option><option value="versions">Versions</option></select></label>
   </div>
-  <div id="mock-heading" class="section-head consolidated-head" hidden>
-    <h2>Mock</h2><div class="mock-modes" role="group" aria-label="Mock server type"><a href="#mock" data-mock-mode="mock">API</a><a href="#mcp" data-mock-mode="mcp">MCP</a></div>
+  <div id="http-heading" class="http-heading" hidden>
+    <div class="section-head consolidated-head"><h2>HTTP</h2><div class="mock-modes" role="group" aria-label="HTTP direction"><a href="#endpoint" data-http-direction="request">Request</a><a href="#mock" data-http-direction="receive">Receive</a></div></div>
+    <div id="receive-modes" class="mock-modes" role="group" aria-label="Receive type" hidden><a href="#mock" data-mock-mode="mock">API</a><a href="#mcp" data-mock-mode="mcp">MCP</a><a href="#webhook" data-mock-mode="webhook">Webhooks</a></div>
   </div>
   <!-- 01 Generate -->
   <section id="generate" class="lab">
@@ -429,7 +428,6 @@ ORDER BY total_spend DESC;</textarea>
 
   <!-- 07 Webhooks -->
   <section id="webhook" class="lab" hidden>
-    <div class="section-head"><div><h2>Webhooks</h2></div></div>
     <p class="muted frame-status" data-for="webhook" role="status">Loading…</p>
     <iframe class="tool-frame" data-lab="webhook" title="Inspect webhook requests live" data-src="https://hooks.chriscyanya.com/embed/" width="100%" height="620" sandbox="allow-scripts allow-same-origin allow-forms" allow="clipboard-write https://hooks.chriscyanya.com" referrerpolicy="no-referrer"></iframe>
   </section>

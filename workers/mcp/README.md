@@ -53,7 +53,7 @@ Run npm test. The current browser replica does not include Mock MCP. Manually ch
 
 ## Private agent workbench (separate from Mock MCP)
 
-The experimental owner-only endpoint is `https://mcp.chriscyanya.com/workbench` using stateless 2025 Streamable HTTP JSON responses and the legacy initialize handshake. It is disabled unless `WORKBENCH_ENABLED=true` and a 64-character lowercase hex `WORKBENCH_TOKEN` secret are set on **littletools-mcp**. No OAuth, public registration, standalone SSE, modern 2026 protocol or unrestricted proxy. Browser tabs and their Turnstile flow are unchanged. Use a client that supports custom bearer headers and legacy negotiation. Do not put the owner key in prompts, URLs, git, browser storage or tool arguments. The short-lived mock/webhook owner tokens returned by tools are disposable, but can appear in agent traces.
+The experimental owner-only endpoint is `https://mcp.chriscyanya.com/workbench` using stateless 2025 Streamable HTTP JSON responses and the legacy initialize handshake. It is disabled unless `WORKBENCH_ENABLED=true` and a 64-character lowercase hex `WORKBENCH_TOKEN` secret are set on **littletools-mcp**. No OAuth, public registration, standalone SSE, modern 2026 protocol or unrestricted proxy. The browser interface is under HTTP → Receive → MCP; its Turnstile flow is unchanged. Use a client that supports custom bearer headers and legacy negotiation. Do not put the owner key in prompts, URLs, git, browser storage or tool arguments. The short-lived mock/webhook owner tokens returned by tools are disposable, but can appear in agent traces.
 
 ### Owner setup and release gate
 
@@ -77,4 +77,4 @@ Ask an agent to create GET /customers/123 and GET /orders/456 plus POST /refunds
 
 ### Scope decision
 
-Friction-first estimate: utility 9/10, friction 8/10, configurability 9/10, simplicity 7/10, reproducibility 8/10; weighted 84/100 (judgment, not measured demand). The repeated use is provisioning and varying mock routes and observing failures from the agent itself, instead of manually copying between three existing tabs or writing disposable scripts. No new browser tab, SDK dependency, public quota increase, persisted payloads or arbitrary HTTP proxy. Existing Endpoint Lab remains the browser interface for arbitrary authorized endpoints.
+Friction-first estimate: utility 9/10, friction 8/10, configurability 9/10, simplicity 7/10, reproducibility 8/10; weighted 84/100 (judgment, not measured demand). The repeated use is provisioning and varying mock routes and observing failures from the agent itself, instead of manually copying between the existing HTTP panels or writing disposable scripts. No new browser tab, SDK dependency, public quota increase, persisted payloads or arbitrary HTTP proxy. Existing Endpoint Lab remains the browser interface for arbitrary authorized endpoints.

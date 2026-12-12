@@ -7,7 +7,7 @@
   <meta name="color-scheme" content="dark">
   <title>little tools · docs</title>
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=60">
+  <link rel="stylesheet" href="/style.css?v=61">
   <script type="module" src="/js/docs.js?v=4"></script>
 </head>
 <body class="docs">
@@ -32,9 +32,9 @@
     <a href="#sql">3 SQL</a>
     <a href="#json">4 JSON</a>
     <a href="#decode">5 Decode</a>
-    <a href="#mock">6 Mock</a>
-    <a href="#webhook">7 Webhooks</a>
-    <a href="#endpoint">8 Endpoint Lab</a>
+    <a href="#mock">6 HTTP · Receive · API</a>
+    <a href="#webhook">7 HTTP · Receive · Webhooks</a>
+    <a href="#endpoint">8 HTTP · Request</a>
     <a href="#paste">9 Transfer</a>
     <a href="#calc">0 Calc</a>
     <a href="#vram">V VRAM</a>
@@ -267,7 +267,7 @@ ORDER BY revenue DESC;</pre><button class="secondary small" type="button" data-c
   <!-- Mock API -->
   <section id="mock" class="doc">
     <div class="doc-head"><h2><kbd>6</kbd> Mock API</h2><span class="tag remote">temporary</span></div>
-    <p><a class="try" href="/#mock">Open Mock API →</a> Choose API or <a href="#mcp">MCP</a> in the Mock header. API mode makes a fake API that returns the JSON you choose. Point an integration, an agent tool or curl at it before the real API exists, or to force errors like <code>429</code> and <code>500</code>.</p>
+    <p><a class="try" href="/#mock">Open Mock API →</a> Under HTTP → Receive, choose API, <a href="#mcp">MCP</a> or <a href="#webhook">Webhooks</a>. API mode makes a fake API that returns the JSON you choose. Point an integration, an agent tool or curl at it before the real API exists, or to force errors like <code>429</code> and <code>500</code>.</p>
     <div class="flow">
       <span>You define <code>GET /customers</code> → 200 + JSON</span>
       <span>You get a random base URL</span>
@@ -289,7 +289,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
   <!-- Webhooks -->
   <section id="webhook" class="doc">
     <div class="doc-head"><h2><kbd>7</kbd> Webhooks</h2><span class="tag remote">live only</span></div>
-    <p><a class="try" href="/#webhook">Open Webhooks →</a> Get a throwaway URL and watch what arrives at it. Useful when a system "sends a webhook" and you need to see that it actually did.</p>
+    <p><a class="try" href="/#webhook">Open Webhooks →</a> Under HTTP → Receive → Webhooks, get a throwaway URL and watch what arrives at it. Useful when a system "sends a webhook" and you need to see that it actually did.</p>
     <div class="flow">
       <span>New URL → <code>/w/&lt;random id&gt;</code></span>
       <span>A system POSTs to it</span>
@@ -306,7 +306,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
 
   <section id="endpoint" class="doc">
     <div class="doc-head"><h2><kbd>8</kbd> Endpoint Lab</h2><span class="tag local">direct requests</span></div>
-    <p><a class="try" href="/#endpoint">Open Endpoint Lab →</a> Use only approved test endpoints and synthetic inputs. No requests run on page load. For visual reference, see <a href="https://dumps.chriscyanya.com/explorables/http-status.html">HTTP status codes</a>, <a href="https://dumps.chriscyanya.com/explorables/http-methods.html">HTTP methods</a> and <a href="https://dumps.chriscyanya.com/explorables/authentication.html">authentication</a> in LittleDumps. Expand an endpoint result to open its status explainer.</p>
+    <p><a class="try" href="/#endpoint">Open Endpoint Lab →</a> Under HTTP → Request, use only approved test endpoints and synthetic inputs. No requests run on page load. For visual reference, see <a href="https://dumps.chriscyanya.com/explorables/http-status.html">HTTP status codes</a>, <a href="https://dumps.chriscyanya.com/explorables/http-methods.html">HTTP methods</a> and <a href="https://dumps.chriscyanya.com/explorables/authentication.html">authentication</a> in LittleDumps. Expand an endpoint result to open its status explainer.</p>
     <ol class="steps">
       <li><h3>Model endpoint</h3><p>Enter the OpenAI-compatible base URL (for example https://gateway.example.com/v1), choose authentication. Bearer and API key modes reveal a credential field; API key mode also reveals its header name. Open <b>Additional headers</b> for optional JSON headers. Discover models or type an ID, then select the inference tests. JSON mode is not strict schema validation. Use an embedding model for embeddings. Charges may apply.</p></li>
       <li><h3>MCP</h3><p>Enter the exact Streamable HTTP endpoint, select its protocol revision, and Discover MCP. Inspect advertised tools, resources and prompts. Tool execution requires a separate confirmation. Some servers require session headers exposed through CORS. Discovery is first-page only; OAuth, legacy SSE and stdio are not supported.</p></li>
@@ -488,7 +488,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
   <!-- Mock MCP -->
   <section id="mcp" class="doc">
     <div class="doc-head"><h2><kbd>M</kbd> Mock · MCP</h2><span class="tag remote">temporary</span></div>
-    <p><a class="try" href="/#mcp">Open Mock · MCP →</a> A synthetic Streamable HTTP server for testing MCP clients and gateways.</p>
+    <p><a class="try" href="/#mcp">Open Mock · MCP →</a> Under HTTP → Receive → MCP, use a synthetic Streamable HTTP server for testing MCP clients and gateways.</p>
     <div class="flow"><span>Configure</span><span>Spin up → connect</span><span>Inspect → edit → retest</span></div>
     <ol class="steps">
       <li><h3>Connect</h3><p>Start with the default tool. Choose authentication and JSON or single-event SSE, complete verification and click <b>Spin up</b>. Copy the temporary MCP URL. Keep the inspector tab open.</p></li>
