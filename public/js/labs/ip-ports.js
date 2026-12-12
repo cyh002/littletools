@@ -1,3 +1,4 @@
+import {initPolicy} from './policy.js?v=2';
 import {initHomelab} from './homelab.js?v=1';
 import { copyWithFeedback } from '../ui.js?v=4';
 import * as exposure from './exposure.js?v=3';
@@ -42,9 +43,10 @@ export async function show(force=false) {
 }
 export function init() {
   initHomelab();
-  const homelab=document.getElementById('hl-view'),diagnostics=document.getElementById('hl-public');
-  const view=publicView=>{document.getElementById('hl-main').hidden=publicView;document.getElementById('hl-diagnostics').hidden=!publicView;homelab.setAttribute('aria-pressed',String(!publicView));diagnostics.setAttribute('aria-pressed',String(publicView));homelab.classList.toggle('secondary',publicView);diagnostics.classList.toggle('secondary',!publicView);if(publicView)show();};
-  homelab.onclick=()=>view(false);diagnostics.onclick=()=>view(true);
+  const refreshPolicy=initPolicy();
+  const views=[['hl-view','hl-main'],['hl-policy-view','hl-policy'],['hl-public','hl-diagnostics']];
+  const view=id=>{for(const [b,p] of views){const active=b===id;document.getElementById(p).hidden=!active;const button=document.getElementById(b);button.setAttribute('aria-pressed',String(active));button.classList.toggle('secondary',!active);}if(id==='hl-public')show();if(id==='hl-policy-view')refreshPolicy();};
+  for(const [b] of views)document.getElementById(b).onclick=()=>view(b);
   exposure.init();initNetwork();
   el('copy').onclick=()=>copyWithFeedback(el('copy'),el('address').textContent);
   el('retry').onclick=()=>show(true);
