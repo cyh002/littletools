@@ -42,7 +42,7 @@ function initDiff(){
   $('qd-clear').onclick=()=>{set('qd-a','');set('qd-b','');renderDiff();};
   renderDiff();
 }
-import {draftExpressions} from './cron-plan-core.js?v=2';
+import {draftExpressions} from './cron-plan-core.js?v=3';
 function renderCron(){
   const fields=$('qc-fields'),runs=$('qc-runs');fields.replaceChildren();runs.replaceChildren();
   const labels=['Minute','Hour','Day of month','Month','Weekday'];

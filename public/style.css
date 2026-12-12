@@ -1338,20 +1338,30 @@ button.wc-rank[aria-pressed=true] .wc-rank-label{font-weight:700;text-decoration
 #gg-apply-note:empty{display:none;}
 #gg-sequence-wrap details{margin:.5rem 0;}
 @media(max-width:720px){#gg-history-list .gg-history-step{min-height:44px;}}
-/* The recurring calendar is an input even before a schedule exists. */
-.cp-designer{margin:.7rem 0;border-bottom:1px solid var(--line);padding-bottom:.65rem}
+
+/* One horizontal timeline: the visible job row is also its editor. */
+.cp-edit-grid{min-width:0;width:max(100%,calc(155px + var(--cp-columns)*var(--cp-cell-width)))}
+.cp-edit-axis{display:grid;grid-template-columns:repeat(var(--cp-columns),minmax(0,1fr));align-items:stretch;user-select:none;min-width:0}
+.cp-edit-axis .cp-tick{font-size:10px;color:var(--muted);white-space:nowrap;padding:5px 2px;overflow:visible;position:relative;z-index:0}
+.cp-edit-axis .cp-slot{min-width:0;width:100%;min-height:38px;border:0!important;border-left:1px solid var(--line)!important;border-radius:0!important;padding:0!important;margin:0;background:transparent;box-shadow:none!important;font-size:10px;color:var(--ink);touch-action:pan-x pan-y}
+.cp-edit-axis .cp-hour-boundary{border-left:1px solid var(--line-hi)!important}
+.cp-edit-axis .cp-slot.cp-run{background:var(--cp-job-color)!important;color:#111!important;border-radius:3px!important;box-shadow:inset 0 0 0 1px var(--panel)!important}
+.cp-edit-axis .cp-slot.cp-ghost{background:color-mix(in srgb,var(--cp-job-color) 22%,transparent)!important}
+.cp-edit-axis .cp-slot.cp-offgrid{box-shadow:inset 0 0 0 2px var(--panel)!important}
+.cp-edit-axis .cp-slot.cp-paint-add{background:var(--cp-job-color)!important;opacity:.8}
+.cp-edit-axis .cp-slot.cp-paint-remove{background:transparent!important;outline:1px dashed var(--cp-job-color);outline-offset:-2px;opacity:.65}
+.cp-edit-axis .cp-slot:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.cp-edit-axis .cp-slot:disabled{cursor:default;opacity:.65}
+.cp-edit-axis.cp-readonly{cursor:not-allowed}
+.cp-edit-grid .cp-row{min-height:44px}
+.cp-edit-grid .cp-label{display:flex;flex-direction:column;justify-content:center}
+.cp-inline-name{width:100%;min-width:0;padding:.35rem!important;border:1px solid transparent!important;border-left:4px solid var(--cp-job-color)!important;background:transparent!important;font-size:.88rem}
+.cp-inline-name:focus{border-color:var(--gold)!important;border-left-color:var(--cp-job-color)!important;background:var(--field)!important}
+.cp-selected .cp-label{background:var(--panel-hi)}
+.cp-new-row .cp-inline-name{border-bottom:1px dashed var(--line-hi)!important}
 .cp-design-toolbar{align-items:center;justify-content:space-between;flex-wrap:wrap}
 .cp-design-toolbar label{display:flex;align-items:center;gap:.5rem;margin:0}
 .cp-design-toolbar select,.cp-design-toolbar input{width:auto}
-.cp-design-scroll{max-height:440px;overflow:auto;overscroll-behavior:contain}
-.cp-select-day{min-width:max-content;display:grid;gap:3px}
-.cp-select-hour{display:grid;grid-template-columns:4rem repeat(var(--cp-slot-cols),minmax(54px,1fr));gap:3px;align-items:center}
-.cp-select-hour>span{position:sticky;left:0;background:var(--panel);z-index:1;padding:.3rem}
-.cp-select-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
-.cp-slot{min-height:36px;min-width:0;padding:.3rem!important;font-size:.78rem;box-shadow:none!important}
-.cp-slot[aria-pressed=true]{background:var(--cp-job-color)!important;color:#111!important;border-color:var(--cp-job-color)!important}
-.cp-draft-expression{font-family:var(--mono);overflow-wrap:anywhere;margin:.5rem 0}
-.cp-draft-mark{display:grid;place-items:center;opacity:.75;outline:1px dashed var(--ink);outline-offset:-2px}
 #qc-fields .cron-field input{min-width:0;width:100%;padding:.35rem}
 #qc-fields .cron-field{min-width:0}
-@media(max-width:500px){.cp-slot{min-height:44px}.cp-design-toolbar{justify-content:flex-start}.cp-select-days{gap:2px}.cp-select-days .cp-slot{padding:.15rem!important}}
+@media(max-width:500px){.cp-edit-grid{width:max(100%,calc(135px + var(--cp-columns)*max(24px,var(--cp-cell-width))))}.cp-edit-axis .cp-slot{min-height:44px}.cp-design-toolbar{justify-content:flex-start}}
