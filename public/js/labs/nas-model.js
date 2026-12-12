@@ -1,6 +1,6 @@
 // Platform-specific planning rules. The generic RAID engine remains internal.
-import * as C from './raid-core.js?v=1';
-import * as T from './raid-topology.js?v=2';
+import * as C from './raid-core.js?v=2';
+import * as T from './raid-topology.js?v=3';
 export const MAX_DRIVES=C.MAX_DRIVES;
 export const layouts={...C.layouts,unraid0:{label:'Array · no parity',min:1},unraid1:{label:'Array · single parity',min:2},unraid2:{label:'Array · dual parity',min:3},bsingle:{label:'Btrfs Single',min:1},b0:{label:'Btrfs RAID 0',min:2},b1:{label:'Btrfs RAID 1',min:2},b1c3:{label:'Btrfs RAID 1C3',min:3},b1c4:{label:'Btrfs RAID 1C4',min:4},b10:{label:'Btrfs RAID 10',min:4}};
 const native=p=>p.type.startsWith('unraid'),btrfs=p=>p.type.startsWith('b');
@@ -13,8 +13,9 @@ const parity=d=>d.role==='parity';
 const data=p=>p.groups[0].disks.filter(d=>!parity(d));
 const all=p=>p.groups[0].disks;
 export const isZ=p=>!!layouts[p.type]?.z;
-export const members=T.members,locate=T.locate,addDisk=T.addDisk;
-export function topology(platform='',n=4){return {...T.topology(n),platform,mode:'design'};}
+export const members=T.members,locate=T.locate;
+export const addDisk=(t,size=4)=>T.addDisk(t,size);
+export function topology(platform='',n=4){return {...T.topology(n,4),platform,mode:'design'};}
 export function compatible(t,ids){
  const n=ids.length;if(!n||!t.platform||!ids.every(id=>{const x=locate(t,id);return x.free&&good(x.d)&&!x.d.spare;}))return [];
  const sizes=ids.map(id=>locate(t,id).d.size),equal=sizes.every(s=>s===sizes[0]);
@@ -86,11 +87,14 @@ export function capacity(p,fill=.5){
  const accessible=native(p)&&(h.lost||h.bad>tolerance(p))?data(p).filter(good).filter(d=>!p.lostIds.includes(d.id)).reduce((s,d)=>s+d.size,0):h.unavailable?0:usable;
  return {raw,physical:raw,usable,effective:usable,accessible,efficiency:raw?usable/raw:0,used:usable*fill};
 }
+export function recommendedNetwork(read,write){
+ const peak=Math.max(read,write);return [1,2.5,5,10].find(n=>n*112.5>=peak)??null;
+}
 export function perf(p,o){
  if(!custom(p))return C.perf(p,o);
  const n=native(p)?data(p).length:all(p).length,c=copies(p),h=health(p);
- const r=native(p)?o.read:(p.type==='bsingle'?o.read:n*o.read),w=native(p)?o.write/(tolerance(p)?2:1):p.type==='bsingle'?o.write:n*o.write/c;
- const net=o.network?o.network*125:Infinity;
+ const r=native(p)?o.read:(p.type==='bsingle'?o.read:n*o.read),w=native(p)?(tolerance(p)?Math.min(o.read,o.write)*(o.media==='ssd'?0.45:0.2):o.write):p.type==='bsingle'?o.write:n*o.write/c;
+ const net=o.network?o.network*112.5:Infinity;
  return {read:Math.min(r,net),write:Math.min(w,net),localRead:r,localWrite:w,randR:n*o.iops,randW:native(p)?o.iops/(tolerance(p)?2:1):n*o.iops/c,available:!h.unavailable&&!h.lost&&!h.partial,nominal:h.state!=='ONLINE'};
 }
 function latch(p){

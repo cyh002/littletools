@@ -1,9 +1,10 @@
-import {layouts,MAX_DRIVES,health,capacity,perf,memory,startScrub,topology,members,locate,compatible,addDisk,assign,setSpare,dissolve,addRole,diskAction,replace,activateSpare,extend,canExtend,canAdd,combine,replaceWith,canReplace,returnSpare,canReturn,selectParity,addParity,canAddParity,step,totals} from './nas-model.js?v=3';
+import {layouts,MAX_DRIVES,health,capacity,perf,recommendedNetwork,memory,startScrub,topology,members,locate,compatible,addDisk,assign,setSpare,dissolve,addRole,diskAction,replace,activateSpare,extend,canExtend,canAdd,combine,replaceWith,canReplace,returnSpare,canReturn,selectParity,addParity,canAddParity,step,totals} from './nas-model.js?v=4';
 const $=id=>document.getElementById('ra-'+id);
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const fmt=(n,d=1)=>Number(n).toLocaleString('en-US',{maximumFractionDigits:d});
 const colors=['#548eea','#b878db','#27ae99','#d47c43','#ad83f0','#70a84f','#dc7194','#438cb7','#a29c47','#a57758','#6a83cf','#cf647a'];
 const labels={online:'Online',offline:'Disconnected',failed:'Failed',rebuilding:'Rebuilding',distributed:'Distributed spare',copyback:'Copyback',reserved:'Expansion pending'};
+const ssdIcon='<svg viewBox="0 0 36 40" aria-hidden="true"><rect x="2" y="2" width="32" height="36" rx="4" fill="#242831" stroke="#87909d"/><rect x="8" y="8" width="20" height="18" rx="2" fill="#161a20" stroke="#aab1bd"/><path d="M12 32h12M12 35h12" stroke="#87909c" stroke-width="2"/></svg>';
 const icon='<svg viewBox="0 0 36 40" aria-hidden="true"><rect x="2" y="2" width="32" height="36" rx="4" fill="#242831" stroke="#87909d"/><circle cx="18" cy="16" r="10" fill="#161a20" stroke="#aab1bd"/><circle cx="18" cy="16" r="3" fill="#aab1bd"/><path d="M29 29L19 17" stroke="#b9c2cf" stroke-width="2"/><path d="M7 33H29" stroke="#87909c" stroke-width="2"/></svg>';
 const short=t=>({unraid0:'Unraid array · no parity',unraid1:'Unraid array · 1 parity',unraid2:'Unraid array · 2 parity',bsingle:'Btrfs Single',b0:'Btrfs RAID 0',b1:'Btrfs RAID 1',b1c3:'Btrfs RAID 1C3',b1c4:'Btrfs RAID 1C4',b10:'Btrfs RAID 10',span:'JBOD span',zstripe:'Stripe',zmirror:'Mirror',raidz1:'RAIDZ1',raidz2:'RAIDZ2',raidz3:'RAIDZ3',draid1:'dRAID1',draid2:'dRAID2',draid3:'dRAID3',raid01:'RAID 0+1'})[t]||'RAID '+t.slice(4);
 const isZ=p=>layouts[p.pool.type].z;
@@ -90,7 +91,7 @@ export function init(){
   const commit=()=>{const v=Number(input.value);if(!input.value.trim()||!Number.isFinite(v)||v<min||v>max){input.reportValidity();report('Enter a value from '+min+' to '+max+'.');return;}onSave(v);};
   host.append(wrap,button('Apply',commit),button('Cancel',()=>{activeMenu=null;draw();}));input.onkeydown=e=>{if(e.key==='Enter')commit();if(e.key==='Escape'){activeMenu=null;draw();}};input.focus();input.select();
  }
- function newDrive(){act('Added an 8 TB JBOD drive.',()=>{if(!addDisk(t,8))return false;selected=new Set([t.next-1]);inspect=null;groupRefs=[];return true;});}
+ function newDrive(){act('Added a 4 TB JBOD drive.',()=>{if(!addDisk(t,4))return false;selected=new Set([t.next-1]);inspect=null;groupRefs=[];return true;});}
  function dropInto(targetId,fromId){
   if(preview!==null||targetId===fromId)return;
   const target=locate(t,targetId),source=locate(t,fromId);
@@ -110,7 +111,7 @@ export function init(){
   b.setAttribute('aria-pressed',String(selected.has(d.id)));b.dataset.pinned=String((touchPinned||multi)&&selected.has(d.id));
   const membership=p?name(p)+(g?.z?' · '+role(g):''):d.spare?'Hot spare':'JBOD';
   b.setAttribute('aria-label','D'+d.id+', '+fmt(d.size)+' TB, '+membership+', '+(cat?'pool unavailable':labels[d.state]));
-  const graphic=el('span',undefined,'rc-drive-icon');graphic.innerHTML=icon;
+  const graphic=el('span',undefined,'rc-drive-icon');graphic.innerHTML=$('media').value==='ssd'?ssdIcon:icon;
   const pending=d.state==='reserved'?t.pools.find(p=>p.pool.job?.physicalId===d.id)?.pool.job:null;
   b.append(el('span','D'+d.id,'rc-drive-id'),graphic,el('strong',fmt(d.size)+' TB','rc-drive-size'),el('span',(bad?'✕':warn?'⚠':'✓')+(d.state==='rebuilding'||d.state==='copyback'?' '+fmt(d.progress*100,0)+'%':pending?' '+fmt(pending.elapsed/pending.seconds*100,0)+'%':''),'rc-drive-status'));
   if(d.role||d.activeSpare)b.append(el('span',d.role==='parity'?'Parity':d.activeSpare?'Spare in use':'Data','rc-drive-role'));if(d.state==='offline'||d.state==='failed')b.title=labels[d.state];
@@ -134,7 +135,7 @@ export function init(){
    const row=el('div',undefined,'rc-vdev-drives');for(const d of g.disks)row.append(bay(d,p,g));
    v.append(header,row);frag.append(v);
   }
-  const plus=button('+',newDrive,'rc-add');plus.id='ra-add';plus.disabled=preview!==null||members(t).length>=MAX_DRIVES;plus.setAttribute('aria-label','Add 8 TB drive');plus.append(el('span','Add drive'));frag.append(plus);
+  const plus=button('+',newDrive,'rc-add');plus.id='ra-add';plus.disabled=preview!==null||members(t).length>=MAX_DRIVES;plus.setAttribute('aria-label','Add 4 TB drive');plus.append(el('span','Add drive'));frag.append(plus);
   $('bays').replaceChildren(frag);
   const legend=[$('legend')];legend[0].replaceChildren();
   const chip=(text,c,fn,pressed=false)=>{const b=button(text,fn,'rc-chip');b.style.setProperty('--member',c);b.setAttribute('aria-pressed',String(pressed));legend[0].append(b);};
@@ -145,8 +146,13 @@ export function init(){
  function drawOverview(){
   const v=totals(t),hs=t.pools.map(p=>health(p.pool)),lost=hs.filter(h=>h.lost).length,faulted=hs.filter(h=>(h.unavailable||h.partial)&&!h.lost).length,degraded=hs.filter(h=>h.state==='DEGRADED').length,missing=t.free.filter(d=>['failed','offline'].includes(d.state)).length;
   const status=lost?'✕ '+lost+' lost':faulted?'✕ '+faulted+' unavailable':degraded||missing?'⚠ '+(degraded+missing)+' degraded / missing':'✓ Healthy';
-  $('overview').replaceChildren(metric('Drives',members(t).length),metric('Raw',fmt(v.raw)+' TB'),metric('Unallocated',fmt(v.unallocated)+' TB'),metric('Usable',fmt(v.usable)+' TB'),metric('Accessible',fmt(v.accessible)+' TB'),metric('Status',status));
-  $('overview').dataset.tone=lost||faulted?'bad':degraded||missing?'warn':'ok';
+  $('overview').replaceChildren(metric('Drives',members(t).length),metric('Raw',fmt(v.raw)+' TB'),metric('Unallocated',fmt(v.unallocated)+' TB'),metric('Usable',fmt(v.usable)+' TB'),metric('Accessible',fmt(v.accessible)+' TB'));
+  const profiles={read:Number($('read').value),write:Number($('write').value),iops:Number($('iops').value),media:$('media').value};
+  if(t.pools.length&&profiles.read>0&&profiles.write>0&&profiles.iops>0){
+   const speeds=t.pools.filter(p=>health(p.pool).state==='ONLINE').map(p=>perf(p.pool,profiles));
+   if(speeds.length){const r=Math.max(...speeds.map(f=>f.localRead)),w=Math.max(...speeds.map(f=>f.localWrite)),rec=recommendedNetwork(r,w);$('overview').append(metric('Read / write · MB/s',fmt(r)+' / '+fmt(w)),metric('Network · fastest healthy pool',rec===null?'Above 10 GbE':rec+' GbE'));}
+  }
+  $('overview').append(metric('Status',status));$('overview').dataset.tone=lost||faulted?'bad':degraded||missing?'warn':'ok';
  }
  function allocationMenu(host,ids,target=null){
   const options=compatible(t,ids).filter(o=>target===null||canAdd(t,target,o)),list=el('div',undefined,'rc-actions');
@@ -224,12 +230,12 @@ export function init(){
  function drawDetails(){
   const host=$('detail');host.replaceChildren();host.hidden=true;if(modifierHeld)return;
   const p=inspect?t.pools.find(p=>p.id===inspect.pid):selected.size===1?locate(t,[...selected][0]).p:null;
-  if(!p){if(selected.size===1){const d=locate(t,[...selected][0]).d;if(d){host.hidden=false;host.append(el('strong','D'+d.id+' · '+fmt(d.size)+' TB · '+labels[d.state]),el('p','Drive profile: '+$('media').selectedOptions[0].text+' · '+$('read').value+' MB/s read · '+$('write').value+' MB/s write (enclosure-wide assumption).','muted'));}}return;}host.hidden=false;const h=health(p.pool),scope=inspect?.g!==null&&inspect?.g!==undefined?allGroups(p)[inspect.g]:null,view=scope&&!scope.role?{...p.pool,groups:[scope],aux:[],spares:[]}:p.pool,c=capacity(view,Number($('fill').value)/100);
+  if(!p){if(selected.size===1){const d=locate(t,[...selected][0]).d;if(d){host.hidden=false;host.append(el('strong','D'+d.id+' · '+fmt(d.size)+' TB · '+labels[d.state]),el('p','Drive profile: '+($('media').value==='ssd'?'SSD':'HDD')+' · '+$('read').value+' MB/s read · '+$('write').value+' MB/s write (enclosure-wide assumption).','muted'));}}return;}host.hidden=false;const h=health(p.pool),scope=inspect?.g!==null&&inspect?.g!==undefined?allGroups(p)[inspect.g]:null,view=scope&&!scope.role?{...p.pool,groups:[scope],aux:[],spares:[]}:p.pool,c=capacity(view,Number($('fill').value)/100);
   const head=el('div',undefined,'rc-context-head');head.append(el('strong',name(p)+(scope?' · '+role(scope):'')+' · '+h.state),el('span','Worst-case extra failures: '+h.tolerance,'muted'));host.append(head);
   const metrics=el('div',undefined,'rc-overview');metrics.append(metric('Usable',fmt(c.effective)+' TB'),metric('Binary',fmt(c.effective*1e12/2**40,2)+' TiB'),metric('Accessible',fmt(h.unavailable?0:c.accessible)+' TB'),metric('Efficiency',fmt(c.efficiency*100)+'%'));host.append(metrics);
   try{
-   const f=perf(view,{read:val('read',1,50000),write:val('write',1,50000),iops:val('iops',1,10000000),network:Number($('network').value)});
-   const bars=el('div',undefined,'rc-performance'),seq=el('div'),random=el('div');seq.append(el('h4','Sequential MB/s'),meter('Read',f.available&&!h.unavailable&&!h.lost?f.read:0,Math.max(f.localRead,f.localWrite),'MB/s','read'),meter('Write',f.available&&!h.unavailable&&!h.lost?f.write:0,Math.max(f.localRead,f.localWrite),'MB/s','write'));random.append(el('h4','Random 4K IOPS'),meter('Read',f.available&&!h.unavailable&&!h.lost?f.randR:0,Math.max(f.randR,f.randW),'IOPS','read'),meter('Write',f.available&&!h.unavailable&&!h.lost?f.randW:0,Math.max(f.randR,f.randW),'IOPS','write'));bars.append(seq,random);host.append(bars,el('p',h.lost?(p.pool.type.startsWith('unraid')?'Data loss latched on affected disks. Surviving files remain accessible.':'Pool data loss latched.'):h.partial?'Some data disks unavailable; surviving files remain accessible.':h.unavailable?'Pool unavailable.':h.state==='DEGRADED'?'Nominal healthy-layout estimates; degraded speeds not predicted.':'Healthy uncached parallel estimates, not benchmarks.','muted'));
+   const f=perf(view,{read:val('read',1,50000),write:val('write',1,50000),iops:val('iops',1,10000000),network:Number($('network').value),media:$('media').value});
+   const bars=el('div',undefined,'rc-performance'),seq=el('div'),random=el('div');const rec=recommendedNetwork(f.localRead,f.localWrite);seq.append(el('h4','Sequential MB/s'),meter('Read',f.available&&!h.unavailable&&!h.lost?f.read:0,Math.max(f.localRead,f.localWrite),'MB/s','read'),meter('Write',f.available&&!h.unavailable&&!h.lost?f.write:0,Math.max(f.localRead,f.localWrite),'MB/s','write'));random.append(el('h4','Random 4K IOPS'),meter('Read',f.available&&!h.unavailable&&!h.lost?f.randR:0,Math.max(f.randR,f.randW),'IOPS','read'),meter('Write',f.available&&!h.unavailable&&!h.lost?f.randW:0,Math.max(f.randR,f.randW),'IOPS','write'));bars.append(seq,random);const netLabel=h.unavailable||h.lost||h.partial?'Unavailable':rec===null?'Above 10 GbE':rec+' GbE';host.append(bars,metric('Recommended network',netLabel),el('p',h.lost?(p.pool.type.startsWith('unraid')?'Data loss latched on affected disks. Surviving files remain accessible.':'Pool data loss latched.'):h.partial?'Some data disks unavailable; surviving files remain accessible.':h.unavailable?'Pool unavailable.':h.state==='DEGRADED'?'Nominal healthy-layout estimates; degraded speeds not predicted.':'Healthy uncached parallel estimates, not benchmarks. Network recommendation uses nominal local throughput and 90% link efficiency; mirror reads assume parallel I/O.','muted'));
   }catch(e){host.append(el('p',e.message,'muted'));}
   if(isZ(p)){
    const cache=p.pool.aux.filter(g=>g.role==='cache').flatMap(g=>g.disks).reduce((s,d)=>s+d.size*1e12/2**30,0);
@@ -287,7 +293,7 @@ export function init(){
   $('platform').value=t.platform;$('platform').disabled=preview!==null;
   const ready=!!t.platform;
   for(const k of ['bays','legend','overview','mode','tools','settings'])$(k).hidden=!ready;
-  $('settings').inert=preview!==null;
+  $('settings').inert=preview!==null;$('media').disabled=preview!==null;$('media').textContent='Speed: '+($('media').value==='ssd'?'SSD':'HDD');$('speed-controls').hidden=!ready;
   $('design').setAttribute('aria-pressed',String(t.mode==='design'));$('simulate').setAttribute('aria-pressed',String(t.mode==='simulate'));
   for(const k of ['design','simulate','record','reset'])$(k).disabled=preview!==null;
   $('undo').disabled=preview!==null||!history.length;const pinMode=touchPinned||multi;$('multi').setAttribute('aria-pressed',String(pinMode));$('multi').textContent=pinMode?'Pinned · '+selected.size+' drives':'Multi-select';$('multi').disabled=preview!==null;
@@ -309,8 +315,9 @@ export function init(){
  $('multi').onclick=()=>{if(touchPinned||multi){multi=false;selection([]);}else{multi=true;lastTap=null;draw();}};
  $('undo').onclick=()=>{stop();const h=history.pop();if(h){restore(h);record('Rewound one operation (simulation history).');report('Rewound one operation.');draw();}};
  $('reset').onclick=()=>{if(!confirm('Reset to four unallocated drives? This abandons the current scenario.'))return;stop();act('Reset enclosure.',()=>{t=topology(t.platform);baseline=null;selected.clear();groupRefs=[];inspect=null;return true;});};
- $('media').onchange=()=>{const a={hdd:[200,180,100],ssd:[550,500,50000],nvme:[3500,3000,200000]}[$('media').value];if(a)['read','write','iops'].forEach((k,i)=>$(k).value=a[i]);drawDetails();};
- for(const k of ['read','write','iops','network','fill'])$(k).oninput=()=>{if(['read','write','iops'].includes(k))$('media').value='custom';$('fill-out').textContent=$('fill').value+'%';drawDetails();};
+ $('media').onclick=()=>{const b=$('media');b.value=b.value==='hdd'?'ssd':'hdd';b.dispatchEvent(new Event('change'));};
+ $('media').onchange=()=>{const a={hdd:[180,160,100],ssd:[550,450,50000]}[$('media').value];if(a)['read','write','iops'].forEach((k,i)=>$(k).value=a[i]);draw();};
+ for(const k of ['read','write','iops','network','fill'])$(k).oninput=()=>{$('fill-out').textContent=$('fill').value+'%';drawOverview();drawDetails();};
  for(const k of settingKeys)$(k).addEventListener('change',()=>{if(preview===null){record('Updated simulation setting: '+k+'.');drawHistory();}});
  const raid=document.getElementById('raid');
  raid.addEventListener('pointerdown',e=>{pointerBusy=true;redrawAfter=performance.now()+550;if(e.pointerType==='touch'){touchInput=true;const b=e.target.closest('.rc-drive');if(b)b.draggable=false;}else if(e.pointerType==='mouse'||e.pointerType==='pen'){touchInput=false;}},{capture:true});

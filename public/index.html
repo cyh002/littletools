@@ -9,7 +9,7 @@
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css?v=54">
-  <script type="module" src="/js/app.js?v=80"></script>
+  <script type="module" src="/js/app.js?v=81"></script>
 </head>
 <body>
 <header class="top">
@@ -1424,13 +1424,13 @@ ORDER BY total_spend DESC;</textarea>
       <p id="ra-message" class="status" role="status"></p>
       <div id="ra-overview" class="rc-overview" role="status"></div>
       <div id="ra-detail" class="rc-detail" hidden></div>
-      <details id="ra-settings" class="rc-settings"><summary>Simulation settings</summary>
+      <div id="ra-speed-controls" class="rc-actions" hidden><button id="ra-media" type="button" value="hdd" class="secondary small">Speed: HDD</button></div>
+      <details id="ra-settings" class="rc-settings"><summary>Advanced</summary>
         <div class="rc-fields">
-          <label>Drive profile<select id="ra-media"><option value="hdd">HDD</option><option value="ssd">SATA SSD</option><option value="nvme">NVMe SSD</option><option value="custom">Custom</option></select></label>
-          <label>Read MB/s<input id="ra-read" type="number" min="1" max="50000" value="200"></label>
-          <label>Write MB/s<input id="ra-write" type="number" min="1" max="50000" value="180"></label>
+          <label>Read MB/s<input id="ra-read" type="number" min="1" max="50000" value="180"></label>
+          <label>Write MB/s<input id="ra-write" type="number" min="1" max="50000" value="160"></label>
           <label>4K IOPS / disk<input id="ra-iops" type="number" min="1" max="10000000" value="100"></label>
-          <label>Network Gbit/s<select id="ra-network"><option value="0">Local</option><option>1</option><option>2.5</option><option>10</option><option>25</option><option>40</option><option>100</option></select></label>
+          <label>Network Gbit/s<select id="ra-network"><option value="0">Local</option><option>1</option><option>2.5</option><option>5</option><option>10</option><option>25</option><option>40</option><option>100</option></select></label>
           <label>Rebuild MB/s<input id="ra-speed" type="number" min="1" max="50000" value="150"></label>
           <label>Occupancy <output id="ra-fill-out">50%</output><input id="ra-fill" type="range" min="1" max="100" value="50"></label>
           <label class="rc-check"><input id="ra-auto" type="checkbox" checked> Auto-activate spare on failure</label>

@@ -1,5 +1,5 @@
 // Drive-first topology. Every physical disk belongs to exactly one location.
-import {layouts,MAX_DRIVES,disk,createPool,health,capacity,changeDisk,startRepair,startExpand,advance,appendJBOD} from './raid-core.js?v=1';
+import {layouts,MAX_DRIVES,disk,createPool,health,capacity,changeDisk,startRepair,startExpand,advance,appendJBOD} from './raid-core.js?v=2';
 export function topology(n=8,size=8){
  return {next:n+1,nextPool:1,free:Array.from({length:n},(_,i)=>({...disk(i+1,size),spare:false})),pools:[]};
 }
