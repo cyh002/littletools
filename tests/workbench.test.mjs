@@ -59,3 +59,40 @@ test('request returns HTTP failures and rejects arbitrary destinations before fe
  await assert.rejects(execute('http_request',{url:'https://example.org/',method:'GET'},env,()=>assert.fail('must not fetch')));
  await assert.rejects(execute('http_request',{url,method:'POST',body:'x'.repeat(9000)},env,()=>assert.fail('must not fetch')));
 });
+
+test('mock management passes only disposable owner credentials to existing DO',async()=>{
+ const id='b'.repeat(32),owner='c'.repeat(64);
+ const ns={idFromName:x=>x,get:()=>({fetch:async req=>{
+  assert.equal(req.headers.get('Authorization'),'Bearer '+owner);
+  assert.equal(req.method,'PUT');
+  assert.deepEqual((await req.json()).endpoints,[endpoint]);
+  return Response.json({endpoints:[endpoint]});
+ }})};
+ const out=await execute('mock_update_response',{id,token:owner,endpoints:[endpoint]},{...env,WORKBENCH_MOCKS:ns},async()=>Response.json({enabled:true}));
+ assert.equal(out.endpoints.length,1);
+});
+test('webhook probe captures a configured HTTP failure without discarding its event',async()=>{
+ const id='b'.repeat(32),owner='c'.repeat(64);
+ let closed=false,send;
+ const ws={addEventListener:(type,fn)=>{if(type==='message')send=value=>fn({data:JSON.stringify(value)});},accept(){queueMicrotask(()=>send({type:'ready'}));},close(){closed=true;}};
+ const ns={idFromName:x=>x,get:()=>({fetch:async req=>{
+  assert.equal(req.headers.get('Sec-WebSocket-Protocol'),'littletools-v1, lt.'+owner);
+  return {status:101,webSocket:ws};
+ }})};
+ const fake=async(url,init)=>{
+  if(url.endsWith('/config'))return Response.json({enabled:true});
+  const path=new URL(url).pathname.slice(3+32);
+  assert.equal(init.body,JSON.stringify({test:1}));
+  setTimeout(()=>send({type:'request',event:{path,mode:'shape',shape:{test:'number'}}}),5);
+  return Response.json({error:'synthetic'},{status:500});
+ };
+ const r=await execute('webhook_probe',{id,token:owner,body:{test:1}},{...env,WORKBENCH_HOOKS:ns},fake);
+ assert.equal(r.http.status,500);assert.deepEqual(r.event.shape,{test:'number'});assert.equal(closed,true);
+});
+test('raw browser webhook sessions cannot return raw payloads through MCP',async()=>{
+ let send,closed=false;
+ const ws={addEventListener:(type,fn)=>{if(type==='message')send=value=>fn({data:JSON.stringify(value)});},accept(){queueMicrotask(()=>{send({type:'ready'});send({type:'request',event:{mode:'raw',body:'secret'}});});},close(){closed=true;}};
+ const ns={idFromName:x=>x,get:()=>({fetch:async()=>({status:101,webSocket:ws})})};
+ await assert.rejects(execute('webhook_wait',{id:'b'.repeat(32),token:'c'.repeat(64)},{...env,WORKBENCH_HOOKS:ns},async()=>Response.json({enabled:true})),/Raw capture/);
+ assert.equal(closed,true);
+});

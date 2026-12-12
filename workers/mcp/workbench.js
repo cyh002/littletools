@@ -1,5 +1,5 @@
 // Private agent workbench. No public proxy; reuse existing DOs and their quotas.
-import {readBounded, random, digest, same, ipKey, size} from '../shared/limits.js';
+import {readBounded, random, digest, same, size} from '../shared/limits.js';
 import {endpoints, TTL as MOCK_TTL} from '../mock/core.js';
 import {options, TTL as HOOK_TTL, METHODS as HOOK_METHODS} from '../live-webhook/core.js';
 
@@ -68,10 +68,10 @@ async function objectResult(response){
  if(!response.ok)throw Error('Lab operation rejected (HTTP '+response.status+')');
  return raw.length?JSON.parse(new TextDecoder().decode(raw)):{ok:true};
 }
-async function reserve(env,ns,id,kind,now){
+async function reserve(ns,id,kind,now){
  // A single owner quota bucket in the SAME public registry, not a quota bypass.
  // Fixed input keeps the bucket stable even when the owner's bearer key rotates.
- const key=await ipKey(env.WORKBENCH_TOKEN,'private-workbench-'+kind,'owner',now);
+ const key=await digest('littletools-private-workbench:'+kind+':'+Math.floor(now/3600000));
  const r=await stub(ns,'global').fetch('https://internal/reserve',{method:'POST',body:JSON.stringify({id,ip:key,now})});
  if(!r.ok)throw Error('Lab creation quota reached or unavailable (HTTP '+r.status+')');
 }
@@ -81,7 +81,7 @@ async function create(env,fetcher,kind,a){
  if(!mock&&!['shape','preview'].includes(cfg.mode))throw Error('Raw capture is not available through MCP');
  await enabled(fetcher,origin);
  const id=random(16),token=random(),now=Date.now(),expires=now+(mock?MOCK_TTL:HOOK_TTL);
- await reserve(env,registry,id,kind,now);
+ await reserve(registry,id,kind,now);
  const r=await stub(ns,id).fetch('https://internal/init',{method:'POST',body:JSON.stringify({...cfg,hash:await digest(token),expires,count:0})});
  await objectResult(r);
  return {id,token,expires,url:origin+(mock?'/m/':'/w/')+id,...(mock?{endpoints:cfg.endpoints}:{mode:cfg.mode,status:cfg.status,notice:'No requests accepted without a live listener. Use webhook_probe or webhook_wait.'})};
@@ -110,18 +110,19 @@ async function listen(env,fetcher,a,probe){
  const ws=r.webSocket;
  if(r.status!==101||!ws)throw Error('Webhook listener rejected (HTTP '+r.status+'); close any existing browser listener');
  const path='/mcp-probe-'+random(8);
- let timer,settle;
+ let timer,settle,event,http;
  const wait=new Promise((resolve,reject)=>{
   let ready=false;
   settle=resolve;
-  timer=setTimeout(()=>resolve({timedOut:true}),10000);
+  timer=setTimeout(()=>resolve({timedOut:true,...(http?{http}:{})}),10000);
   ws.addEventListener('message',e=>{
    try{
     const v=JSON.parse(e.data);
     if(v.type==='ready'&&!ready){
      ready=true;
-     if(probe)fetchBounded(fetcher,HOOK+'/w/'+a.id+path,{method:'POST',headers:{'Content-Type':'application/json'},body}).then(x=>{http=x;if(event)resolve({event,http});else if(x.status>=400)resolve({http:x,notice:'No capture received'});},reject);
+     if(probe)fetchBounded(fetcher,HOOK+'/w/'+a.id+path,{method:'POST',headers:{'Content-Type':'application/json'},body}).then(x=>{http=x;if(event)resolve({event,http});},reject);
     }else if(v.type==='request'&&(!probe||v.event?.path===path)){
+     if(v.event?.mode==='raw'){reject(Error('Raw capture is not available through MCP'));return;}
      event=v.event;
      if(!probe)resolve({event,count:v.count});else if(http)resolve({event,http});
     }
@@ -130,7 +131,6 @@ async function listen(env,fetcher,a,probe){
   ws.addEventListener('close',()=>resolve({closed:true}));
   ws.addEventListener('error',()=>reject(Error('Webhook connection failed')));
  });
- let event,http;
  try{ws.accept();return await wait;}
  finally{clearTimeout(timer);settle?.({closed:true});try{ws.close(1000,'Finished');}catch{}}
 }

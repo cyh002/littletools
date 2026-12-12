@@ -92,7 +92,7 @@ The deploy refuses to run with uncommitted changes, so production always matches
 | littletools-paste | `npx wrangler deploy --config workers/paste/wrangler.toml --var BUILD_SHA:$WORKERS_CI_COMMIT_SHA` | `workers/paste/*`, `workers/shared/*` |
 | littletools-live-webhook | `npx wrangler deploy --config workers/live-webhook/wrangler.toml --var BUILD_SHA:$WORKERS_CI_COMMIT_SHA` | `workers/live-webhook/*`, `workers/shared/*` |
 | littletools-mock | `npx wrangler deploy --config workers/mock/wrangler.toml --var BUILD_SHA:$WORKERS_CI_COMMIT_SHA` | `workers/mock/*`, `workers/shared/*` |
-| littletools-mcp | `npx wrangler deploy --config workers/mcp/wrangler.toml --var BUILD_SHA:$WORKERS_CI_COMMIT_SHA` | `workers/mcp/*`, `workers/shared/*` |
+| littletools-mcp | `npx wrangler deploy --config workers/mcp/wrangler.toml --var BUILD_SHA:$WORKERS_CI_COMMIT_SHA` | `workers/mcp/*`, `workers/shared/*`, `workers/mock/core.js`, `workers/mock/assets/endpoints.js`, `workers/live-webhook/core.js` |
 
 Build command `npm ci`, root directory `/`.
 
@@ -137,7 +137,7 @@ SQL: 1 MB per import, 100 columns, 10,000 rows, 20 statements, 1,000 result rows
     npm test         # unit tests: helpers, every Worker with faked Durable Objects
     npm run e2e      # real Chrome against Pages, Mock API, Webhooks and Transfer
 
-`npm run e2e` serves Pages and the three Workers on their real hostnames over HTTPS on `127.0.0.1:443` (Miniflare), with Turnstile's widget stubbed and its server check answered locally. It drives the Mock API, a live webhook over WebSocket, and a two-browser Transfer (text + 5 MiB file) with download and single-use check, then checks for console/CSP errors and phone-width overflow. It needs Chrome and Playwright, and port 443. Still worth a manual check after a real deploy: actual Turnstile, a Transfer between your phone and computer, and mobile clipboard. Mock MCP has unit coverage but is not part of this browser replica; manually verify its Turnstile, live WebSocket, discovery, invocation, auth, faults, edits and expiry using synthetic data.
+`npm run e2e` serves Pages and the three Workers on their real hostnames over HTTPS on `127.0.0.1:443` (Miniflare), with Turnstile's widget stubbed and its server check answered locally. It drives the Mock API, a live webhook over WebSocket, and a two-browser Transfer (text + 5 MiB file) with download and single-use check, then checks for console/CSP errors and phone-width overflow. It needs Chrome and Playwright, and port 443. Still worth a manual check after a real deploy: actual Turnstile, a Transfer between your phone and computer, and mobile clipboard. Mock MCP has unit coverage but is not part of this browser replica; manually verify its Turnstile, live WebSocket, discovery, invocation, auth, faults, edits and expiry using synthetic data. The private workbench requires the separate authenticated live smoke test (`node scripts/workbench-smoke.mjs`, with `LITTLETOOLS_MCP_TOKEN` set privately), real MCP client verification and the owner release gate in the Worker README. Its independent kill switch is `WORKBENCH_ENABLED=false`.
 
 ## Maintenance contract
 

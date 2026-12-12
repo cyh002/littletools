@@ -39,7 +39,7 @@ Connect a separate Worker named `littletools-mcp` to `cyh002/littletools`, branc
 |---|---|
 | Build command | `npm ci` |
 | Deploy command | `npx wrangler deploy --config workers/mcp/wrangler.toml --var BUILD_SHA:$WORKERS_CI_COMMIT_SHA` |
-| Watch paths | `workers/mcp/*`, `workers/shared/*` |
+| Watch paths | `workers/mcp/*`, `workers/shared/*`, `workers/mock/core.js`, `workers/mock/assets/endpoints.js`, `workers/live-webhook/core.js` |
 | Custom domain | `mcp.chriscyanya.com` |
 
 Wrangler defines the domain, the REGISTRY and SESSIONS Durable Objects and ASSETS. If the custom domain is missing after a successful deploy, attach it in Settings → Domains & Routes; leave workers.dev and previews disabled. Add the hostname to the Turnstile widget; the Worker verifies action `create_mcp`. Under runtime Variables and Secrets set `TURNSTILE_SITE_KEY` (text), `TURNSTILE_SECRET` (secret), and `PUBLIC_ENABLED=true` (text) only after review. No manual BUILD_SHA or client key is required. Add WAF rate limiting for `/api/create` and `/s/*` before enabling public use. DO quotas cannot prevent account-level request exhaustion. Never upgrade automatically.
@@ -77,4 +77,4 @@ Ask an agent to create GET /customers/123 and GET /orders/456 plus POST /refunds
 
 ### Scope decision
 
-Friction-first estimate: utility 9/10, friction 8/10, configurability 9/10, simplicity 7/10, reproducibility 8/10; weighted 84/100 (judgment, not measured demand). The repeated use is provisioning and varying mock routes and observing failures from the agent itself, instead of manually copying between three existing tabs or writing disposable scripts. No new browser tab, SDK dependency, public quota increase, persisted payloads or arbitrary HTTP proxy. Existing Endpoint Lab remains the browser interface for arbitrary authorized endpoints.
+Friction-first estimate: utility 9/10, friction 8/10, configurability 9/10, simplicity 7/10, reproducibility 8/10; weighted 85/100 (judgment, not measured demand). The repeated use is provisioning and varying mock routes and observing failures from the agent itself, instead of manually copying between three existing tabs or writing disposable scripts. No new browser tab, SDK dependency, public quota increase, persisted payloads or arbitrary HTTP proxy. Existing Endpoint Lab remains the browser interface for arbitrary authorized endpoints.
