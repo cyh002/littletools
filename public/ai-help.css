@@ -30,3 +30,7 @@
  .workbench-dock-buttons .scratch-toggle{white-space:normal;min-width:0;line-height:1.2}
  .workbench-dock-buttons{max-width:100%}
 }
+
+.ai-help-error-title{display:block;color:var(--gold-text);font-size:13px}
+.ai-help-error p{margin:.4rem 0;overflow-wrap:anywhere}
+.ai-help-error button{margin-top:.35rem}

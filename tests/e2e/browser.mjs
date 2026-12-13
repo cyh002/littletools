@@ -331,10 +331,13 @@ try {
 
 
   await check('AI Help: defaults, streamed chat, active context only, and no credentials or Scratchpad content', async () => {
-    const calls=[];
+    const calls=[];let rateLimited=false;
     await page.route('https://openrouter.ai/api/v1/chat/completions',async route=>{
       if(route.request().method()==='OPTIONS'){await route.fulfill({status:204,headers:{'access-control-allow-origin':'https://tools.chriscyanya.com','access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'authorization, content-type'}});return;}
       calls.push({body:route.request().postDataJSON(),auth:(await route.request().allHeaders()).authorization});
+      if(rateLimited){
+       await route.fulfill({status:429,headers:{'access-control-allow-origin':'https://tools.chriscyanya.com','content-type':'application/json'},body:JSON.stringify({error:{code:429,message:'Free provider is busy',metadata:{limit_source:'upstream_provider_shared_pool',provider_name:'Example Provider',raw:'RAW_SECRET_SENTINEL'}}})});return;
+      }
       await route.fulfill({status:200,headers:{'access-control-allow-origin':'https://tools.chriscyanya.com','content-type':'text/event-stream'},body:'data: {"choices":[{"delta":{"content":"Hello from test"}}]}\n\ndata: [DONE]\n\n'});
     });
     await page.goto(TOOLS+'#endpoint');await page.fill('#ep-url','https://private.example.com/v1');await page.selectOption('#ep-auth','bearer');await page.fill('#ep-secret','ENDPOINT_CREDENTIAL_SENTINEL');
@@ -366,6 +369,13 @@ try {
     await page.fill('#json-in','{"sample":42,"link":"https://internal.example.com/v1"}');
     await page.fill('#ai-help-prompt','What is the sample?');await page.locator('#ai-help-prompt').press('Enter');await page.waitForFunction(()=>!document.querySelector('#ai-help-send').disabled);
     assert.equal(calls.length,2);const second=JSON.stringify(calls[1].body);assert.match(second,/sample/);assert.doesNotMatch(second,/internal\.example|Explain the diagnostics|SCRATCH_SENTINEL/);
+    rateLimited=true;
+    await page.fill('#ai-help-prompt','Try a rate-limited request');await page.locator('#ai-help-prompt').press('Enter');
+    const err=page.locator('.ai-help-error').last();await err.waitFor();assert.match(await err.innerText(),/HTTP 429.*Upstream provider/);
+    assert.match(await err.innerText(),/Free provider is busy/);assert.match(await err.innerText(),/Example Provider/);
+    assert.doesNotMatch(await err.innerText(),/RAW_SECRET_SENTINEL/);assert.equal(calls.length,3);
+    rateLimited=false;await err.getByRole('button',{name:'Retry'}).click();await page.waitForFunction(()=>!document.querySelector('#ai-help-send').disabled);
+    assert.equal(calls.length,4);assert.match(await page.locator('#ai-help-messages .assistant').last().innerText(),/Hello from test/);
     await page.click('#ai-help-close');
     // Check a real isolated mock frame: only fixed metadata may cross the parent boundary.
     await page.evaluate(()=>location.hash='mock');await page.locator('#mock').waitFor();
