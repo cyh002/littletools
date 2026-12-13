@@ -1,13 +1,14 @@
 import {renderConsole} from './console.js';
 // Mock API page. The owner token lives only in this tab's memory.
-import { METHODS, STATUSES, MAX_BYTES, MAX_ENDPOINTS, parseRoutes, formatRoutes } from './endpoints.js?v=2';
+import { METHODS, STATUSES, MAX_BYTES, MAX_ENDPOINTS, MAX_SEQUENCE, endpoints, responseBytes, parseRoutes, formatRoutes } from './endpoints.js?v=3';
 
 import { statusHelp } from './http-status.js?v=1';
 
 const $ = id => document.getElementById(id);
-const enc = new TextEncoder();
 $('http-help').append(statusHelp());
-const AI_PROMPT = `Generate up to ${MAX_ENDPOINTS} LittleTools mock API routes for [describe the API]. Use synthetic JSON fixtures. Return exactly one fenced plain-text code block (opening fence: three backticks followed by text; closing fence: three backticks), containing ONLY routes in METHOD,/path,STATUS,JSON format. Write one complete route on each physical line, with real newline separators. Each response must be compact, valid JSON, with double-quoted JSON keys and strings. Do not add Markdown hard breaks, trailing backslashes, literal newline escape separators, bullets, numbering, CSV quoting, a header row, comments, or prose. Each non-204 line must end at the final character of its JSON value. Before responding, check each JSON body parses independently and every method/path pair is unique. Supported methods: ${METHODS.join(', ')}. Supported statuses: ${STATUSES.join(', ')}. Each path is literal, starts with / and has at most six segments using letters, digits, hyphens, dots, underscores or tildes. Keep total JSON bodies under 16 KiB. Use an empty body for 204.\n\nExample:\nGET,/customers,200,{"customers":[{"id":1,"name":"Sample Co"}]}\nPOST,/orders,201,{"id":"ord_demo_001"}`;
+const BASIC_PROMPT = `Generate up to ${MAX_ENDPOINTS} LittleTools mock API routes for [describe the API]. Use synthetic JSON fixtures. Return exactly one fenced plain-text code block (opening fence: three backticks followed by text; closing fence: three backticks), containing ONLY routes in METHOD,/path,STATUS,JSON format. Write one complete route on each physical line, with real newline separators. Each response must be compact, valid JSON, with double-quoted JSON keys and strings. Do not add Markdown hard breaks, trailing backslashes, literal newline escape separators, bullets, numbering, CSV quoting, a header row, comments, or prose. Each non-204 line must end at the final character of its JSON value. Before responding, check each JSON body parses independently and every method/path pair is unique. Supported methods: ${METHODS.join(', ')}. Supported statuses: ${STATUSES.join(', ')}. Each path is literal, starts with / and has at most six segments using letters, digits, hyphens, dots, underscores or tildes. Keep total JSON bodies under 16 KiB. Use an empty body for 204.\n\nExample:\nGET,/customers,200,{"customers":[{"id":1,"name":"Sample Co"}]}\nPOST,/orders,201,{"id":"ord_demo_001"}`;
+const ADVANCED_PROMPT = 'For advanced failure simulation instead return one fenced JSON array, not route lines. Each endpoint includes method, path, status, body (the first/normal response), optional format (json, text, html; raw bodies must be strings), delay (integer ms 0–30000), headers (object; up to 8 safe response headers including Content-Type, Retry-After, WWW-Authenticate and X-RateLimit-*). Sequential mode: mode:"sequential", sequence:[additional response objects with status/body/format/delay/headers], repeat:false (hold last; true loops); 1–5 additional steps. Intermittent mode: mode:"intermittent", probability:30 (integer 0–100), failure:{status,body,format,delay,headers}. Static is default. Maximum 10 routes and 16 KiB combined bodies. Example: '+JSON.stringify([{method:'GET',path:'/machines',status:503,body:{error:'unavailable'},mode:'sequential',sequence:[{status:200,body:'{broken',format:'text',headers:{'Content-Type':'application/json'}},{status:200,body:{machines:[]},delay:12000}],repeat:false}]);
+const AI_PROMPT = BASIC_PROMPT+'\n\n'+ADVANCED_PROMPT;
 const EXAMPLE = [
   { method: 'GET', path: '/customers', status: 200, body: { customers: [{ id: 1, name: 'Sample Co', status: 'active' }] } },
   { method: 'POST', path: '/orders', status: 201, body: { id: 'ord_demo_001', status: 'created' } },
@@ -22,18 +23,65 @@ function el(tag, props = {}, ...kids) {
 }
 const opts = (list, value) => list.map(x => el('option', { value: String(x), textContent: String(x), selected: String(x) === String(value) }));
 
-function endpointRow(e = { method: 'GET', path: '/items', status: 200, body: { items: [] } }) {
-  const row = el('div', { className: 'endpoint' });
-  const method = el('select', { 'aria-label': 'Method' }, ...opts(METHODS, e.method));
-  const path = el('input', { value: e.path, spellcheck: false, autocomplete: 'off', 'aria-label': 'Path', placeholder: '/customers' });
-  const status = el('select', { 'aria-label': 'Status' }, ...opts(STATUSES, e.status));
-  const remove = el('button', { type: 'button', className: 'secondary icon', textContent: '×', title: 'Remove endpoint', 'aria-label': 'Remove endpoint' });
-  const body = el('textarea', { rows: 4, spellcheck: false, 'aria-label': 'JSON response', value: e.status === 204 ? '' : JSON.stringify(e.body, null, 2) });
-  const note = el('p', { className: 'field-state' });
-  remove.onclick = () => { row.remove(); sync(); };
-  for (const x of [method, path, status, body]) x.addEventListener('input', sync);
-  row.append(el('div', { className: 'line' }, method, path, status, remove), body, note);
-  return row;
+const field = (name, control) => el('label', {className:'failure-field'}, el('span',{textContent:name}), control);
+function responseEditor(e, primary = false) {
+  const status = el('select', {'aria-label':'Status'}, ...opts(STATUSES,e.status));
+  const format = el('select', {'aria-label':'Response format'}, ...opts(['json','text','html'],e.format || 'json'));
+  const body = el('textarea',{rows:4,spellcheck:false,'aria-label':'Response body',value:e.status===204?'':!e.format||e.format==='json'?JSON.stringify(e.body,null,2):e.body});
+  const delay = el('input',{type:'number',min:0,max:30000,step:1,value:String(e.delay||0),'aria-label':'Delay (ms)'});
+  const headers = el('textarea',{rows:2,spellcheck:false,placeholder:'{"Retry-After":"5"}','aria-label':'Response headers',value:e.headers?JSON.stringify(e.headers,null,2):''});
+  const extra = el('div',{className:'failure-options'},field('Format',format),field('Delay (ms)',delay),field('Custom headers (JSON object)',headers));
+  const syncBody = () => {body.hidden = Number(status.value)===204; body.setAttribute('aria-label',format.value==='json'?'JSON response':'Raw response');};
+  status.addEventListener('input',syncBody); format.addEventListener('input',syncBody); syncBody();
+  const readResponse = () => {
+    const code = Number(status.value);
+    let value = null;
+    if (code!==204) {
+      if (format.value==='json') {try {value=JSON.parse(body.value);} catch(e) {throw Error('Invalid JSON: '+e.message);}}
+      else value=body.value;
+    }
+    return {status:code,body:value,format:format.value,delay:Number(delay.value),headers:headers.value.trim()?JSON.parse(headers.value):{}};
+  };
+  return {status,body,extra,read:readResponse};
+}
+function endpointRow(e = {method:'GET',path:'/items',status:200,body:{items:[]}}) {
+  const row = el('div',{className:'endpoint'});
+  const method = el('select',{'aria-label':'Method'},...opts(METHODS,e.method));
+  const path = el('input',{value:e.path,spellcheck:false,autocomplete:'off','aria-label':'Path',placeholder:'/customers'});
+  const main = responseEditor(e,true);
+  const remove = el('button',{type:'button',className:'secondary icon',textContent:'×',title:'Remove endpoint','aria-label':'Remove endpoint'});
+  const note=el('p',{className:'field-state'});
+  const summary=el('summary',{textContent:'Failure Simulation'});
+  const mode=el('select',{'aria-label':'Response behaviour'},...opts(['static','sequential','intermittent'],e.mode||'static'));
+  const repeat=el('input',{type:'checkbox',checked:!!e.repeat});
+  const probability=el('input',{type:'number',min:0,max:100,step:1,value:String(e.probability??30),'aria-label':'Failure probability (%)'});
+  const seq=el('div',{className:'failure-steps'}), sequence=[];
+  const add=el('button',{type:'button',className:'secondary small',textContent:'+ Response'});
+  const renumber=()=>{sequence.forEach((x,i)=>{x.label.textContent='Response '+(i+2);x.del.disabled=sequence.length<=1;});add.disabled=sequence.length>=MAX_SEQUENCE;};
+  function step(value={status:200,body:{ok:true}}){
+    const editor=responseEditor(value),label=el('strong'),del=el('button',{type:'button',className:'small secondary',textContent:'Remove'});
+    const card=el('div',{className:'failure-step'},el('div',{className:'head'},label,del),field('Status',editor.status),editor.body,editor.extra);
+    const item={editor,label,card,del};sequence.push(item);seq.append(card);renumber();
+    del.onclick=()=>{if(sequence.length<=1)return;sequence.splice(sequence.indexOf(item),1);card.remove();renumber();sync();};
+  }
+  for(const v of e.sequence||[{status:200,body:{ok:true}}])step(v);
+  add.onclick=()=>{if(sequence.length<MAX_SEQUENCE){step();sync();}};
+  const sequential=el('div',{},el('p',{className:'muted',textContent:'The main response is step 1. Additional steps run in order.'}),seq,add,el('label',{className:'failure-repeat'},repeat,' Repeat from beginning (otherwise hold final response)'));
+  const failure=responseEditor(e.failure||{status:503,body:{error:'Unavailable'}});
+  const intermittent=el('div',{},field('Failure probability (%)',probability),el('strong',{textContent:'Failure response'}),field('Status',failure.status),failure.body,failure.extra);
+  const details=el('details',{className:'failure-config'},summary,field('Behaviour',mode),main.extra,sequential,intermittent);
+  const showMode=()=>{sequential.hidden=mode.value!=='sequential';intermittent.hidden=mode.value!=='intermittent';};
+  mode.addEventListener('input',showMode);showMode();
+  row.readEndpoint=()=>({method:method.value,path:path.value.trim(),...main.read(),mode:mode.value,...(mode.value==='sequential'?{sequence:sequence.map(x=>x.editor.read()),repeat:repeat.checked}:mode.value==='intermittent'?{probability:Number(probability.value),failure:failure.read()}: {})});
+  row.updateSummary=()=>{let text='Failure Simulation';try {const v=row.readEndpoint();const flags=indicators(v);if(flags.length)text+=' · '+flags.join(' · ');}catch{}summary.textContent=text;};
+  row.addEventListener('input',sync);remove.onclick=()=>{row.remove();sync();};
+  row.append(el('div',{className:'line'},method,path,main.status,remove),main.body,details,note);
+  row.updateSummary();return row;
+}
+function indicators(e) {
+  const steps=[e,...(e.sequence||[]),...(e.failure?[e.failure]:[])];
+  const delay=Math.max(...steps.map(x=>x.delay||0));
+  return [...(e.mode==='sequential'?['Sequence: '+(e.sequence.length+1)+' responses']:[]),...(e.mode==='intermittent'?['Failure probability: '+e.probability+'%']:[]),...(delay?['Delay: '+delay/1000+'s']:[]),...(steps.some(x=>x.format&&x.format!=='json')?['Raw response']:[])];
 }
 
 function addRow() {
@@ -49,26 +97,18 @@ function replaceRows(list) {
 
 // Reads the editor; returns {list} or {error}.
 function read() {
-  const list = [];
-  for (const row of $('rows').children) {
-    const [method, path, status] = row.querySelectorAll('select, input');
-    const text = row.querySelector('textarea').value.trim(), note = row.querySelector('.field-state');
-    const code = Number(status.value);
-    let body = null;
-    note.textContent = '';
-    if (code !== 204) {
-      try { body = JSON.parse(text); } catch (e) { note.textContent = 'Invalid JSON: ' + e.message; return { error: 'Fix the highlighted JSON.' }; }
-    }
-    list.push({ method: method.value, path: path.value.trim(), status: code, body });
+  const list=[];
+  let error;
+  for(const row of $('rows').children){
+    const note=row.querySelector('.field-state');note.textContent='';row.updateSummary();
+    try {list.push(row.readEndpoint());} catch(e) {note.textContent=e.message;error=e.message;}
   }
-  if (!list.length) return { error: 'Add at least one endpoint.' };
-  const bytes = enc.encode(JSON.stringify(list.map(e => e.body))).length;
-  if (bytes > MAX_BYTES) return { error: 'Responses exceed 16 KiB in total.' };
-  return { list, bytes };
+  if(error)return {error};
+  try {const clean=endpoints(list);return {list:clean,bytes:responseBytes(clean)};}catch(e){return {error:e.message};}
 }
 function sync() {
   const r = read();
-  say('bytes', r.list ? r.bytes.toLocaleString() + ' / 16,384 bytes' : '');
+  say('bytes', r.list ? r.bytes.toLocaleString() + ' / 16,384 bytes' : r.error || '');
   $('add').disabled = busy || $('rows').children.length >= MAX_ENDPOINTS;
   $('create').disabled = busy || !challenge || !!r.error;
   $('save').disabled = busy || !!r.error;
@@ -149,13 +189,14 @@ async function copy(text, label) {
 async function tryIt(e) {
   renderConsole($('preview'), 'Calling ' + e.method + ' ' + e.path + '…');
   try {
-    const r = await fetch(base() + e.path, { method: e.method, credentials: 'omit', cache: 'no-store', headers: e.method === 'GET' || e.method === 'DELETE' ? {} : { 'Content-Type': 'application/json' }, body: e.method === 'GET' || e.method === 'DELETE' ? undefined : '{}', signal: AbortSignal.timeout(10000) });
+    const r = await fetch(base() + e.path, { method: e.method, credentials: 'omit', cache: 'no-store', headers: e.method === 'GET' || e.method === 'DELETE' ? {} : { 'Content-Type': 'application/json' }, body: e.method === 'GET' || e.method === 'DELETE' ? undefined : '{}', signal: AbortSignal.timeout(35000) });
     const text = await r.text();
     $('response-help').replaceChildren(statusHelp(r.status));
     renderConsole($('preview'), 'HTTP ' + r.status + ' · ' + e.method + ' ' + e.path + '\n\n' + (text || '(empty body)'));
     const left = r.headers.get('X-Mock-Remaining');
-    if (left !== null) { session.count = 100 - Number(left); meta(); }
-  } catch { renderConsole($('preview'), 'Request failed. Check your connection.'); }
+    if (left !== null && session) { session.count = Math.max(session.count,100 - Number(left)); meta(); }
+  } catch (e) { renderConsole($('preview'), e.name + ': ' + e.message); }
+  await refresh();
 }
 function list() {
   const root = $('list');
@@ -165,6 +206,8 @@ function list() {
       el('span', { className: 'method m-' + e.method.toLowerCase(), textContent: e.method }),
       el('code', { textContent: e.path }),
       statusHelp(e.status, String(e.status)),
+      ...indicators(e).map(text=>el('span',{className:'muted',textContent:text})),
+      ...(e.mode==='sequential'?[el('span',{className:'muted','data-position':e.method+' '+e.path}),Object.assign(el('button',{type:'button',className:'small secondary',textContent:'Reset sequence'}),{onclick:()=>resetSequence(e)})]:[]),
       el('span', { className: 'grow' }),
       Object.assign(el('button', { type: 'button', className: 'small', textContent: 'Try' }), { onclick: () => tryIt(e) }),
       Object.assign(el('button', { type: 'button', className: 'small secondary', textContent: 'URL' }), { onclick: () => copy(base() + e.path, 'URL') }),
@@ -172,21 +215,33 @@ function list() {
     ));
   }
 }
+async function resetSequence(e){
+  try {Object.assign(session,await call('/api/session/'+session.id,'PATCH',{key:e.method+' '+e.path}));meta();history();say('state','Sequence reset.');}
+  catch(error){say('state',error.message);}
+}
+function history(){
+  for(const node of $('list').querySelectorAll('[data-position]')){
+    const endpoint=session.endpoints.find(e=>e.method+' '+e.path===node.dataset.position);
+    if(endpoint)node.textContent='Next: '+((session.positions?.[node.dataset.position]||0)+1)+'/'+(endpoint.sequence.length+1);
+  }
+  $('history').replaceChildren(...(session.history||[]).slice().reverse().map(h=>el('div',{className:'history-row',textContent:'#'+h.number+' · '+h.endpoint+' · '+h.choice+' · HTTP '+h.status+(h.delay?' · '+h.delay/1000+'s delay':'')})));
+}
 function meta() {
   if (!session) return;
   const left = Math.max(0, Math.ceil((session.expires - Date.now()) / 1000));
   if (!left) return end('Mock API expired.');
   say('meta', session.count + ' / 100 requests · ' + Math.floor(left / 60) + 'm ' + String(left % 60).padStart(2, '0') + 's left');
 }
-async function refresh() {
-  if (!session || document.hidden) return;
-  try { Object.assign(session, await call('/api/session/' + session.id, 'GET')); meta(); }
+async function refresh(force = false) {
+  if (!session || (!force && document.hidden)) return;
+  const active=session;
+  try { const v=await call('/api/session/' + active.id, 'GET'); if(session!==active||v.count<active.count||v.edits<(active.edits||0))return; Object.assign(active,v); meta(); history(); }
   catch (e) { if (/expired|unknown/.test(e.message)) end('Mock API expired.'); }
 }
 function show() {
   $('editor').hidden = true; $('session').hidden = false;
   $('base').value = base();
-  list(); meta(); say('state', '');
+  list(); meta(); history(); say('state', '');
   clearInterval(timer); clearInterval(poll);
   timer = setInterval(meta, 1000);
   poll = setInterval(refresh, 30000);
@@ -235,6 +290,7 @@ $('create').onclick = create;
 $('save').onclick = save;
 $('cancel-edit').onclick = show;
 $('edit').onclick = edit;
+$('refresh-history').onclick = () => refresh(true);
 $('delete').onclick = remove;
 $('copy-base').onclick = () => copy($('base').value, 'Base URL');
 document.addEventListener('visibilitychange', refresh);

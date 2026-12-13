@@ -275,11 +275,11 @@ ORDER BY revenue DESC;</pre><button class="secondary small" type="button" data-c
   <!-- Mock API -->
   <section id="mock" class="doc">
     <div class="doc-head"><h2><kbd>6</kbd> Mock API</h2><span class="tag remote">temporary</span></div>
-    <p><a class="try" href="/#mock">Open Mock API →</a> Under HTTP → Receive, choose API, <a href="#mcp">MCP</a> or <a href="#webhook">Webhooks</a>. API mode makes a fake API that returns the JSON you choose. Point an integration, an agent tool or curl at it before the real API exists, or to force errors like <code>429</code> and <code>500</code>.</p>
+    <p><a class="try" href="/#mock">Open Mock API →</a> Under HTTP → Receive, choose API, <a href="#mcp">MCP</a> or <a href="#webhook">Webhooks</a>. API mode makes a fake API that returns the synthetic response you choose (JSON by default). Point an integration, an agent tool or curl at it before the real API exists, or to force errors like <code>429</code> and <code>500</code>.</p>
     <div class="flow">
       <span>You define <code>GET /customers</code> → 200 + JSON</span>
       <span>You get a random base URL</span>
-      <span>Anything that calls it gets your JSON</span>
+      <span>Anything that calls it gets your configured response</span>
     </div>
     <ol class="steps">
       <li><h3>Create from text</h3><p>Open <b>Paste routes</b>, paste the route definitions and click <b>Replace endpoint rows</b>. Hover the information icon beside Endpoints or click to pin and search status codes; review the rows, complete the check, and click <b>Create mock API</b>. Use <b>Copy AI prompt</b> to generate fixtures in a single plain-text code block without trailing backslashes. The importer also tolerates one accidental Markdown hard-break backslash after an otherwise valid JSON response.</p>
@@ -291,6 +291,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
         <p class="expect">You should see under <b>Last response</b>: <code>HTTP 200</code> and your JSON.</p></li>
       <li><h3>Fake an error</h3><p><b>Edit endpoints</b>, change a status to <code>429</code> and save. The URL stays the same.</p></li>
     </ol>
+    <details class="more"><summary>Failure Simulation: timeouts, retries and invalid responses</summary><p>Expand Failure Simulation on an endpoint. Static returns the same response; set delay (0–30,000 ms), JSON, raw text or HTML and optional safe headers. Raw text is returned exactly, including malformed JSON. Use Content-Type application/json to practise decoding failures. HTML is returned as an inert attachment, never rendered as an executable page.</p><p>Sequential uses the main response first, then 1–5 additional responses. Choose repeat or hold the final response. Intermittent selects a separate failure response using an integer probability from 0–100%. Reset sequence restarts the counter and uses one edit. History shows the last 20 selections, including external calls, and the next position; refresh after external requests. At most three delayed requests are admitted per session, with a short safety margin. Overload is HTTP 429 and does not advance the sequence.</p><p>Paste or export advanced routes as a JSON array; the AI prompt includes the schema. All responses together share 16 KiB and all requests share the 100-call session quota. HTTP failures are not fake DNS/TCP failures. Native HTTPX and browser HTTPX can report different timeout subclasses; catch httpx.TimeoutException to handle both.</p></details>
     <p class="tip">Lasts 24 hours or 100 calls, whichever comes first. Anyone with the URL can call it, so use made-up data only. Only this browser tab can edit or delete it.</p>
   </section>
 
@@ -615,7 +616,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
       <li><a href="/#sql">SQL</a>: status says <b>Done in … ms</b> and 5 rows appear. (If it says the engine failed to load, the build step didn't run.)</li>
       <li><a href="/#json">JSON</a>: the right side is formatted and says <b>17 keys</b>.</li>
       <li><a href="/#decode">Decode</a>: the sample says <b>Looks like JWT</b>.</li>
-      <li><a href="/#mock">Mock API</a>: create, then <b>Try</b> shows <b>HTTP 200</b>.</li>
+      <li><a href="/#mock">Mock API</a>: create, then <b>Try</b> shows <b>HTTP 200</b>. Expand Failure Simulation and test malformed JSON, HTML, delay, sequence reset, probabilities 0/100, selection history and import/export.</li>
       <li><a href="/#webhook">Webhooks</a>: create, then <b>Send sample</b> shows a request.</li>
       <li><a href="/#calc">Calc</a>: the sample's last line shows <b>$1,640.49</b>.</li>
       <li><a href="/#vram">VRAM</a>: the grid shows <b>10/15</b> models on one H100, the default 70B says <b>Doesn't fit</b> and suggests <b>4× H100</b>, and opening AI-assisted setup and pasting <code>{}</code> gives a numbered error list.</li>
