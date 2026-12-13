@@ -1,7 +1,7 @@
 import {$,el,status,copyWithFeedback,download,table} from '../ui.js?v=4';
 import {dataRows,cellText} from './quick-core.js?v=3';
 import {toCSV} from '../csv.js?v=3';
-import {bindScratchSelect} from '../scratchpad.js?v=5';
+import {bindScratchSelect} from '../scratchpad.js?v=6';
 import {numeric,integer,splitRows,shuffle,rankRows,fuzzyBest,allocate,optimize,balance,confusion,metrics} from './algorithms-core.js?v=2';
 
 import {extraSamples,extraModes,extraDescriptions,buildExtra,renderExtra} from './algorithms-extra.js?v=2';

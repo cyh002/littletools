@@ -25,10 +25,10 @@ import * as prompts from './labs/prompts.js?v=2';
 import * as har from './labs/har.js?v=4';
 
 import * as cronPlan from './labs/cron-plan.js?v=7';
-import * as quick from './labs/quick.js?v=10';
-import * as algorithms from './labs/algorithms.js?v=7';
+import * as quick from './labs/quick.js?v=11';
+import * as algorithms from './labs/algorithms.js?v=8';
 import * as instagram from './labs/instagram.js?v=2';
-import * as scratchpad from './scratchpad.js?v=5';
+import * as scratchpad from './scratchpad.js?v=6';
 import * as files from './labs/files.js?v=8';
 import {jsonEditor} from './pretty-json.js?v=3';
 
@@ -36,11 +36,17 @@ const DIFF_MODES = ['words', 'lines', 'json'];
 const LABS = ['generate', 'regex', 'sql', 'python', 'json', 'decode', 'mock', 'webhook', 'endpoint', 'paste', 'calc', 'units', 'vram', 'cost', 'dimensions', 'devices', 'convert', 'prompts', 'har', 'mcp', 'diff', 'cron', 'hash', 'data', 'algorithms', 'instagram', 'ip-ports', 'security', 'files', 'tree', 'color', 'raid', 'word', 'characters', 'xml'];
 
 // Mock API, Webhooks and Transfer run on their own isolated origins and are embedded here.
-// A frame may only tell us its height; anything else is ignored.
+// Frames may report their height; the focused Python frame can also request the scratchpad shortcut.
 const frameTimers = {};
 window.addEventListener('message', e => {
   const frame = [...document.querySelectorAll('iframe.tool-frame')].find(f => f.contentWindow === e.source);
   if (!frame || e.origin !== new URL(frame.dataset.src).origin) return;
+  if (e.data?.type === 'littletools:scratchpad-toggle') {
+    if (frame.dataset.lab === 'python' && document.activeElement === frame && !frame.closest('[hidden]')) {
+      document.getElementById('scratch-toggle').click();
+    }
+    return;
+  }
   if (!['littletools:height', 'littletools:transfer-height'].includes(e.data?.type) || !Number.isFinite(e.data.height)) return;
   frame.height = String(Math.max(320, Math.min(2400, Math.ceil(e.data.height))));
   clearTimeout(frameTimers[frame.dataset.lab]);
