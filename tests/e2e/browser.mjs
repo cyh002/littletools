@@ -331,7 +331,18 @@ try {
 
   await check('Scratchpad: non-modal navigation, tasks, clipboard and opt-in persistence', async () => {
     await page.goto(TOOLS+'#generate');
-    await page.click('#scratch-toggle');await page.locator('#scratch-note-tabs [data-note-index="0"]').click();await page.fill('#scratch-notes','Synthetic endpoint note');
+    const toggle=page.locator('#scratch-toggle'),search=page.locator('#tool-query');
+    assert.ok((await toggle.textContent()).includes('Scratchpad (ALT + SHIFT + S)'));
+    await page.waitForFunction(()=>typeof document.querySelector('#scratch-toggle').onclick==='function');
+    await search.focus();await page.keyboard.press('Alt+Shift+S');
+    await page.locator('#scratch-panel').waitFor();
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'scratch-notes');
+    await page.fill('#scratch-notes','Synthetic endpoint note');
+    await page.keyboard.press('Alt+Shift+S');
+    assert.equal(await page.locator('#scratch-panel').isVisible(),false);
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'tool-query');
+    await page.keyboard.press('Alt+Shift+S');
+    assert.equal(await page.inputValue('#scratch-notes'),'Synthetic endpoint note');
     await page.locator('[data-scratch-view="todo"]').click();
     await page.fill('#scratch-new','Verify sample');await page.click('#scratch-add');
     await openTool(page, 'json');await page.waitForURL('**/#json');

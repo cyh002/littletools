@@ -112,11 +112,30 @@ export function init(){
     $('scratch-todo-button').setAttribute('aria-pressed',String(next==='todo'));$('scratch-history-button').setAttribute('aria-pressed',String(next==='history'));
     renderTabs();renderNote();if(next==='history')renderHistory();
   }
+  let previousFocus=null;
   function open(on){
+    if(on===!panel.hidden)return;
+    if(on)previousFocus=document.activeElement;
     panel.hidden=!on;toggle.setAttribute('aria-expanded',String(on));
-    if(on){(view==='todo'?entry:previewing?$('scratch-preview-button'):notes).focus();}else toggle.focus();
+    if(on){(view==='history'?$('scratch-history-button'):view==='todo'?entry:previewing?$('scratch-preview-button'):notes).focus({preventScroll:true});}
+    else{
+      const target=previousFocus;previousFocus=null;
+      if(target?.isConnected&&target!==document.body&&!target.closest('[hidden]')){
+        target.focus({preventScroll:true});
+        if(target.matches('iframe.tool-frame[data-lab="python"]')){
+          target.contentWindow?.postMessage({type:'littletools:scratchpad-restore-focus'},new URL(target.dataset.src).origin);
+          return;
+        }
+      }
+      if(document.activeElement!==target||target===document.body)toggle.focus({preventScroll:true});
+    }
   }
   toggle.onclick=()=>open(panel.hidden);$('scratch-close').onclick=()=>open(false);
+  window.addEventListener('keydown',e=>{
+    if(e.isComposing||e.getModifierState('AltGraph')||!e.altKey||!e.shiftKey||e.ctrlKey||e.metaKey||e.key.toLowerCase()!=='s')return;
+    e.preventDefault();e.stopPropagation();
+    if(!e.repeat)open(panel.hidden);
+  },true);
   panel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();open(false);}});
   $('scratch-todo-button').onclick=()=>{finishRename();setView('todo');entry.focus();};
   $('scratch-note-add').onclick=()=>{finishRename();if(state.noteTabs.length>=MAX_TABS)return;let n=2;while(state.noteTabs.some(t=>t.name==='Note '+n))n++;state.noteTabs.push({name:'Note '+n,text:''});state.activeNote=state.noteTabs.length-1;previewing=false;setView('notes');persist();startRename();};
