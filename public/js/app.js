@@ -58,10 +58,19 @@ function show() {
   let id = location.hash.slice(1).split('?')[0];
   if (id === 'repotree' || id === 'git') id = 'tree'; // Legacy bookmark.
   if (id === 'http') id = 'endpoint'; // HTTP defaults to Request.
+  if (id === 'ai') id = 'vram'; // AI defaults to Vram.
   if (!LABS.includes(id)) id = LABS[0];
   const diffMode = document.getElementById('qd-mode');
   const diffGroup = ['diff', 'instagram', 'prompts'].includes(id);
   const jsonGroup = ['json', 'xml', 'har'].includes(id);
+  const aiGroup = ['vram', 'cost'].includes(id);
+  const aiHeader = document.getElementById('ai-heading');
+  aiHeader.hidden = !aiGroup;
+  if (aiGroup) document.getElementById(id).before(aiHeader);
+  for (const link of aiHeader.querySelectorAll('[data-ai-mode]')) {
+    if (link.dataset.aiMode === id) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
   const receiveGroup = ['mock', 'mcp', 'webhook'].includes(id);
   const httpGroup = receiveGroup || id === 'endpoint';
   if (id === 'diff') {
@@ -120,8 +129,8 @@ const tools = [
   ['HTTP · Receive · Webhooks','webhook','Capture incoming webhook requests','callback listener'],
   ['Transfer','paste','Share encrypted text or files','paste send upload'],
   ['Calc','calc','Calculate expressions and totals','calculator math budget'],
-  ['VRAM','vram','Estimate GPU memory for model serving','llm inference kv cache'],
-  ['Cost','cost','Estimate LLM and embedding costs','tokens pricing batch'],
+  ['AI · Vram','vram','Estimate GPU memory for model serving','llm inference kv cache vram'],
+  ['AI · Cost','cost','Estimate LLM and embedding costs','tokens pricing batch'],
   ['Devices','devices','Test keyboard, camera, microphone and speakers','webcam mic audio'],
   ['Convert','convert','Convert images, spreadsheets and documents','pdf png jpg csv xlsx markdown'],
   ['Diff','diff','Compare words, lines or JSON','difference text compare'],
@@ -136,9 +145,9 @@ const tools = [
   ['Files','files','Split, combine and work with files','zip pdf encrypt decrypt'],
   ['Git','git','Visualize Git operations and repository trees','commit branch merge revert'],
   ['Color','color','Pick colors and explore palettes','hex rgb hsl contrast'],
-  ['RAID','raid','Plan and simulate storage arrays','nas disk truenas unraid vdev'],
-  ['Characters','characters','Copy emoji, rare Unicode symbols, kaomoji, ASCII art and terminal banners','emoji glyph ascii figlet ansi text art unicode border spinner kaomoji'],
-  ['Word Counter','word','Count words and inspect text frequency','writing characters sentences filler']
+  ['Raid','raid','Plan and simulate storage arrays','nas disk truenas unraid vdev'],
+  ['Chars','characters','Copy emoji, rare Unicode symbols, kaomoji, ASCII art and terminal banners','emoji glyph ascii figlet ansi text art unicode border spinner kaomoji'],
+  ['Words','word','Count words and inspect text frequency','writing characters sentences filler word counter']
 ];
 const search = document.getElementById('tool-search');
 const query = document.getElementById('tool-query');
@@ -146,7 +155,7 @@ const results = document.getElementById('tool-results');
 const buttonNav = document.getElementById('tool-buttons');
 const viewToggle = document.getElementById('tool-view-toggle');
 const viewKey = 'littletools.navigation-view';
-const groups = {xml:'json',har:'json',logs:'json',endpoint:'http',mock:'http',mcp:'http',webhook:'http',instagram:'diff',prompts:'diff',tree:'git'};
+const groups = {vram:'ai',cost:'ai',xml:'json',har:'json',logs:'json',endpoint:'http',mock:'http',mcp:'http',webhook:'http',instagram:'diff',prompts:'diff',tree:'git'};
 const topRoute = id => groups[id] || id;
 const seen = new Set();
 for (const [name, route] of tools) {
@@ -156,7 +165,7 @@ for (const [name, route] of tools) {
   const link = document.createElement('a');
   link.href = '#' + group;
   link.dataset.navRoute = group;
-  link.textContent = group === 'http' ? 'HTTP' : name;
+  link.textContent = group === 'http' ? 'HTTP' : group === 'ai' ? 'AI' : name;
   buttonNav.append(link);
 }
 function updateActiveTool(id) {
@@ -226,7 +235,7 @@ results.addEventListener('click', e => {
   // Move focus to the chosen workspace instead of a disappearing result.
   setTimeout(() => {
     const id = link.dataset.toolRoute === 'git' ? 'tree' : link.dataset.toolRoute;
-    const heading = document.querySelector('#' + id + ' h2');
+    const heading = document.querySelector('#' + (['vram','cost'].includes(id) ? 'ai-heading' : id) + ' h2');
     if (heading) { heading.tabIndex = -1; heading.focus({preventScroll:true}); }
     else query.blur();
   }, 0);
