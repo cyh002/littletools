@@ -70,6 +70,28 @@ try{
  assert.match(await firstOutput.textContent(),/line-end/);
  await page.waitForFunction(()=>{const el=document.querySelector('.cell-output');return el.clientHeight>700&&el.scrollHeight-el.clientHeight<=2;});
  const fullHeight=await firstCell.evaluate(el=>el.getBoundingClientRect().height);
+ // Scroll the document pane while keeping tabs, history, import, backup and Notebook/Source visible.
+ for(const size of [{width:1280,height:780},{width:390,height:650}]){
+  await page.setViewportSize(size);
+  const header=page.locator('#workspace-header');
+  const before=await header.boundingBox();
+  await page.locator('#workspace-scroll').evaluate(el=>el.scrollTop=el.scrollHeight);
+  assert.ok(await page.locator('#workspace-scroll').evaluate(el=>el.scrollTop>500));
+  const after=await header.boundingBox();assert.equal(after.y,before.y);
+  for(const id of ['tabs','checkpoint','history','import-doc','backup','view-source','run-all','collapse-all']){
+   const r=await btn(id).boundingBox();assert.ok(r&&r.y>=0&&r.y+r.height<=size.height,id+' must remain on screen');
+  }
+  await btn('history').click();assert.ok(await page.locator('#history-panel').isVisible());
+  assert.equal(await page.locator('#workspace-scroll').evaluate(el=>el.scrollTop),0);
+  await btn('close-history').click();
+  await page.locator('#workspace-scroll').evaluate(el=>el.scrollTop=el.scrollHeight);
+  await page.locator('#tabs [role=tab]').first().click();assert.ok(await btn('script-panel').isVisible());
+  await page.locator('#tabs [role=tab]').nth(1).click();assert.ok(await btn('notebook-panel').isVisible());
+  await btn('view-source').click();assert.ok(await btn('notebook-source-panel').isVisible());
+  await btn('view-notebook').click();
+ }
+ await page.setViewportSize({width:390,height:844});
+
  await firstCell.locator('.cell-title').dblclick();
  assert.equal(await firstCell.locator('.cell-editor').isVisible(),false);
  assert.equal(await firstOutput.isVisible(),false);
@@ -136,6 +158,6 @@ try{
  const largeNb=JSON.parse((await getDownload('save-notebook')).text);assert.deepEqual(largeNb.cells.map(c=>({type:c.cell_type,code:c.source})),big);
  await btn('view-source').click();assert.equal((await getDownload('source-save')).text,large);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(errors,[]);
- console.log('PASS '+browserType.name()+': source copy/download, paste/import, drafts, invalid input, roundtrip, real execution, kernel restart, output retention, 500k source, auto-fit, visibility, drag and keyboard reordering, insertion, reload and phone/desktop widths');
+ console.log('PASS '+browserType.name()+': source copy/download, paste/import, drafts, invalid input, roundtrip, real execution, kernel restart, output retention, 500k source, auto-fit, visibility, drag and keyboard reordering, insertion, pinned workspace, reload and phone/desktop widths');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
 
