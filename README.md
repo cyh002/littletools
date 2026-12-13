@@ -147,7 +147,7 @@ See [the Mock MCP guide](workers/mcp/README.md) for setup, auth, safety and comp
 | | Mock API | Webhooks | Transfer | Mock MCP |
 |---|---|---|---|---|
 | Verification | Turnstile on create | Turnstile on create | Turnstile on send and receive | Turnstile on create |
-| Lifetime | 1 hour | 1 hour | 5 minutes | 1 hour |
+| Lifetime | 24 hours | 24 hours | 5 minutes | 24 hours |
 | Use per session | 100 calls, 50 edits | 50 requests | received once, then deleted | 100 requests, 30 edits |
 | Size | 10 endpoints, 16 KiB of JSON in total | 8 KiB body, 16 KiB headers | 25 MiB file + 64 KiB text; 1 GiB active in total | 20 tools, 32 KiB config, 8 KiB request, max 2 s delay |
 | What the server keeps | your mock responses, until expiry | session config only; incoming requests are never stored | ciphertext only, in 1 MiB chunks, until received or expired | session config and credential hashes; no stored request traffic |

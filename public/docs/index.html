@@ -291,7 +291,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
         <p class="expect">You should see under <b>Last response</b>: <code>HTTP 200</code> and your JSON.</p></li>
       <li><h3>Fake an error</h3><p><b>Edit endpoints</b>, change a status to <code>429</code> and save. The URL stays the same.</p></li>
     </ol>
-    <p class="tip">Lasts 1 hour or 100 calls, whichever comes first. Anyone with the URL can call it, so use made-up data only. Only this browser tab can edit or delete it.</p>
+    <p class="tip">Lasts 24 hours or 100 calls, whichever comes first. Anyone with the URL can call it, so use made-up data only. Only this browser tab can edit or delete it.</p>
   </section>
 
   <!-- Webhooks -->
@@ -308,7 +308,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
       <li><h3>Send a JSON fixture</h3><p>Open <b>Edit sample JSON</b> and paste a request body. Click <b>Send sample</b> or copy the matching cURL. You can also send requests from the system you're testing.</p></li>
       <li><h3>Inspect requests and responses</h3><p>Open a request to browse the payload shape, headers, and query parameters. Preview values and Full values also show the body. Expand or collapse JSON branches and use <b>Show raw</b> to switch to formatted text. <b>Send sample</b> also shows the returned HTTP status and response.</p></li>
     </ol>
-    <p class="tip">Nothing is stored: requests go straight to your open tab, and are discarded if it's closed. Keys like <code>password</code> or <code>token</code> are redacted in preview, but that's best effort. 1 hour, 50 requests, 8 KiB bodies.</p>
+    <p class="tip">Nothing is stored: requests go straight to your open tab, and are discarded if it's closed. Keys like <code>password</code> or <code>token</code> are redacted in preview, but that's best effort. 24 hours, 50 requests, 8 KiB bodies.</p>
     <p>Each IP address can create up to 10 new URLs per hour. The creation message shows when to retry if a limit is reached.</p>
   </section>
 
@@ -512,7 +512,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
       <li><h3>Change the server</h3><p>Edit tool definitions and fixed responses under <b>Tools</b>, or use <b>Raw JSON</b>. For HTTP faults and method overrides, open <b>Faults</b> and choose Experimental mode. Click <b>Apply changes</b> to update the live server. Reconnect if the client caches discovery.</p></li>
       <li><h3>Learn and clean up</h3><p>Expand <b>Examples &amp; learning exercises</b> for 12 optional templates, or <b>Reproduce in code</b> for client and illustrative SDK examples. Loading a preset replaces the draft only. Click <b>Spin down</b> when finished.</p></li>
     </ol>
-    <details class="more"><summary>Compatibility &amp; limits</summary><table class="ref"><tbody><tr><th>Protocol</th><td>2025-era JSON-RPC fixture; not full SDK conformance. No OAuth, standalone SSE, sampling or modern 2026 stateless revision.</td></tr><tr><th>Session</th><td>1 hour, 100 requests, 30 edits; live inspector required.</td></tr><tr><th>Size</th><td>20 tools, 32 KiB config, 8 KiB request, 2 s maximum artificial latency.</td></tr><tr><th>Responses</th><td>Fixed synthetic values. Normal mode checks basic configuration shape, not full JSON Schema validation.</td></tr></tbody></table></details>
+    <details class="more"><summary>Compatibility &amp; limits</summary><table class="ref"><tbody><tr><th>Protocol</th><td>2025-era JSON-RPC fixture; not full SDK conformance. No OAuth, standalone SSE, sampling or modern 2026 stateless revision.</td></tr><tr><th>Session</th><td>24 hours, 100 requests, 30 edits; live inspector required.</td></tr><tr><th>Size</th><td>20 tools, 32 KiB config, 8 KiB request, 2 s maximum artificial latency.</td></tr><tr><th>Responses</th><td>Fixed synthetic values. Normal mode checks basic configuration shape, not full JSON Schema validation.</td></tr></tbody></table></details>
     <p class="tip">Synthetic data and disposable credentials only. Request traffic is not stored server-side; redaction is best effort. Local saves and exports can contain your supplied data. No real tool execution or upstream proxying.</p>
     <details class="more"><summary>Private agent workbench (experimental, owner only)</summary><p>Separate from Mock MCP, the disabled-by-default workbench can expose synthetic mock API, live webhook and restricted HTTP/JSON tools to an authenticated agent. It does not provide a public proxy or stored webhook history. See <a href="https://github.com/cyh002/littletools/blob/main/workers/mcp/README.md#private-agent-workbench-separate-from-mock-mcp">owner setup and compatibility limitations</a>. Use the existing browser tools for arbitrary authorized endpoints.</p></details>
   </section>

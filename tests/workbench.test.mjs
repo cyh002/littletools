@@ -41,7 +41,7 @@ test('existing registry and DO used for create, no upstream credentials',async()
  assert.equal(calls[0].id,'global');assert.equal(calls[1].id,a.id);
  assert.equal(calls[1].data.hash.length,64);assert.notEqual(calls[1].data.hash,a.token);
  assert.equal(calls[1].data.endpoints[0].path,'/orders');
- assert.equal(a.expires-calls[0].data.now,3600000);
+ assert.equal(a.expires-calls[0].data.now,86400000);
 });
 test('no raw webhook creation, disabled labs or quota bypass',async()=>{
  let called=0;

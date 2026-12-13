@@ -1,6 +1,6 @@
 // A deliberately small, inspectable 2025-era Streamable HTTP fixture, not a full MCP SDK.
 import {size} from '../shared/limits.js';
-export const TTL=3600000, MAX_CALLS=100, MAX_CONFIG=32768, MAX_BODY=8192, MAX_EDITS=30;
+export const TTL=86400000, MAX_CALLS=100, MAX_CONFIG=32768, MAX_BODY=8192, MAX_EDITS=30;
 const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const own=(o,k)=>Object.hasOwn(o,k);
 export function config(c){

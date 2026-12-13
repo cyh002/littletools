@@ -2,7 +2,7 @@
 import { normalPath } from './assets/endpoints.js';
 export { MAX_BYTES, MAX_ENDPOINTS, METHODS, STATUSES, normalPath, endpoints } from './assets/endpoints.js';
 
-export const TTL = 3600000;          // sessions live one hour
+export const TTL = 86400000;         // sessions live 24 hours
 export const MAX_REQUESTS = 100;     // mock calls per session
 export const MAX_EDITS = 50;
 

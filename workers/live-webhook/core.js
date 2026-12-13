@@ -1,4 +1,5 @@
-export const TTL=3600000, MAX_BODY=8192, MAX_REQUESTS=50;
+export const HOUR=3600000;
+export const TTL=24*HOUR, MAX_BODY=8192, MAX_REQUESTS=50;
 const MAX_CREATIONS_PER_IP = 10;
 export const STATUSES=[200,202,204,400,401,403,404,429,500,503];
 export const METHODS=['GET','HEAD','POST','PUT','PATCH','DELETE','OPTIONS'];
@@ -47,14 +48,14 @@ export function options(input){
 }
 export function reserve(previous, ip, now, id) {
   const dayMs = 86_400_000;
-  const hour = Math.floor(now / TTL), day = Math.floor(now / dayMs);
+  const hour = Math.floor(now / HOUR), day = Math.floor(now / dayMs);
   const state = {
     hour, day,
     ips: previous?.hour === hour ? { ...previous.ips } : {},
     daily: previous?.day === day ? previous.daily : 0,
     active: (previous?.active || []).filter(session => session.expires > now),
   };
-  const networkReset = (state.ips[ip] || 0) >= MAX_CREATIONS_PER_IP ? (hour + 1) * TTL : 0;
+  const networkReset = (state.ips[ip] || 0) >= MAX_CREATIONS_PER_IP ? (hour + 1) * HOUR : 0;
   const dailyReset = state.daily >= 300 ? (day + 1) * dayMs : 0;
   const slotReset = state.active.length >= 100 ? Math.min(...state.active.map(session => session.expires)) : 0;
   const reset = Math.max(networkReset, dailyReset, slotReset);
@@ -83,6 +84,6 @@ export const random=()=>hex(crypto.getRandomValues(new Uint8Array(32)));
 export const digest=async s=>hex(await crypto.subtle.digest('SHA-256',enc.encode(s)));
 export async function ipKey(secret,ip,now){
   const key=await crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
-  return hex(await crypto.subtle.sign('HMAC',key,enc.encode('live-hook:'+Math.floor(now/TTL)+':'+ip)));
+  return hex(await crypto.subtle.sign('HMAC',key,enc.encode('live-hook:'+Math.floor(now/HOUR)+':'+ip)));
 }
 export function same(a,b){if(typeof a!=='string'||typeof b!=='string'||a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0;}

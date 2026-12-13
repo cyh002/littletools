@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {TTL,MAX_BODY,shape,redact,capture,options,reserve,readBounded,digest,same} from '../workers/live-webhook/core.js';
+import {TTL,HOUR,MAX_BODY,shape,redact,capture,options,reserve,readBounded,digest,same} from '../workers/live-webhook/core.js';
 import worker,{Hook,Registry} from '../workers/live-webhook/index.js';
 test('shape hides values and preserves nested types',()=>{
   const v={event:'test',data:{ok:true,count:4,items:[{name:'a'}]},nothing:null};
@@ -37,23 +37,24 @@ test('configuration accepts only bounded JSON object and permitted status',()=>{
 test('quota allows ten creations per IP per hour, 100 active and 300 per day', () => {
   let state;
   for (let i = 0; i < 10; i++) state = reserve(state, 'ip', 1, 'id' + i).state;
-  const networkLimit = reserve(state, 'ip', TTL - 90000, 'extra');
+  const networkLimit = reserve(state, 'ip', HOUR - 90000, 'extra');
   assert.match(networkLimit.reason, /This network reached 10/);
   assert.equal(networkLimit.retryAfter, 90);
-  assert.ok(reserve(state, 'ip', TTL, 'later').state);
+  assert.ok(reserve(state, 'ip', HOUR, 'later').state);
 
   state = undefined;
   for (let i = 0; i < 100; i++) state = reserve(state, 'ip' + i, 1, 'id' + i).state;
   const activeLimit = reserve(state, 'other', 1001, 'extra');
   assert.match(activeLimit.reason, /All webhook slots/);
-  assert.equal(activeLimit.retryAfter, 3599);
-  for (let hour = 1; hour < 3; hour++) {
-    for (let i = 0; i < 100; i++) state = reserve(state, 'ip' + i, hour * TTL + 1, `${hour}-${i}`).state;
-  }
-  const dailyLimit = reserve(state, 'next', 3 * TTL + 1, 'extra');
+  assert.equal(activeLimit.retryAfter, TTL / 1000 - 1);
+  assert.match(reserve(state, 'other', HOUR + 1, 'still-active').reason, /All webhook slots/);
+  // A full-day session makes the active cap stricter than the daily cap.
+  // Seed the daily counter independently to test that safeguard as well.
+  state = {...state, daily: 300, active: []};
+  const dailyLimit = reserve(state, 'next', 3 * HOUR + 1, 'extra');
   assert.match(dailyLimit.reason, /daily creation limit/);
   assert.equal(dailyLimit.retryAfter, 21 * 3600);
-  assert.ok(reserve(state, 'next', 24 * TTL, 'next-day').state);
+  assert.ok(reserve(state, 'next', 24 * HOUR, 'next-day').state);
 });
 
 test('registry returns the remaining wait time without consuming a denied reservation', async () => {
@@ -62,12 +63,12 @@ test('registry returns the remaining wait time without consuming a denied reserv
     method: 'POST', body: JSON.stringify({ id, ip: 'network', now }),
   });
   for (let i = 0; i < 10; i++) assert.equal((await registry.fetch(request(String(i), 1))).status, 200);
-  const response = await registry.fetch(request('extra', TTL - 90000));
+  const response = await registry.fetch(request('extra', HOUR - 90000));
   assert.equal(response.status, 429);
   assert.equal(response.headers.get('Retry-After'), '90');
   assert.match((await response.json()).error, /Try again in about 2 minutes/);
   assert.equal((await ctx.storage.get('limits')).daily, 10);
-  assert.equal((await registry.fetch(request('next-hour', TTL))).status, 200);
+  assert.equal((await registry.fetch(request('next-hour', HOUR))).status, 200);
 });
 test('bounded stream rejects oversized requests even without Content-Length',async()=>{
   await assert.rejects(readBounded(new Request('https://example.com',{method:'POST',body:'x'.repeat(MAX_BODY+1)}),MAX_BODY));

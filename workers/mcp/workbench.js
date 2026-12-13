@@ -20,7 +20,7 @@ const method={enum:HOOK_METHODS};
 const schema=(properties,required=[])=>({type:'object',properties,required,additionalProperties:false});
 const tool=(name,description,properties,required,readOnlyHint=false,destructiveHint=false)=>({name,description,inputSchema:schema(properties,required),annotations:{readOnlyHint,destructiveHint,openWorldHint:!name.startsWith('json_')}});
 export const tools=[
- tool('mock_create','Create a temporary public synthetic REST API. Only fictional data. Expires in one hour.',{endpoints:routes},['endpoints']),
+ tool('mock_create','Create a temporary public synthetic REST API. Only fictional data. Expires in 24 hours.',{endpoints:routes},['endpoints']),
  tool('mock_list_endpoints','Inspect an owned mock session, including its configured routes and request count.',{id:ident,token:owner},['id','token'],true),
  tool('mock_update_response','Replace all routes in an owned mock session; use list first if you need to retain other routes.',{id:ident,token:owner,endpoints:routes},['id','token','endpoints'],false,true),
  tool('mock_delete_endpoint','Delete the entire owned mock session, not just one route.',{id:ident,token:owner},['id','token'],false,true),

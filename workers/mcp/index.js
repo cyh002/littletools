@@ -1,6 +1,6 @@
 import {workbench} from './workbench.js';
 import {config,rpc,metadata,redact,TTL,MAX_CALLS,MAX_CONFIG,MAX_BODY,MAX_EDITS} from './core.js';
-import {reserve,prune,readBounded,random,digest,ipKey,same,turnstile} from '../shared/limits.js';
+import {HOUR,reserve,prune,readBounded,random,digest,ipKey,same,turnstile} from '../shared/limits.js';
 const base={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
 const api={...base,'Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'; sandbox",'X-Frame-Options':'DENY'};
 const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Content-Type, Accept, Authorization, X-Lab-Token, MCP-Protocol-Version, Mcp-Method, Mcp-Name','Access-Control-Allow-Methods':'GET, POST, OPTIONS, DELETE'};
@@ -52,10 +52,10 @@ export class Registry{
  async fetch(req){
   const {id,ip,now}=await req.json();
   const ok=await this.ctx.storage.transaction(async tx=>{const v=reserve(await tx.get('limits'),ip,now,id,{ttl:TTL,perIp:5,daily:100,active:30});if(!v)return false;await tx.put('limits',v);return true;});
-  if(ok)await this.ctx.storage.setAlarm(Math.ceil((now+1)/TTL)*TTL);
+  if(ok)await this.ctx.storage.setAlarm(Math.ceil((now+1)/HOUR)*HOUR);
   return json({ok},ok?200:429);
  }
- async alarm(){const now=Date.now(),s=this.ctx.storage;const keep=await s.transaction(async tx=>{const v=prune(await tx.get('limits'),now);if(!v){await tx.delete('limits');return false;}await tx.put('limits',v);return true;});if(keep)await s.setAlarm(Math.ceil((now+1)/TTL)*TTL);}
+ async alarm(){const now=Date.now(),s=this.ctx.storage;const keep=await s.transaction(async tx=>{const v=prune(await tx.get('limits'),now);if(!v){await tx.delete('limits');return false;}await tx.put('limits',v);return true;});if(keep)await s.setAlarm(Math.ceil((now+1)/HOUR)*HOUR);}
 }
 export class Session{
  constructor(ctx){this.ctx=ctx;}

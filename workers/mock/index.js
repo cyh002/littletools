@@ -1,7 +1,7 @@
 // Public Mock API: anyone (after Turnstile) gets a random base URL serving up to 10 synthetic JSON
-// endpoints for one hour. Owners edit with a per-session token kept only in their browser.
+// endpoints for 24 hours. Owners edit with a per-session token kept only in their browser.
 import { TTL, MAX_REQUESTS, MAX_EDITS, METHODS, endpoints, match, allowedAt } from './core.js';
-import { reserve, prune, readBounded, random, digest, ipKey, same, turnstile } from '../shared/limits.js';
+import { HOUR, reserve, prune, readBounded, random, digest, ipKey, same, turnstile } from '../shared/limits.js';
 
 const TOOLS = 'https://tools.chriscyanya.com';
 const BASE = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' };
@@ -78,7 +78,7 @@ export class Registry {
       await tx.put('limits', next);
       return true;
     });
-    if (ok) await this.ctx.storage.setAlarm(Math.ceil((now + 1) / TTL) * TTL);
+    if (ok) await this.ctx.storage.setAlarm(Math.ceil((now + 1) / HOUR) * HOUR);
     return json({ ok }, ok ? 200 : 429);
   }
   async alarm() {
@@ -89,7 +89,7 @@ export class Registry {
       await tx.put('limits', next);
       return true;
     });
-    if (keep) await this.ctx.storage.setAlarm(Math.ceil((now + 1) / TTL) * TTL);
+    if (keep) await this.ctx.storage.setAlarm(Math.ceil((now + 1) / HOUR) * HOUR);
   }
 }
 

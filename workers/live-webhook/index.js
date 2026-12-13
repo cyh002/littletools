@@ -1,4 +1,4 @@
-import {TTL,MAX_BODY,MAX_REQUESTS,METHODS,size,capture,options,reserve,readBounded,random,digest,ipKey,same} from './core.js';
+import {TTL,HOUR,MAX_BODY,MAX_REQUESTS,METHODS,size,capture,options,reserve,readBounded,random,digest,ipKey,same} from './core.js';
 const SECURITY={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'none'; script-src 'self' https://challenges.cloudflare.com; style-src 'self'; connect-src 'self' https://challenges.cloudflare.com wss://hooks.chriscyanya.com; frame-src https://challenges.cloudflare.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'"};
 function json(v,status=200,extra={}){return new Response(status===204?null:JSON.stringify(v),{status,headers:{...SECURITY,'Content-Type':'application/json; charset=utf-8',...extra}});}
 const err=(status,message,extra)=>json({error:message},status,extra);
@@ -77,7 +77,7 @@ export class Registry {
       const unit=hours?'hour':'minute';
       return err(429,`${result.reason} Try again in about ${amount} ${unit}${amount===1?'':'s'}.`,{'Retry-After':String(result.retryAfter)});
     }
-    await this.ctx.storage.setAlarm(Math.ceil((now+1)/TTL)*TTL);
+    await this.ctx.storage.setAlarm(Math.ceil((now+1)/HOUR)*HOUR);
     return json({ok:true});
   }
   async alarm(){
@@ -86,11 +86,11 @@ export class Registry {
       const old=await tx.get('limits');if(!old)return false;
       const active=old.active.filter(x=>x.expires>now);
       const day=Math.floor(now/86400000),daily=old.day===day?old.daily:0;
-      const hour=Math.floor(now/TTL),ips=old.hour===hour?old.ips:{};
+      const hour=Math.floor(now/HOUR),ips=old.hour===hour?old.ips:{};
       if(!active.length&&!daily&&!Object.keys(ips).length){await tx.delete('limits');return false;}
       await tx.put('limits',{hour,day,daily,ips,active});return true;
     });
-    if(keep)await this.ctx.storage.setAlarm(Math.ceil((now+1)/TTL)*TTL);
+    if(keep)await this.ctx.storage.setAlarm(Math.ceil((now+1)/HOUR)*HOUR);
   }
 }
 export class Hook {
