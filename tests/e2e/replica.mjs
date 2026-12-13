@@ -1,4 +1,4 @@
-// Local production replica for browser tests: Pages + paste + hooks + mock on their real hostnames,
+// Local production replica for browser tests: Pages + paste + hooks + mock + MCP on their real hostnames,
 // over HTTPS on 127.0.0.1:443 (point the browser's resolver at it). Turnstile siteverify is answered
 // locally: a token "pass.<action>.<hostname>" verifies for exactly that action and hostname.
 import { Miniflare } from 'miniflare';
@@ -63,6 +63,7 @@ export async function start({ sha = 'e2e-test', port = 443 } = {}) {
       { ...common, name: 'paste', scriptPath: path.join(root, 'workers/paste/index.js'), routes: ['paste.chriscyanya.com/*'], bindings: { PUBLIC_HOST: 'paste.chriscyanya.com', ...secret }, durableObjects: { PASTES: 'PasteStore' }, serviceBindings: { ASSETS: files(path.join(root, 'workers/paste/assets')) } },
       { ...common, name: 'hooks', scriptPath: path.join(root, 'workers/live-webhook/index.js'), routes: ['hooks.chriscyanya.com/*'], bindings: { PUBLIC_HOST: 'hooks.chriscyanya.com', ...secret }, durableObjects: { REGISTRY: 'Registry', HOOKS: 'Hook' }, serviceBindings: { ASSETS: files(path.join(root, 'workers/live-webhook/assets')) } },
       { ...common, name: 'mock', scriptPath: path.join(root, 'workers/mock/index.js'), routes: ['mock.chriscyanya.com/*'], bindings: { PUBLIC_HOST: 'mock.chriscyanya.com', ...secret }, durableObjects: { REGISTRY: 'Registry', MOCKS: 'Mock' }, serviceBindings: { ASSETS: files(path.join(root, 'workers/mock/assets')) } },
+      { ...common, name: 'mcp', scriptPath: path.join(root, 'workers/mcp/index.js'), routes: ['mcp.chriscyanya.com/*'], bindings: { PUBLIC_HOST: 'mcp.chriscyanya.com', ...secret }, durableObjects: { REGISTRY: 'Registry', SESSIONS: 'Session', WORKBENCH_MOCK_REGISTRY: { className: 'Registry', scriptName: 'mock' }, WORKBENCH_MOCKS: { className: 'Mock', scriptName: 'mock' }, WORKBENCH_HOOK_REGISTRY: { className: 'Registry', scriptName: 'hooks' }, WORKBENCH_HOOKS: { className: 'Hook', scriptName: 'hooks' } }, serviceBindings: { ASSETS: files(path.join(root, 'workers/mcp/assets')) } },
     ],
   });
   await mf.ready;
