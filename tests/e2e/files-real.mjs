@@ -41,7 +41,7 @@ async function largeRoundtrip(page,mb){
 }
 const asFile=(name,text,mimeType='text/plain')=>({name,mimeType,buffer:Buffer.from(text)});
 // Copy history must hear Copy in every tool, not only Data: one real press each in JSON, Regex, Generate and SQL.
-// Generated passwords must stay out.
+// Generated passwords and private Regex copies must stay out.
 async function copyHistoryAcrossTools(page){
   await page.click('#scratch-toggle');await page.click('#scratch-history-button');
   if(!(await page.locator('#scratch-history-clear').isDisabled()))await page.click('#scratch-history-clear');
@@ -53,10 +53,10 @@ async function copyHistoryAcrossTools(page){
   await page.goto(origin+'/#sql');await page.click('#sql-run');await page.locator('#sql-markdown:not([disabled])').click({timeout:60000});
   await page.click('#scratch-toggle');await page.click('#scratch-history-button');
   const sources=await page.locator('.scratch-hist-meta strong').allInnerTexts();
-  assert.deepEqual(sources,['SQL · Copy as Markdown','Generate · Copy all','Regex · Copy share link','JSON · Copy'],JSON.stringify(sources));
+  assert.deepEqual(sources,['SQL · Copy as Markdown','Generate · Copy all','JSON · Copy'],JSON.stringify(sources));
   assert.match(await page.locator('.scratch-hist-text').nth(1).textContent(),/^[0-9a-f]{8}-[0-9a-f]{4}-4/);
   await page.click('#scratch-close');
-  console.log('Copy history: JSON, Regex, Generate (UUIDs; passwords excluded) and SQL copies recorded');
+  console.log('Copy history: JSON, Generate and SQL recorded; private Regex and passwords excluded');
 }
 
 // Data Profile at the advertised limit (10,000 rows × 20 columns = 200,000 cells): file load, missing-value
