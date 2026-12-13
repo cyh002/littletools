@@ -235,7 +235,7 @@ results.addEventListener('click', e => {
   // Move focus to the chosen workspace instead of a disappearing result.
   setTimeout(() => {
     const id = link.dataset.toolRoute === 'git' ? 'tree' : link.dataset.toolRoute;
-    const heading = document.querySelector('#' + id + ' h2');
+    const heading = document.querySelector('#' + (['vram','cost'].includes(id) ? 'ai-heading' : id) + ' h2');
     if (heading) { heading.tabIndex = -1; heading.focus({preventScroll:true}); }
     else query.blur();
   }, 0);
