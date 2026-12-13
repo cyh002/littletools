@@ -1,10 +1,10 @@
 import {renderConsole,splitOutput} from './console.js';
 import {createEditor,renderMarkdown} from './vendor/editor.js';
-import {MAX_TABS,MAX_CODE,MAX_CELLS,MAX_NOTEBOOK_SOURCE,MAX_FILES,LIMIT,INITIAL,validName,newCell,makeDoc,checkpoint,restore,importNotebook,exportNotebook,loadWorkspace,saveWorkspace,exportWorkspace,importWorkspace,bytesToBase64,isPNG,MAX_SOURCE_TEXT,exportPercent,parsePercent,applyPercent,PERCENT_PROMPT} from './workspace.js';
+import {MAX_TABS,MAX_CODE,MAX_CELLS,MAX_NOTEBOOK_SOURCE,MAX_FILES,LIMIT,INITIAL,validName,checkDocName,availableName,projectSnapshot,TEXT_EXT,newCell,makeDoc,checkpoint,restore,importNotebook,exportNotebook,loadWorkspace,saveWorkspace,exportWorkspace,importWorkspace,bytesToBase64,isPNG,MAX_SOURCE_TEXT,exportPercent,parsePercent,applyPercent,PERCENT_PROMPT} from './workspace.js';
 const $=id=>document.getElementById(id);
 const examples={data:'import pandas as pd\n\ndf = pd.DataFrame({"name": ["Alice", "Bob", "Charlie"], "score": [82, 67, 94]})\nprint(df.sort_values("score", ascending=False).to_string(index=False))',file:'import csv\n\nwith open("result.csv", "w", newline="") as f:\n    writer = csv.writer(f)\n    writer.writerows([["name", "score"], ["Alice", 82], ["Bob", 67]])\nprint("Created result.csv")',package:'import humanize\n\nprint(humanize.intcomma(1234567))'};
 const first=makeDoc('script','script.py',INITIAL);
-let ws={docs:[first],active:first.id},ready=false,saveTimer,formatter;
+let ws={projectVersion:1,docs:[first],active:first.id},ready=false,saveTimer,formatter;
 const runtimes=new Map(),views=new Map(),sourceModes=new Set();
 let sourceView=null,sourceTimer;
 function ask(message,name=false){
@@ -78,6 +78,7 @@ function pythonOutput(target,text,streaming=false){
 }
 
 function download(name,content,type='application/json'){
+ name=name.split('/').at(-1);
  const url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function saveSoon(){
@@ -100,22 +101,23 @@ async function closeDoc(d){
  if(ws.active===d.id)ws.active=ws.docs[0].id;render();saveSoon();
 }
 function addDoc(d){
- if(ws.docs.length>=MAX_TABS){status(current(),'Five-tab limit reached.',true);return false;}
+ if(ws.docs.length>=MAX_TABS){status(current(),'Twelve-file limit reached.',true);return false;}
+ try{checkDocName(d,ws.docs);}catch(e){status(current(),e.message,true);return false;}
  ws.docs.push(d);ws.active=d.id;render();saveSoon();return true;
 }
 function renameTab(d,wrap,tab){
  if(wrap.querySelector('.tab-name-input'))return;
- const input=document.createElement('input');input.type='text';input.className='tab-name-input';input.maxLength=100;
+ const input=document.createElement('input');input.type='text';input.className='tab-name-input';input.maxLength=200;
  input.setAttribute('aria-label','Rename '+d.name);input.value=d.name;input.size=Math.max(12,Math.min(24,d.name.length+2));
- const extension=d.kind==='notebook'?'.ipynb':'.py';
+ const extension=d.kind==='notebook'?'.ipynb':d.kind==='script'?'.py':'';
  let finished=false;
  function finish(commit,focus=false){
   if(finished)return;
   let name=input.value.trim();
-  if(name&&!name.toLowerCase().endsWith(extension))name+=extension;
-  if(commit&&!validName(name)){
-   if(focus){input.setCustomValidity('Enter a valid filename.');input.reportValidity();return;}
-   commit=false;
+  if(extension&&name&&!name.toLowerCase().endsWith(extension))name+=extension;
+  if(commit){
+   try{checkDocName({...d,name},ws.docs.filter(x=>x!==d));}
+   catch(e){if(focus){input.setCustomValidity(e.message);input.reportValidity();return;}status(d,e.message,true);commit=false;}
   }
   finished=true;input.remove();tab.hidden=false;
   if(commit&&name!==d.name){d.name=name;saveSoon();}
@@ -126,7 +128,7 @@ function renameTab(d,wrap,tab){
   if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();e.stopPropagation();finish(e.key==='Enter',true);}
  };
  input.onblur=()=>finish(true);
- tab.hidden=true;wrap.insertBefore(input,tab);input.focus();input.setSelectionRange(0,d.name.toLowerCase().endsWith(extension)?d.name.length-extension.length:d.name.length);
+ tab.hidden=true;wrap.insertBefore(input,tab);input.focus();input.setSelectionRange(0,extension&&d.name.toLowerCase().endsWith(extension)?d.name.length-extension.length:d.name.length);
 }
 function tabs(){
  const box=$('tabs');
@@ -149,7 +151,7 @@ function tabs(){
   tab.textContent=(r.busy||r.all?'● ':'')+d.name;tab.setAttribute('aria-selected',String(d===current()));
   tab.title=d.name+' · Double-click or F2 to rename';close.setAttribute('aria-label','Close '+d.name);
  }
- $('new-script').disabled=$('new-notebook').disabled=ws.docs.length>=MAX_TABS;
+ $('new-script').disabled=$('new-notebook').disabled=$('new-file').disabled=ws.docs.length>=MAX_TABS;$('tab-count').textContent=ws.docs.length+' / '+MAX_TABS+' files';
 }
 async function formatEditor(d,editor){
  if(runtime(d).busy||runtime(d).all)return;const before=editor.value;
@@ -160,6 +162,11 @@ function scriptView(d){
  const host=document.createElement('div');host.className='script-editor-host';
  const editor=createEditor(host,d.code,{run:selected=>runScript(d,selected),format:()=>formatEditor(d,editor),cursor:(l,c)=>{if(current()===d)$('cursor').textContent='Ln '+l+', Col '+c;},change:code=>{d.code=code;saveSoon();}});
  return {host,editor};
+}
+function textView(d){
+ const host=document.createElement('div');host.className='text-editor-host';
+ const input=document.createElement('textarea');input.setAttribute('aria-label','File contents');input.maxLength=MAX_CODE;input.spellcheck=false;input.value=d.code;
+ input.oninput=()=>{d.code=input.value;saveSoon();};host.append(input);return {host};
 }
 function markdownPreview(target,source){renderMarkdown(target,source);}
 function insertNotebookCell(d,type,index){
@@ -324,7 +331,7 @@ function setupCellDrag(d,host,cells){
  host.addEventListener('pointerup',e=>touchEnd(e,true));
  host.addEventListener('pointercancel',e=>touchEnd(e,false));
 }
-function view(d){if(!views.has(d.id))views.set(d.id,d.kind==='script'?scriptView(d):notebookView(d));return views.get(d.id);}
+function view(d){if(!views.has(d.id))views.set(d.id,d.kind==='script'?scriptView(d):d.kind==='text'?textView(d):notebookView(d));return views.get(d.id);}
 function sourceMessage(message,error=false){
  $('source-status').textContent=message;$('source-status').dataset.error=String(error);
 }
@@ -415,15 +422,15 @@ $('source-open').onchange=async()=>{
 let renderedDoc=null;
 function render(){
  const d=current();if(renderedDoc!==d.id){$('workspace-scroll').scrollTop=0;renderedDoc=d.id;}$('packages').value=d.packages;$('history-panel').hidden=true;
- $('script-toolbar').hidden=$('script-panel').hidden=$('script-output').hidden=d.kind!=='script';$('notebook-panel').hidden=d.kind!=='notebook';
+ $('script-toolbar').hidden=$('script-panel').hidden=$('script-output').hidden=d.kind!=='script';$('notebook-panel').hidden=d.kind!=='notebook';$('text-toolbar').hidden=$('text-panel').hidden=d.kind!=='text';$('runtime-settings').hidden=d.kind==='text';
  const v=view(d);
  if(d.kind==='script'){$('code').replaceChildren(v.host);$('cursor').textContent='Python 3 · 4 spaces';}
- else $('cells').replaceChildren(v.host);
+ else if(d.kind==='notebook')$('cells').replaceChildren(v.host);else $('text-editor').replaceChildren(v.host);
  showNotebookMode(d);tabs();refresh();
 }
 function refresh(){
  const d=current(),r=runtime(d),busy=r.busy||r.all;revoke(r);
- $('status').textContent=d.status;$('status').dataset.error=String(d.error);
+ $('text-status').textContent=d.status;$('text-status').dataset.error=String(d.error);$('status').textContent=d.status;$('status').dataset.error=String(d.error);
  $('run').disabled=busy;$('stop').disabled=!busy;$('reset').disabled=busy;$('format').disabled=busy;$('open-code').disabled=busy;
  $('files').disabled=busy;$('clear-files').disabled=busy||!d.files.length;$('file-list').textContent=d.files.length?d.files.map(f=>f.name).join(', '):'No files';
  $('packages').disabled=busy;$('checkpoint').disabled=busy;
@@ -435,7 +442,7 @@ function refresh(){
  if(d.kind==='script'){
   pythonOutput($('output'),d.output||'(No output)',r.busy);$('copy').disabled=!d.output;$('jump-error').hidden=!r.errorAt;
   const target=$('downloads');target.replaceChildren();showFiles(r.outputs.get('script')||[],target,r);$('exports').hidden=!target.childElementCount;
- }else {
+ }else if(d.kind==='notebook'){
   const v=view(d);v.host.querySelectorAll('.cell-insert-button').forEach(b=>b.disabled=busy||d.cells.length>=MAX_CELLS);for(const c of d.cells){const item=v.cells.get(c.id);if(!item)continue;
    item.label.textContent=c.type==='markdown'?'Markdown':'['+(c.count??' ')+'] Code';
    item.node.querySelectorAll('.cell-head button:not(.cell-visibility-toggle)').forEach(b=>b.disabled=busy);item.grip.draggable=!busy;
@@ -470,7 +477,7 @@ function ensureKernel(d){
 async function execute(d,code,c=null,offset=0){
  const r=runtime(d);if(r.busy||(!r.all&&running()>=2)){status(d,'Two executions maximum; stop or finish another run.',true);return false;}
  if(!code.trim()||code.length>MAX_CODE){status(d,'Enter 1–100,000 characters of Python.',true);return false;}
- let packages;try{packages=packagesFor(d);checkpoint(d);}catch(e){status(d,String(e),true);return false;}
+ const scriptPath=d.kind==='script'?d.name:null;let packages,project=[];try{packages=packagesFor(d);if(d.kind==='script')project=projectSnapshot(d,ws.docs);checkpoint(d);}catch(e){status(d,String(e),true);return false;}
  r.busy=true;r.activeOutput=c?.id||'script';r.errorAt=0;r.last=Date.now();r.outputs.delete(c?.id||'script');revoke(r);
  if(c){c.output='';c.error=false;c.images=[];}else{d.output='';view(d).editor.error(0);}
  status(d,'Loading Python and packages…');
@@ -484,7 +491,7 @@ async function execute(d,code,c=null,offset=0){
   r.cancel=()=>done('Stopped · kernel cleared',true,true);
   try{
    ensureKernel(d);const w=r.worker;
-   const input=r.fresh?await Promise.all(d.files.map(async f=>({name:f.name,bytes:await f.arrayBuffer()}))):[];
+   const input=r.fresh?[...project,...await Promise.all(d.files.map(async f=>({name:f.name,bytes:await f.arrayBuffer()})))]:[];
    if(complete||r.worker!==w)return;r.fresh=false;
    r.timer=setTimeout(()=>done('Runtime or package load timed out',true,true),120000);
    w.onerror=()=>done('Python runtime failed to load',true,true);
@@ -509,7 +516,7 @@ async function execute(d,code,c=null,offset=0){
      done((error?'Python error':'Finished')+(executing?' · '+((performance.now()-started)/1000).toFixed(2)+'s':'')+(m.skipped?' · some files exceeded export limits':''),!!error,!!m.fatal);
     }
    };
-   w.postMessage({code,packages,files:input,persistent:d.kind==='notebook'},input.map(f=>f.bytes));
+   w.postMessage({code,packages,files:input,persistent:d.kind==='notebook',scriptPath},input.map(f=>f.bytes));
   }catch(e){done(String(e).slice(0,200),true,true);}
  });
 }
@@ -521,8 +528,10 @@ async function runAll(d){
  r.all=false;refresh();saveSoon();
 }
 function changeFiles(d,files){if(runtime(d).worker&&d.kind==='notebook')stopKernel(d,'Files changed · kernel restarted');d.files=files;refresh();saveSoon();}
-$('new-script').onclick=()=>addDoc(makeDoc('script','script-'+(ws.docs.length+1)+'.py'));
-$('new-notebook').onclick=()=>addDoc(makeDoc('notebook','notebook-'+(ws.docs.length+1)+'.ipynb'));
+$('new-script').onclick=()=>addDoc(makeDoc('script',availableName('script','script-'+(ws.docs.length+1)+'.py',ws.docs)));
+$('new-notebook').onclick=()=>addDoc(makeDoc('notebook',availableName('notebook','notebook-'+(ws.docs.length+1)+'.ipynb',ws.docs)));
+$('new-file').onclick=()=>addDoc(makeDoc('text',availableName('text','config.txt',ws.docs)));
+$('save-text').onclick=()=>{const d=current();download(d.name,d.code,'text/plain');};
 $('packages').oninput=()=>{current().packages=$('packages').value;saveSoon();};
 $('files').onchange=()=>{const d=current(),selected=[...$('files').files];$('files').value='';const next=[...d.files.filter(f=>!selected.some(s=>s.name===f.name)),...selected];if(next.length>MAX_FILES||next.reduce((n,f)=>n+f.size,0)>LIMIT||next.some(f=>!validName(f.name))){status(d,'Use up to 20 files, 5 MiB total.',true);return;}changeFiles(d,next);};
 $('clear-files').onclick=()=>changeFiles(current(),[]);
@@ -530,13 +539,13 @@ $('run').onclick=()=>runScript(current());$('stop').onclick=()=>stopKernel(curre
 $('format').onclick=()=>formatEditor(current(),view(current()).editor);
 $('reset').onclick=()=>{const d=current();checkpoint(d);view(d).editor.value=INITIAL;d.packages='';d.files=[];d.output='';runtime(d).outputs.clear();runtime(d).errorAt=0;view(d).editor.error(0);status(d,'Reset · ready');$('packages').value='';};
 $('open-code').onchange=async()=>{const d=current(),f=$('open-code').files[0];$('open-code').value='';if(!f)return;if(f.size>MAX_CODE*4)return status(d,'Python file too large',true);const code=await f.text();if(code.length>MAX_CODE)return status(d,'Python file too large',true);if(!ws.docs.includes(d)||runtime(d).busy)return;checkpoint(d);view(d).editor.value=code;status(d,'Opened '+f.name);};
-$('save-code').onclick=()=>{const d=current();download(d.name.endsWith('.py')?d.name:d.name+'.py',d.code,'text/plain');};
+$('save-code').onclick=()=>{const d=current();download(/\.py$/i.test(d.name)?d.name:d.name+'.py',d.code,'text/plain');};
 $('copy').onclick=async()=>{const d=current();try{await navigator.clipboard.writeText(d.output);status(d,'Copied output');}catch{status(d,'Clipboard unavailable; select and copy output.',true);}};
 $('clear-output').onclick=()=>{current().output='';refresh();saveSoon();};
 $('jump-error').onclick=()=>view(current()).editor.goto(runtime(current()).errorAt);
-for(const b of document.querySelectorAll('[data-example]'))b.onclick=()=>{const d=current();if(runtime(d).busy||runtime(d).all||sourceModes.has(d.id))return;if(d.kind==='script'){checkpoint(d);view(d).editor.value=examples[b.dataset.example];}else {if(d.cells.length>=MAX_CELLS||d.cells.reduce((n,c)=>n+c.code.length,0)+examples[b.dataset.example].length>MAX_NOTEBOOK_SOURCE)return;d.cells.push(newCell('code',examples[b.dataset.example]));destroyDocView(d);render();}d.packages=b.dataset.example==='package'?'humanize==4.12.3':'';$('packages').value=d.packages;saveSoon();};
+for(const b of document.querySelectorAll('[data-example]'))b.onclick=()=>{const d=current();if(d.kind==='text'||runtime(d).busy||runtime(d).all||sourceModes.has(d.id))return;if(d.kind==='script'){checkpoint(d);view(d).editor.value=examples[b.dataset.example];}else {if(d.cells.length>=MAX_CELLS||d.cells.reduce((n,c)=>n+c.code.length,0)+examples[b.dataset.example].length>MAX_NOTEBOOK_SOURCE)return;d.cells.push(newCell('code',examples[b.dataset.example]));destroyDocView(d);render();}d.packages=b.dataset.example==='package'?'humanize==4.12.3':'';$('packages').value=d.packages;saveSoon();};
 $('run-all').onclick=()=>runAll(current());$('stop-notebook').onclick=()=>stopKernel(current(),'Stopped · kernel cleared');$('restart-kernel').onclick=()=>stopKernel(current());
-$('save-notebook').onclick=()=>{const d=current();download(d.name.endsWith('.ipynb')?d.name:d.name+'.ipynb',JSON.stringify(exportNotebook(d),null,1));};
+$('save-notebook').onclick=()=>{const d=current();download(/\.ipynb$/i.test(d.name)?d.name:d.name+'.ipynb',JSON.stringify(exportNotebook(d),null,1));};
 
 $('checkpoint').onclick=async()=>{const d=current(),name=await ask('Name this checkpoint',true);if(name===null)return;try{checkpoint(d,name.trim()||'Checkpoint');saveSoon();if(!$('history-panel').hidden)history();}catch(e){status(d,String(e),true);}};
 function showDiff(before,after){
@@ -558,17 +567,23 @@ function history(){
  if(!d.versions.length){target.textContent='Run a script or save a checkpoint to start history.';return;}
  for(const v of [...d.versions].reverse()){
   const row=document.createElement('div');row.className='version-row';const label=document.createElement('span');label.className='version-label';label.textContent=(v.name||'Automatic')+' · '+new Date(v.at).toLocaleString();
-  row.append(label,button('Compare',()=>{const before=d.kind==='script'?v.snap.code:v.snap.cells.map(c=>c.code).join('\n\n'),after=d.kind==='script'?d.code:d.cells.map(c=>c.code).join('\n\n');showDiff(before,after);$('diff').hidden=false;}),button('Open copy',()=>{const copy=makeDoc(d.kind,'copy-'+d.name);copy.code=v.snap.code;copy.packages=v.snap.packages;copy.cells=v.snap.cells.map(c=>({...newCell(c.type,c.code)}));addDoc(copy);}),button('Restore',async()=>{if(runtime(d).busy||runtime(d).all)return;if(!await ask('Restore this version? Current source will be checkpointed.'))return;stopKernel(d);runtime(d).outputs.clear();d.output='';restore(d,v);if(sourceView?.doc===d)destroySource();destroyDocView(d);render();saveSoon();}),button('Delete',async()=>{if(!await ask('Delete this checkpoint?'))return;d.versions=d.versions.filter(x=>x!==v);history();saveSoon();}));target.append(row);
+  row.append(label,button('Compare',()=>{const before=d.kind!=='notebook'?v.snap.code:v.snap.cells.map(c=>c.code).join('\n\n'),after=d.kind!=='notebook'?d.code:d.cells.map(c=>c.code).join('\n\n');showDiff(before,after);$('diff').hidden=false;}),button('Open copy',()=>{const copy=makeDoc(d.kind,availableName(d.kind,'copy-'+d.name,ws.docs));copy.code=v.snap.code;copy.packages=v.snap.packages;copy.cells=v.snap.cells.map(c=>({...newCell(c.type,c.code)}));addDoc(copy);}),button('Restore',async()=>{if(runtime(d).busy||runtime(d).all)return;if(!await ask('Restore this version? Current source will be checkpointed.'))return;stopKernel(d);runtime(d).outputs.clear();d.output='';restore(d,v);if(sourceView?.doc===d)destroySource();destroyDocView(d);render();saveSoon();}),button('Delete',async()=>{if(!await ask('Delete this checkpoint?'))return;d.versions=d.versions.filter(x=>x!==v);history();saveSoon();}));target.append(row);
  }
 }
 $('history').onclick=history;$('close-history').onclick=()=>$('history-panel').hidden=true;
-$('backup').onclick=async()=>{try{download('littletools-python-workspace.json',JSON.stringify(await exportWorkspace(ws)));}catch(e){status(current(),String(e),true);}};
+$('backup').onclick=async()=>{try{const json=JSON.stringify(await exportWorkspace(ws));if(new Blob([json]).size>100*1024*1024)throw Error('Backup exceeds the 100 MiB import limit. Export individual documents or remove large attachments/history.');download('littletools-python-workspace.json',json);}catch(e){status(current(),String(e),true);}};
 $('import-doc').onchange=async()=>{const f=$('import-doc').files[0];$('import-doc').value='';if(!f)return;try{
- if(f.size>(f.name.endsWith('.json')?100:20)*1024*1024)throw Error('Import too large.');
+ const lower=f.name.toLowerCase();
+ if(f.size>(lower.endsWith('.json')?100:20)*1024*1024)throw Error('Import too large.');
  const text=await f.text();
- if(f.name.endsWith('.py')){if(text.length>MAX_CODE)throw Error('Python file too large.');addDoc(makeDoc('script',f.name,text));}
- else if(f.name.endsWith('.ipynb'))addDoc(importNotebook(JSON.parse(text),f.name));
- else{const next=importWorkspace(JSON.parse(text));if(!await ask('Replace current workspace with this backup?'))return;if(running())throw Error('Stop current executions first.');for(const d of ws.docs){stopKernel(d);revoke(runtime(d));destroyDocView(d);}runtimes.clear();sourceModes.clear();destroySource();ws=next;render();saveSoon();}
+ let raw=null;if(lower.endsWith('.json')){try{raw=JSON.parse(text);}catch{}}
+ if(lower==='littletools-python-workspace.json'||(raw&&Array.isArray(raw.docs)&&[1,2].includes(raw.version))){
+  const next=importWorkspace(raw);if(!await ask('Replace current workspace with this backup?'))return;if(running())throw Error('Stop current executions first.');for(const d of ws.docs){stopKernel(d);revoke(runtime(d));destroyDocView(d);}runtimes.clear();sourceModes.clear();destroySource();ws=next;render();saveSoon();
+ }else if(lower.endsWith('.ipynb'))addDoc(importNotebook(JSON.parse(text),f.name));
+ else if(lower.endsWith('.py')||TEXT_EXT.test(f.name)){
+  if(text.length>MAX_CODE)throw Error('File exceeds 100,000 characters.');
+  addDoc(makeDoc(lower.endsWith('.py')?'script':'text',f.name,text));
+ }else throw Error('Unsupported file type.');
  }catch(e){status(current(),String(e).slice(0,200),true);}};
 const resize=()=>{if(parent!==window)parent.postMessage({type:'littletools:height',height:Math.max(320,innerHeight)},'https://tools.chriscyanya.com');};
 new ResizeObserver(resize).observe(document.querySelector('main'));

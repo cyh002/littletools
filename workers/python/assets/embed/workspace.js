@@ -1,12 +1,37 @@
-export const MAX_TABS=5, MAX_CODE=100000, MAX_CELLS=60, MAX_NOTEBOOK_SOURCE=500000, MAX_FILES=20, LIMIT=5*1024*1024;
+export const MAX_TABS=12, MAX_CODE=100000, MAX_CELLS=60, MAX_NOTEBOOK_SOURCE=500000, MAX_FILES=20, LIMIT=5*1024*1024;
 export const INITIAL='numbers = [10, 20, 30]\nprint("Sum:", sum(numbers))\nprint("Average:", sum(numbers) / len(numbers))';
 const uid=()=>crypto.randomUUID();
 const str=(v,n)=>typeof v==='string'?v.slice(0,n):'';
 const source=v=>Array.isArray(v)?v.filter(x=>typeof x==='string').join(''):typeof v==='string'?v:'';
 export const validName=n=>typeof n==='string'&&n.length>0&&n.length<=200&&!/[\/\\\x00-\x1f]/.test(n)&&!['.','..'].includes(n);
+// Paths are POSIX, relative to /work; never normalize traversal or overwrite another file.
+export const TEXT_EXT=/\.(?:env|json|ya?ml|csv|txt|md|ini|toml)$/i;
+export const validPath=n=>typeof n==='string'&&n.length<=200&&n.split('/').every(part=>validName(part)&&part.trim()===part);
+export const validDocName=(kind,n)=>validPath(n)&&(kind==='script'?/\.py$/i.test(n):kind==='notebook'?validName(n)&&/\.ipynb$/i.test(n):kind==='text'&&TEXT_EXT.test(n));
+export const conflictingPath=(a,b)=>a===b||a.startsWith(b+'/')||b.startsWith(a+'/');
+export function checkDocName(d,docs){
+ if(!validDocName(d.kind,d.name))throw Error('Invalid file path or extension. Use a relative path (no .., absolute paths or empty segments).');
+ if(docs.some(x=>x!==d&&conflictingPath(x.name,d.name)))throw Error('File path conflicts with another document.');
+}
+export function availableName(kind,name,docs){
+ if(validDocName(kind,name)&&!docs.some(x=>conflictingPath(x.name,name)))return name;
+ const base=name.split('/').at(-1).trim(),ext=kind==='script'?'.py':kind==='notebook'?'.ipynb':(base.match(TEXT_EXT)?.[0]||'.txt');
+ const stem=base.toLowerCase().endsWith(ext.toLowerCase())?base.slice(0,-ext.length):base;
+ for(let i=2;i<100;i++){const candidate=(stem||'file').slice(0,180)+'-'+i+ext;if(validDocName(kind,candidate)&&!docs.some(x=>conflictingPath(x.name,candidate)))return candidate;}
+ throw Error('Cannot create a unique filename.');
+}
+export function projectSnapshot(d,docs){
+ const project=docs.filter(x=>x.kind==='script'||x.kind==='text');
+ for(const x of project)checkDocName(x,docs);
+ const files=project.map(x=>({name:x.name,bytes:new TextEncoder().encode(x.code).buffer}));
+ for(const f of d.files){
+  if(files.some(x=>conflictingPath(x.name,f.name)))throw Error('Attachment conflicts with project path: '+f.name+'. Rename the project file or remove the attachment.');
+ }
+ return files;
+}
 export const newCell=(type='code',code='')=>({id:uid(),type,code,output:'',error:false,count:null,images:[]});
 export function makeDoc(kind='script',name,code){
- return {id:uid(),kind,name:name|| (kind==='script'?'untitled.py':'untitled.ipynb'),code:kind==='script'?(code??''):'',cells:kind==='notebook'?[newCell('code',code??'')]:[],packages:'',files:[],versions:[],output:'',status:'Ready',error:false};
+ return {id:uid(),kind,name:name|| (kind==='script'?'untitled.py':'untitled.ipynb'),code:kind!=='notebook'?(code??''):'',cells:kind==='notebook'?[newCell('code',code??'')]:[],packages:'',files:[],versions:[],output:'',status:'Ready',error:false};
 }
 export function snapshot(doc){return {code:doc.code,cells:doc.cells.map(({id,type,code})=>({id,type,code})),packages:doc.packages};}
 export function checkpoint(doc,name='',force=false){
@@ -112,9 +137,9 @@ function cleanSnap(s){
  return {code:str(s.code,MAX_CODE),packages:str(s.packages,300),cells:s.cells.map(c=>({id:cellId(c.id),type:c.type==='markdown'?'markdown':'code',code:str(c.code,MAX_CODE)}))};
 }
 export function validateWorkspace(raw){
- if(!raw||!Array.isArray(raw.docs)||!raw.docs.length||raw.docs.length>MAX_TABS)throw Error('Expected 1–5 documents.');
+ if(!raw||!Array.isArray(raw.docs)||!raw.docs.length||raw.docs.length>MAX_TABS)throw Error('Expected 1–12 documents.');
  const docs=raw.docs.map(d=>{
-  if(!['script','notebook'].includes(d.kind)||!validName(d.name))throw Error('Invalid document.');
+  if(!['script','notebook','text'].includes(d.kind)||!(raw.projectVersion===1?validDocName(d.kind,d.name):validName(d.name)))throw Error('Invalid document.');
   const n=makeDoc(d.kind,d.name,str(d.code,MAX_CODE));n.id=typeof d.id==='string'&&/^[\w-]{1,80}$/.test(d.id)?d.id:n.id;
   n.packages=str(d.packages,300);n.output=str(d.output,64000);n.status='Ready · restored';n.error=!!d.error;
   if(d.kind==='notebook'){
@@ -129,7 +154,10 @@ export function validateWorkspace(raw){
   return n;
  });
  if(new Set(docs.map(d=>d.id)).size!==docs.length)throw Error('Duplicate document IDs.');
- return {docs,active:docs.some(d=>d.id===raw.active)?raw.active:docs[0].id};
+ if(raw.projectVersion!==1){
+  const prior=[];for(const d of docs){const before=d.name;d.name=availableName(d.kind,d.name,prior);if(d.name!==before)d.status='Restored · renamed legacy file '+before+' to '+d.name;prior.push(d);}
+ }else for(const d of docs)checkDocName(d,docs);
+ return {projectVersion:1,docs,active:docs.some(d=>d.id===raw.active)?raw.active:docs[0].id};
 }
 let database;
 function db(){
@@ -147,11 +175,11 @@ export async function saveWorkspace(value){
 }
 export function bytesToBase64(bytes){let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s);}
 export async function exportWorkspace(ws){
- return {version:1,active:ws.active,docs:await Promise.all(ws.docs.map(async d=>({...d,files:await Promise.all(d.files.map(async f=>({name:f.name,type:f.type,base64:bytesToBase64(new Uint8Array(await f.arrayBuffer()))})))})))};
+ return {version:2,active:ws.active,docs:await Promise.all(ws.docs.map(async d=>({...d,files:await Promise.all(d.files.map(async f=>({name:f.name,type:f.type,base64:bytesToBase64(new Uint8Array(await f.arrayBuffer()))})))})))};
 }
 export function importWorkspace(raw){
- if(raw?.version!==1||!Array.isArray(raw.docs)||raw.docs.length>MAX_TABS)throw Error('Invalid workspace backup.');
- return validateWorkspace({...raw,docs:raw.docs.map(d=>{
+ if(![1,2].includes(raw?.version)||!Array.isArray(raw.docs)||raw.docs.length>MAX_TABS)throw Error('Invalid workspace backup.');
+ return validateWorkspace({...raw,projectVersion:raw.version===2?1:0,docs:raw.docs.map(d=>{
   if(!Array.isArray(d.files)||d.files.length>MAX_FILES)throw Error('Invalid file list.');
   let size=0;const files=d.files.map(f=>{
    if(!validName(f.name)||typeof f.base64!=='string'||f.base64.length>LIMIT*1.34+4)throw Error('Invalid backup file.');

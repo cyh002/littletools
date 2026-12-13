@@ -207,7 +207,7 @@ try {
   await code.fill('import time\ntime.sleep(2)\nprint("first independent run")');await run.click();
   await page.locator('#new-script').click();await code.fill('print("second independent run")');await run.click();await wait('Finished');assert.match(await output.textContent(),/second independent run/);
   await page.locator('#tabs [role=tab]').nth(2).click();await wait('Finished');assert.match(await output.textContent(),/first independent run/);
-  await page.locator('#new-notebook').click();assert.equal(await page.locator('#tabs [role=tab]').count(),5);assert.equal(await page.locator('#new-script').isDisabled(),true);
+  await page.locator('#new-notebook').click();assert.equal(await page.locator('#tabs [role=tab]').count(),5);assert.equal(await page.locator('#new-script').isDisabled(),false);
   await page.locator('#tabs [role=tab]').nth(1).click();await page.waitForFunction(()=>document.querySelector('#save-status').textContent==='Saved locally');
   await page.reload();await page.waitForSelector('.cell-files img');assert.equal(await page.locator('#tabs [role=tab]').count(),5);
   // Rename inactive and active tabs in place; no second filename field.

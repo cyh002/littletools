@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {makeDoc,newCell,checkpoint,restore,exportNotebook,importNotebook,exportWorkspace,importWorkspace,validateWorkspace,exportPercent,parsePercent,applyPercent,MAX_SOURCE_TEXT,MAX_NOTEBOOK_SOURCE,MAX_CODE} from '../workers/python/assets/embed/workspace.js';
+import {makeDoc,newCell,checkpoint,restore,exportNotebook,importNotebook,exportWorkspace,importWorkspace,validateWorkspace,exportPercent,parsePercent,applyPercent,MAX_SOURCE_TEXT,MAX_NOTEBOOK_SOURCE,MAX_CODE,MAX_TABS,validDocName,checkDocName,projectSnapshot,availableName} from '../workers/python/assets/embed/workspace.js';
 test('checkpoint deduplication, pruning and non-destructive restore',()=>{
  const d=makeDoc('script','test.py','a=1');
  checkpoint(d,'Starting point');checkpoint(d);assert.equal(d.versions.length,1);
@@ -57,4 +57,33 @@ test('notebook visibility persists locally and in backup without affecting noteb
  const again=importWorkspace(await exportWorkspace({docs:[d],active:d.id})).docs[0];
  assert.equal(again.cells[0].sourceHidden,true);assert.equal(again.cells[0].outputHidden,true);
  const cell=exportNotebook(again).cells[0];assert.equal(cell.source,'print(1)');assert.equal(cell.outputs[0].text,'1');assert.equal(cell.sourceHidden,undefined);
+});
+
+test('project filenames reject traversal, duplicates and file/directory collisions',()=>{
+ for(const path of ['../x.py','a/../x.py','/x.py','a//x.py','a\\x.py','a/./x.py','a /x.py','a.py/'])assert.equal(validDocName('script',path),false,path);
+ assert.equal(validDocName('script','scripts/client.py'),true);
+ assert.equal(validDocName('text','.env'),true);
+ assert.equal(validDocName('text','settings/config.yml'),true);
+ assert.equal(validDocName('notebook','notes/a.ipynb'),false);
+ const a=makeDoc('script','main.py');
+ assert.throws(()=>checkDocName(makeDoc('script','main.py'),[a]),/conflict/);
+ assert.throws(()=>checkDocName(makeDoc('text','main.py/config.txt'),[a]),/conflict/);
+ assert.equal(availableName('script','main.py',[a]),'main-2.py');
+});
+test('script project snapshot includes only editable project tabs and rejects conflicting attachments',()=>{
+ const a=makeDoc('script','main.py','import scripts.client'),b=makeDoc('script','scripts/client.py','x=1'),c=makeDoc('text','.env','X=ok'),n=makeDoc('notebook','n.ipynb','secret=1');
+ const snap=projectSnapshot(a,[a,b,c,n]);
+ assert.deepEqual(snap.map(f=>f.name),['main.py','scripts/client.py','.env']);
+ b.code='x=2';assert.equal(new TextDecoder().decode(snap[1].bytes),'x=1');
+ a.files.push(new File(['conflict'],'scripts'));assert.throws(()=>projectSnapshot(a,[a,b,c,n]),/Attachment conflicts/);
+});
+test('legacy workspace migration preserves duplicate documents, new backups restore all twelve tabs',async()=>{
+ const a=makeDoc('script','same.py','a=1'),b=makeDoc('script','same.py','a=2');
+ const migrated=validateWorkspace({docs:[a,b],active:b.id});
+ assert.equal(migrated.docs[0].name,'same.py');assert.equal(migrated.docs[1].name,'same-2.py');assert.equal(migrated.docs[1].code,'a=2');
+ const docs=[...migrated.docs,...Array.from({length:MAX_TABS-2},(_,i)=>makeDoc('text','config/'+i+'.yml','x: '+i))];
+ const ws={projectVersion:1,docs,active:b.id};const raw=await exportWorkspace(ws);assert.equal(raw.version,2);
+ const restored=importWorkspace(raw);assert.equal(restored.docs.length,12);assert.deepEqual(restored.docs.map(d=>d.name),docs.map(d=>d.name));
+ assert.throws(()=>validateWorkspace({...ws,docs:[...docs,makeDoc('script','overflow.py')]}),/1–12/);
+ assert.throws(()=>validateWorkspace({projectVersion:1,docs:[a,b],active:a.id}),/conflict/);
 });
