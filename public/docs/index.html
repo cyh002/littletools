@@ -281,7 +281,7 @@ ORDER BY revenue DESC;</pre><button class="secondary small" type="button" data-c
       <span>Anything that calls it gets your JSON</span>
     </div>
     <ol class="steps">
-      <li><h3>Create from text</h3><p>Open <b>Paste routes</b>, paste the route definitions and click <b>Replace endpoint rows</b>. Hover the information icon beside Endpoints or click to pin and search status codes; review the rows, complete the check, and click <b>Create mock API</b>. Use <b>Copy AI prompt</b> to generate fixtures in the right format.</p>
+      <li><h3>Create from text</h3><p>Open <b>Paste routes</b>, paste the route definitions and click <b>Replace endpoint rows</b>. Hover the information icon beside Endpoints or click to pin and search status codes; review the rows, complete the check, and click <b>Create mock API</b>. Use <b>Copy AI prompt</b> to generate fixtures in a single plain-text code block without trailing backslashes. The importer also tolerates one accidental Markdown hard-break backslash after an otherwise valid JSON response.</p>
         <div class="code"><pre id="mock-route-example">GET,/customers,200,{"customers":[{"id":1,"name":"Sample Co","status":"active"}]}
 POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="secondary small" type="button" data-copy="mock-route-example">Copy</button></div>
         <p>The response JSON can span lines. If you omit the status, POST uses 201 and other methods use 200. You can also paste a JSON array with <code>method</code>, <code>path</code>, <code>status</code>, and <code>body</code> fields.</p>
