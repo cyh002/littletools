@@ -1635,9 +1635,9 @@ ORDER BY total_spend DESC;</textarea>
     <div id="ai-help-chat">
       <p id="ai-help-context" class="muted"></p>
       <div id="ai-help-messages" class="ai-help-messages" role="log" aria-label="Conversation"></div>
-      <form id="ai-help-form"><label class="sr-only" for="ai-help-prompt">Your question</label><textarea id="ai-help-prompt" rows="3" maxlength="12000" placeholder="Ask about this page… (Enter to send, Shift+Enter for newline, /clear for new chat)" required></textarea><div class="actions"><button id="ai-help-send" type="submit">Send</button></div></form>
+      <form id="ai-help-form"><label class="sr-only" for="ai-help-prompt">Your question</label><textarea id="ai-help-prompt" rows="3" maxlength="12000" placeholder="Ask about this page… (Enter to send, Shift+Enter for newline, /clear for new chat)" required></textarea><div class="actions"><button id="ai-help-send" type="submit">Send</button><button id="ai-help-web-toggle" type="button" class="secondary small" aria-pressed="false" title="Send this question to the selected search provider">Web: off</button></div></form>
       <p id="ai-help-status" class="status" role="status"></p>
-      <p class="muted ai-help-disclaimer">Questions and permitted page context go directly to your AI provider. Synthetic data only: secret filtering is best effort. No Scratchpad, repository or backend access. LittleTools provides no web search or internet browsing; capabilities depend on your AI endpoint.</p>
+      <p class="muted ai-help-disclaimer">Questions and permitted page context go directly to your AI provider. Synthetic data only: secret filtering is best effort. No Scratchpad, repository or backend access. Web search is opt-in and sends the question (not page context) to the selected search provider. No full browser or page actions.</p>
     </div>
     <div id="ai-help-config" hidden>
       <form id="ai-help-config-form">
@@ -1649,7 +1649,7 @@ ORDER BY total_spend DESC;</textarea>
         <p class="muted">Optional: persists across refreshes and restarts in this browser profile. Stored locally, not encrypted by LittleTools. Use a restricted key; avoid shared devices.</p>
         <button id="ai-help-forget-key" type="button" class="secondary small" hidden>Forget saved key</button>
         <label for="ai-help-model">Model ID</label><input id="ai-help-model" autocomplete="off" required>
-        <div class="actions"><button type="submit">Save configuration</button></div>
+        <label for="ai-help-search-provider">Web search provider</label><select id="ai-help-search-provider"><option value="exa-mcp">Exa MCP (no key)</option><option value="exa">Exa API</option><option value="brave">Brave Search</option><option value="tavily">Tavily</option></select><div id="ai-help-search-key-row" hidden><label for="ai-help-search-key">Search API key (tab only)</label><input id="ai-help-search-key" type="password" autocomplete="off"></div><p class="muted">Web is off by default. One search per enabled message, up to five results. Keyed search uses a fixed LittleTools relay; keys are not saved. Provider limits and charges may apply.</p><div class="actions"><button type="submit">Save configuration</button></div>
       </form>
       <p id="ai-help-config-status" class="status" role="status"></p>
       <p class="muted">Provider presets fill the editable API endpoint and model. Requires browser CORS support; provider charges or quotas may apply. Provider, endpoint and model are saved locally; chat stays in this tab. Keys are memory-only unless Remember is enabled, and saved keys are scoped to provider and exact endpoint. <a id="ai-help-key-link" target="_blank" rel="noopener noreferrer">Get an API key</a>.</p>
