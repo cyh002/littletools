@@ -13,7 +13,7 @@ export default {async fetch(req,env){
  const u=new URL(req.url),p=u.pathname;
  if(u.hostname!==env.PUBLIC_HOST)return err(404,'Unknown host');
  if(p==='/workbench')return workbench(req,env);
- if(req.method==='GET'&&['/','/embed/','/app.js','/style.css'].includes(p)){
+ if(req.method==='GET'&&['/','/embed/','/app.js','/style.css','/console.js','/console.css'].includes(p)){
   const res=await env.ASSETS.fetch(p==='/'||p==='/embed/'?new Request(new URL('/index.html',u)):req),h=new Headers(res.headers);
   for(const [k,v] of Object.entries(base))h.set(k,v);
   h.set('Content-Security-Policy',"default-src 'none'; script-src 'self' https://challenges.cloudflare.com; style-src 'self'; connect-src 'self' https://challenges.cloudflare.com wss://mcp.chriscyanya.com; frame-src https://challenges.cloudflare.com; base-uri 'none'; form-action 'none'; object-src 'none'; frame-ancestors "+(p==='/embed/'?'https://tools.chriscyanya.com':"'none'"));

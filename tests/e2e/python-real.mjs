@@ -121,6 +121,7 @@ try {
   assert.ok(withPlot.cells.at(-1).outputs.some(o=>o.data?.['image/png']));
   await page.locator('#tabs [role=tab]').first().click();
   await page.locator('#checkpoint').click();await page.getByLabel('Checkpoint name').fill('Known working');await page.locator('#decision-ok').click();
+  await page.locator('#decision').waitFor({state:'hidden'});
   await code.fill('print("changed")');await page.locator('#history').click();
   const version=page.locator('.version-row').filter({hasText:'Known working'});
   await version.getByRole('button',{name:'Compare'}).click();assert.match(await page.locator('#diff').textContent(),/changed/);
