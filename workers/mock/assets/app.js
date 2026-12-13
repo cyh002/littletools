@@ -310,7 +310,7 @@ replaceRows(EXAMPLE);
 window.addEventListener('message',e=>{
  if(window===parent||e.source!==parent||e.origin!=='https://tools.chriscyanya.com'||e.data?.type!=='littletools:context-request'||typeof e.data.id!=='string'||!/^[a-f0-9-]{36}$/i.test(e.data.id))return;
  const fields=(()=>{const rows=[...$('rows').children];const methods=[],statuses=[];
- for(const row of rows){try{const r=row.readEndpoint();if(METHODS.includes(r.method))methods.push(r.method);if(STATUSES.includes(r.status))statuses.push(r.status);}catch{}}
+ for(const row of rows){const method=row.querySelector('.line select[aria-label="Method"]')?.value,status=Number(row.querySelector('.line select[aria-label="Status"]')?.value);if(METHODS.includes(method))methods.push(method);if(STATUSES.includes(status))statuses.push(status);}
  return {routeCount:rows.length,routeMethods:methods.join(', '),routeStatuses:statuses.join(', '),active:!!session};})();
  parent.postMessage({type:'littletools:context-response',id:e.data.id,fields},e.origin);
 });
