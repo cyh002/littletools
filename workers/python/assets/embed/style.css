@@ -62,3 +62,21 @@
 .console-output.cell-output{max-height:none;overflow:visible}
 .cell-markdown pre{max-height:none;min-height:0}
 .cell-source-region textarea{field-sizing:content;min-height:75px}
+
+/* A dedicated grip avoids hijacking code selection. One prominent control collapses the entire cell. */
+.cell-head .cell-grip{cursor:grab;touch-action:none;user-select:none;font-size:20px;line-height:1;min-width:34px;min-height:34px;color:var(--fg);background:transparent}
+.cell-head .cell-grip:active{cursor:grabbing}
+.cell-head .cell-visibility-toggle{background:var(--accent);color:light-dark(#fff,#101820);border-color:var(--accent);font-weight:600;min-height:34px;padding:5px 9px}
+.cell-head .cell-title{flex:1;min-width:45px}
+.notebook-cell.cell-dragging{opacity:.48}
+.notebook-cell.drop-before{box-shadow:0 -4px 0 var(--accent)}
+.notebook-cell.drop-after{box-shadow:0 4px 0 var(--accent)}
+
+.cell-head{cursor:pointer}
+.cell-head .cell-title{user-select:none}
+
+.notebook-cells{gap:3px}
+.cell-insert-row{display:flex;justify-content:center;align-items:center;gap:6px;min-height:34px;padding:2px 0}
+.cell-insert-row::before,.cell-insert-row::after{content:"";height:1px;background:var(--border);flex:1}
+.cell-insert-row button{min-height:30px;font-size:12px;padding:3px 9px;color:var(--muted);background:transparent}
+.cell-insert-row button:hover,.cell-insert-row button:focus-visible{color:var(--accent);border-color:var(--accent)}
