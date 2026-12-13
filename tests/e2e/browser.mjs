@@ -394,6 +394,22 @@ try {
     assert.equal(googleCalls.length,1);assert.equal(googleCalls[0].headers['x-goog-api-key'],'google-test-key');assert.equal(googleCalls[0].headers.authorization,undefined);
     assert.equal(googleCalls[0].body.contents.length,1);assert.match(await page.locator('#ai-help-messages .assistant').last().innerText(),/Gemini test answer/);
     assert.doesNotMatch(await page.locator('#ai-help-messages').innerText(),/HIDDEN_THOUGHT/);
+    // Remember is opt-in; verify reload, destination isolation, and explicit forgetting.
+    await page.click('#ai-help-tab-config');assert.equal(await page.isChecked('#ai-help-remember-key'),false);
+    await page.check('#ai-help-remember-key');await page.locator('#ai-help-config-form button[type=submit]').click();
+    await page.reload();await page.click('#ai-help-toggle');assert.equal(await page.locator('#ai-help-chat').isVisible(),true);
+    await page.fill('#ai-help-prompt','After reload');await page.locator('#ai-help-prompt').press('Enter');await page.waitForFunction(()=>!document.querySelector('#ai-help-send').disabled);
+    assert.equal(googleCalls.length,2);assert.equal(googleCalls[1].headers['x-goog-api-key'],'google-test-key');
+    assert.doesNotMatch(JSON.stringify(googleCalls[1].body),/google-test-key|synthetic-test-key/);
+    await page.click('#ai-help-tab-config');
+    assert.equal(await page.inputValue('#ai-help-key'),'google-test-key');assert.equal(await page.isChecked('#ai-help-remember-key'),true);
+    await page.fill('#ai-help-endpoint','https://other.example.com/v1beta');assert.equal(await page.inputValue('#ai-help-key'),'');
+    await page.selectOption('#ai-help-provider','openrouter');assert.equal(await page.inputValue('#ai-help-key'),'');
+    await page.selectOption('#ai-help-provider','gemini');assert.equal(await page.inputValue('#ai-help-key'),'google-test-key');
+    await page.click('#ai-help-forget-key');assert.equal(await page.inputValue('#ai-help-key'),'');
+    assert.doesNotMatch(await page.evaluate(()=>JSON.stringify(localStorage)),/google-test-key/);
+    await page.reload();await page.click('#ai-help-toggle');assert.equal(await page.locator('#ai-help-config').isVisible(),true);
+    assert.equal(await page.inputValue('#ai-help-key'),'');
     await page.unroute(geminiURL);
     await page.click('#ai-help-close');
     // Check a real isolated mock frame: only fixed metadata may cross the parent boundary.

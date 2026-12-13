@@ -11,6 +11,10 @@
   "v": 2,
   "sha": "7a1c9597057db943"
  },
+ "js/ai-help-credentials.js": {
+  "v": 1,
+  "sha": "a1b75c2e78fb39c9"
+ },
  "js/ai-help-errors.js": {
   "v": 1,
   "sha": "2a0b296387ddd414"
@@ -20,12 +24,12 @@
   "sha": "ea4e5b0bcf2e5955"
  },
  "js/ai-help.js": {
-  "v": 4,
-  "sha": "7e77e573b7477787"
+  "v": 5,
+  "sha": "942561134eca8085"
  },
  "js/app.js": {
-  "v": 127,
-  "sha": "b60e740797605630"
+  "v": 128,
+  "sha": "bb27ea66dac37de2"
  },
  "js/console.js": {
   "v": 2,

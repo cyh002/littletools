@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {sanitizeContextText,sanitizeQuestion,restrictFields} from '../public/js/page-context.js';
 import {describeError,readProviderError,ProviderError} from '../public/js/ai-help-errors.js?v=1';
+import {credentialScope,rememberedKey,saveRememberedKey} from '../public/js/ai-help-credentials.js?v=1';
 import {PROVIDERS,initialConfig,requestPlan,responseText} from '../public/js/ai-help-providers.js?v=1';
 import {completionURL,readStream,DEFAULT_ENDPOINT,DEFAULT_MODEL} from '../public/js/ai-help.js';
 test('default and safe URL normalization',()=>{
@@ -57,4 +58,17 @@ test('provider presets, legacy config migration, native Gemini request and SSE',
  const s=new Response('data: {"candidates":[{"content":{"parts":[{"thought":true,"text":"hidden"},{"text":"hel"}]}}]}\n\ndata: {"candidates":[{"content":{"parts":[{"text":"lo"}]}}]}\n\n');
  assert.equal(await readStream(s,()=>{},'','gemini'),'hello');
  assert.equal(responseText({candidates:[{content:{parts:[{text:'hello'}]}}]},'gemini'),'hello');
+});
+
+test('remembered keys are opt-in and scoped to exact provider and normalized endpoint',()=>{
+ const m=new Map();const storage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};
+ const a={provider:'gemini',endpoint:'https://generativelanguage.googleapis.com/v1beta'},b={provider:'gemini',endpoint:'https://other.example.com/v1beta'},c={provider:'custom',endpoint:a.endpoint};
+ assert.equal(rememberedKey(storage,a),'');saveRememberedKey(storage,a,'fake-key',false);assert.equal(m.size,0);
+ saveRememberedKey(storage,a,'fake-key',true);assert.equal(rememberedKey(storage,a),'fake-key');
+ assert.equal(rememberedKey(storage,{...a,endpoint:a.endpoint+'/'}),'fake-key');
+ assert.equal(rememberedKey(storage,b),'');assert.equal(rememberedKey(storage,c),'');
+ saveRememberedKey(storage,b,'other-key',true);saveRememberedKey(storage,a,'',false);
+ assert.equal(rememberedKey(storage,a),'');assert.equal(rememberedKey(storage,b),'other-key');
+ assert.throws(()=>credentialScope({...a,endpoint:'https://example.com/?key=secret'}));
+ assert.equal(rememberedKey({getItem(){throw Error('disabled')}},a),'');
 });
