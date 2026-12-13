@@ -10,10 +10,10 @@
 <body>
 <main>
 <header id="workspace-header" aria-label="Python workspace controls">
-<div class="toolbar workspace-bar"><div id="tabs" role="tablist" aria-label="Python documents"></div><button id="new-script" class="secondary">+ Script</button><button id="new-notebook" class="secondary">+ Notebook</button></div>
-<div class="toolbar workspace-actions"><button id="checkpoint" class="secondary">Checkpoint</button><button id="history" class="secondary">History</button><label class="file-picker">Import <input id="import-doc" type="file" accept=".py,.ipynb,.json"></label><button id="backup" class="secondary">Backup workspace</button><span id="save-status" class="muted">Loading local workspace…</span></div>
+<div class="toolbar workspace-bar"><div id="tabs" role="tablist" aria-label="Python documents"></div><button id="new-script" class="secondary">+ Script</button><button id="new-notebook" class="secondary">+ Notebook</button><button id="new-file" class="secondary">+ File</button><span id="tab-count" class="muted"></span></div>
+<div class="toolbar workspace-actions"><button id="checkpoint" class="secondary">Checkpoint</button><button id="history" class="secondary">History</button><label class="file-picker">Import <input id="import-doc" type="file" accept=".py,.ipynb,.env,.json,.yml,.yaml,.csv,.txt,.md,.ini,.toml"></label><button id="backup" class="secondary">Backup workspace</button><span id="save-status" class="muted">Loading local workspace…</span></div>
 
-<div id="script-toolbar" class="toolbar">
+<div id="text-toolbar" class="toolbar" hidden><button id="save-text">Save file</button><span id="text-status" class="muted" role="status"></span><span class="muted">Project text · not executed · use synthetic secrets only</span></div><div id="script-toolbar" class="toolbar">
 <button id="run" title="Ctrl / Cmd + Enter">Run <kbd>Ctrl + Enter</kbd></button><button id="stop" disabled>Stop</button>
 <button id="format" class="secondary" title="Shift + Alt + F">Format</button>
 <label class="file-picker">Open .py <input id="open-code" type="file" accept=".py,text/x-python,text/plain"></label>
@@ -21,7 +21,7 @@
 <span id="status" role="status" aria-live="polite">Ready · runs in your browser</span>
 </div><div id="notebook-view-toolbar" class="toolbar notebook-views" role="group" aria-label="Notebook view"><button id="view-notebook" class="secondary" aria-pressed="true">Notebook</button><button id="view-source" class="secondary" aria-pressed="false">Source</button><span id="source-draft-indicator" class="muted" hidden>Unapplied source draft</span></div><div id="notebook-run-toolbar"><div class="toolbar"><button id="run-all">Run all</button><button id="stop-notebook" class="secondary" disabled>Stop</button><button id="restart-kernel" class="secondary">Restart kernel</button><button id="save-notebook" class="secondary">Save .ipynb</button><span id="kernel-status" class="muted">Kernel not started</span></div><div class="toolbar notebook-layout" role="group" aria-label="Notebook cell visibility"><button id="expand-all" class="secondary">Expand all</button><button id="collapse-all" class="secondary">Collapse all</button><span class="muted" id="cell-move-status" role="status" aria-live="polite">Drag ⠿ to reorder cells</span></div></div></header>
 <div id="workspace-scroll"><section id="history-panel" hidden><div class="toolbar"><h2>Version history</h2><button id="close-history" class="secondary">Close</button></div><div id="versions"></div><pre id="diff" hidden></pre></section>
-<div id="script-panel">
+<section id="text-panel" hidden><div id="text-editor"></div></section><div id="script-panel">
 
 <div id="editor-shell"><div id="code"></div></div>
 <div class="editor-meta"><span>Python 3 · 4 spaces · Shift + Enter runs selection</span><span id="cursor">Ln 1, Col 1</span></div>
@@ -34,17 +34,17 @@
 <div class="toolbar source-actions"><button id="source-apply">Apply to notebook</button><button id="source-discard" class="secondary">Discard draft</button><span id="source-status" role="status" aria-live="polite" class="muted"></span></div>
 <p class="muted source-help">Source contains code and Markdown only. Apply replaces the current cells, checkpoints changed source and restarts its kernel. Identical cells keep historical outputs; changed cells lose outputs. Export .ipynb from Notebook for outputs.</p>
 </div></section>
-<div class="toolbar files"><label class="file-picker">Add files <input type="file" id="files" multiple></label><span id="file-list" class="muted">No files</span><button class="secondary" id="clear-files" disabled>Clear files</button></div>
+<div id="runtime-settings"><div class="toolbar files"><label class="file-picker">Add files <input type="file" id="files" multiple></label><span id="file-list" class="muted">No files</span><button class="secondary" id="clear-files" disabled>Clear files</button></div>
 <details><summary>Packages and examples</summary>
 <label for="packages">Additional PyPI packages (comma separated, optional)</label>
 <input type="text" id="packages" placeholder="humanize==4.12.3" maxlength="300" autocomplete="off">
 <p class="muted">Supported imports are loaded automatically. Compatible PyPI wheels only. Packages run code; use trusted packages and synthetic data. First run downloads the runtime.</p>
 <div class="toolbar"><button class="secondary" data-example="data">Pandas</button><button class="secondary" data-example="file">Create CSV</button><button class="secondary" data-example="package">PyPI package</button></div>
-</details>
+</details></div>
 <section id="script-output"><div class="toolbar output-head"><div id="script-output-views" class="python-output-views" aria-label="Output view"></div><div class="toolbar"><button id="jump-error" class="secondary" hidden>Go to error</button><button id="clear-output" class="secondary">Clear</button><button id="copy" class="secondary" disabled>Copy output</button></div></div>
 <div id="output" class="console-output" tabindex="0" aria-live="polite">Run the script to see output.</div>
 <section id="exports" hidden><h2>Generated files</h2><div id="downloads"></div></section>
-</section><p class="muted">Scripts run fresh; notebook variables persist until kernel restart or reload. Files and documents are saved locally in this browser; back up important work. Files are temporary; save any generated files before running again. No server-side Python. Network access is limited to runtime and package hosts. Do not run untrusted code or upload secrets.</p>
+</section><p class="muted">Scripts receive a disposable snapshot of all script and text tabs in /work. Notebooks are independent; notebook variables persist until kernel restart or reload. Files and documents are saved locally in this browser; back up important work. Files are temporary; save any generated files before running again. No server-side Python. Network access is limited to runtime and package hosts. Do not run untrusted code or upload secrets.</p>
 </div>
 <dialog id="decision"><div class="dialog-content"><h2 id="decision-text"></h2><input id="decision-input" aria-label="Checkpoint name" type="text" maxlength="80" hidden><div class="toolbar"><button id="decision-cancel" class="secondary">Cancel</button><button id="decision-ok">Confirm</button></div></div></dialog>
 </main>

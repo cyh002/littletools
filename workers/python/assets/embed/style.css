@@ -103,3 +103,16 @@ main{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);gap:0;paddin
 #script-panel #editor-shell{height:auto;min-height:180px;resize:none;overflow:visible;background:var(--panel)}
 #code,#code>div,#code .cm-editor{height:auto;min-height:178px;min-width:0}
 #code .cm-scroller{overflow-x:auto}
+
+/* Twelve document slots, six across on desktop. Long paths remain available in titles. */
+.workspace-bar #tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));width:100%;flex:0 0 100%;min-width:0}
+.workspace-bar .doc-tab{min-width:0}
+.workspace-bar .doc-tab [role=tab]{flex:1;min-width:0;max-width:none;text-align:left}
+.workspace-bar .doc-tab .close-tab{flex:none;padding:4px 6px}
+.workspace-bar .tab-name-input{min-width:0;width:100%;max-width:none}
+#tab-count{margin-left:auto}
+#runtime-settings{display:grid;gap:10px;min-width:0}
+#text-editor textarea{field-sizing:content;min-height:180px;resize:vertical;margin:0;white-space:pre}
+#text-status[data-error=true]{color:light-dark(#b42318,#ff9d93)}
+@media(max-width:850px){.workspace-bar #tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:600px){.workspace-bar #tabs{grid-template-columns:repeat(3,minmax(0,1fr))}}

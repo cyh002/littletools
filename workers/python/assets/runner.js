@@ -19,7 +19,16 @@ self.onmessage = async ({data}) => {
       py=await loadPyodide({indexURL:CDN,stdout:append,stderr:append});
       py.FS.mkdir('/work');py.FS.chdir('/work');
       if(data.persistent)await py.runPythonAsync("import os as _lt_os\n_lt_os.environ.setdefault('MPLBACKEND', 'Agg')");
-      for(const {name,bytes} of data.files){py.FS.writeFile('/work/'+name,new Uint8Array(bytes));inputNames.add(name);}
+      for(const {name,bytes} of data.files){
+        const parts=name.split('/');
+        if(!parts.every(part=>part&&part!=='.'&&part!=='..'&&!/[\\\x00-\x1f]/.test(part)))throw Error('Invalid project path');
+        if(parts.length>1)py.FS.mkdirTree('/work/'+parts.slice(0,-1).join('/'));
+        py.FS.writeFile('/work/'+name,new Uint8Array(bytes));inputNames.add(name);
+      }
+      if(data.scriptPath){
+        py.globals.set('__file__','/work/'+data.scriptPath);
+        await py.runPythonAsync("import sys as _lt_sys, os as _lt_os\n_lt_sys.path.insert(0, '/work')\n_lt_sys.path.insert(0, _lt_os.path.dirname(__file__))\n_lt_sys.argv = [__file__]");
+      }
     }
     const fs=py.FS;
     await py.loadPackagesFromImports(data.code);
