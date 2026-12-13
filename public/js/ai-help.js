@@ -52,10 +52,27 @@ export function init(){
   if(next!==tool){tool=next;reset();}
   $('ai-help-context').textContent='Current page: '+tool+' · permitted context sent on Send';
  };
+ let previousFocus=null;
  function open(on){
+  if(on===!panel.hidden)return;
+  if(on){
+   if(!$('scratch-panel').hidden)$('scratch-toggle').click();
+   previousFocus=document.activeElement;
+  }
   panel.hidden=!on;toggle.setAttribute('aria-expanded',String(on));
-  if(on){if(!$('scratch-panel').hidden)$('scratch-toggle').click();showTab(credential?'chat':'config');}
-  else toggle.focus({preventScroll:true});
+  if(on){applySize();showTab(credential?'chat':'config');}
+  else{
+   const target=previousFocus;previousFocus=null;
+   if(target?.isConnected&&target!==document.body&&!target.closest('[hidden]')){
+    target.focus({preventScroll:true});
+    if(target.matches('iframe.tool-frame[data-lab="python"]')){
+     target.contentWindow?.postMessage({type:'littletools:ai-help-restore-focus'},new URL(target.dataset.src).origin);
+     return;
+    }
+    if(document.activeElement===target)return;
+   }
+   toggle.focus({preventScroll:true});
+  }
  }
  function bubble(role,text){
   const item=document.createElement('article');item.className='ai-help-message '+role;
@@ -64,7 +81,47 @@ export function init(){
   item.append(label,body);messages.append(item);messages.scrollTop=messages.scrollHeight;return body;
  }
  toggle.onclick=()=>open(panel.hidden);$('ai-help-close').onclick=()=>open(false);
- new MutationObserver(()=>{if(!$('scratch-panel').hidden&&!panel.hidden){panel.hidden=true;toggle.setAttribute('aria-expanded','false');}}).observe($('scratch-panel'),{attributes:true,attributeFilter:['hidden']});
+ new MutationObserver(()=>{if(!$('scratch-panel').hidden&&!panel.hidden){panel.hidden=true;previousFocus=null;toggle.setAttribute('aria-expanded','false');}}).observe($('scratch-panel'),{attributes:true,attributeFilter:['hidden']});
+ window.addEventListener('keydown',e=>{
+  if(e.isComposing||e.getModifierState('AltGraph')||!e.altKey||!e.shiftKey||e.ctrlKey||e.metaKey||e.key.toLowerCase()!=='a')return;
+  e.preventDefault();e.stopPropagation();
+  if(!e.repeat)open(panel.hidden);
+ },true);
+ // Enter sends; Shift+Enter inserts a newline. Leave IME composition alone.
+ prompt.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||e.shiftKey||e.ctrlKey||e.altKey||e.metaKey||e.isComposing||e.keyCode===229)return;
+  e.preventDefault();e.stopPropagation();
+  if(!e.repeat&&!controller&&prompt.value.trim())form.requestSubmit();
+ });
+ // Match Scratchpad's bottom-right dock: resize via the free top-left corner.
+ const grip=$('ai-help-resize');
+ let size=null;
+ const limits=()=>({w:Math.max(1,innerWidth-32),h:Math.max(1,innerHeight-96)});
+ function clamp(w,h){
+  const max=limits();
+  return {w:Math.round(Math.min(max.w,Math.max(320,w))),h:Math.round(Math.min(max.h,Math.max(320,h)))};
+ }
+ function applySize(){
+  if(!size){panel.classList.remove('sized');panel.style.width='';panel.style.height='';return;}
+  const current=clamp(size.w,size.h);
+  panel.classList.add('sized');panel.style.width=current.w+'px';panel.style.height=current.h+'px';
+ }
+ grip.onpointerdown=e=>{
+  if(e.button!==0)return;
+  e.preventDefault();grip.setPointerCapture(e.pointerId);grip.classList.add('dragging');
+  const r=panel.getBoundingClientRect(),sx=e.clientX,sy=e.clientY;
+  grip.onpointermove=m=>{size=clamp(r.width-(m.clientX-sx),r.height-(m.clientY-sy));applySize();};
+  grip.onpointerup=grip.onpointercancel=grip.onlostpointercapture=()=>{
+   grip.onpointermove=grip.onpointerup=grip.onpointercancel=grip.onlostpointercapture=null;grip.classList.remove('dragging');
+  };
+ };
+ grip.onkeydown=e=>{
+  const step=e.shiftKey?64:16,d={ArrowLeft:[step,0],ArrowRight:[-step,0],ArrowUp:[0,step],ArrowDown:[0,-step]}[e.key];
+  if(!d)return;e.preventDefault();e.stopPropagation();
+  const r=panel.getBoundingClientRect();size=clamp(r.width+d[0],r.height+d[1]);applySize();
+ };
+ grip.ondblclick=()=>{size=null;applySize();};
+ window.addEventListener('resize',applySize);
  $('ai-help-tab-chat').onclick=()=>showTab('chat');$('ai-help-tab-config').onclick=()=>showTab('config');
  panel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();open(false);}});
  $('ai-help-config-form').onsubmit=e=>{
