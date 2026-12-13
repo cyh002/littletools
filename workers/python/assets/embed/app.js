@@ -587,18 +587,21 @@ $('import-doc').onchange=async()=>{const f=$('import-doc').files[0];$('import-do
  }catch(e){status(current(),String(e).slice(0,200),true);}};
 const resize=()=>{if(parent!==window)parent.postMessage({type:'littletools:height',height:Math.max(320,innerHeight)},'https://tools.chriscyanya.com');};
 new ResizeObserver(resize).observe(document.querySelector('main'));
-let scratchPreviousFocus=null;
+const overlayPreviousFocus=new Map();
 window.addEventListener('keydown',e=>{
- if(parent===window||e.isComposing||e.getModifierState('AltGraph')||!e.altKey||!e.shiftKey||e.ctrlKey||e.metaKey||e.key.toLowerCase()!=='s')return;
+ const overlay={s:'scratchpad',a:'ai-help'}[e.key.toLowerCase()];
+ if(parent===window||!overlay||e.isComposing||e.getModifierState('AltGraph')||!e.altKey||!e.shiftKey||e.ctrlKey||e.metaKey)return;
  e.preventDefault();e.stopPropagation();
  if(!e.repeat){
-  scratchPreviousFocus=document.activeElement;
-  parent.postMessage({type:'littletools:scratchpad-toggle'},'https://tools.chriscyanya.com');
+  overlayPreviousFocus.set(overlay,document.activeElement);
+  parent.postMessage({type:'littletools:'+overlay+'-toggle'},'https://tools.chriscyanya.com');
  }
 },true);
 window.addEventListener('message',e=>{
- if(e.source!==parent||e.origin!=='https://tools.chriscyanya.com'||e.data?.type!=='littletools:scratchpad-restore-focus')return;
- const target=scratchPreviousFocus;scratchPreviousFocus=null;
+ if(e.source!==parent||e.origin!=='https://tools.chriscyanya.com')return;
+ const overlay={'littletools:scratchpad-restore-focus':'scratchpad','littletools:ai-help-restore-focus':'ai-help'}[e.data?.type];
+ if(!overlay)return;
+ const target=overlayPreviousFocus.get(overlay);overlayPreviousFocus.delete(overlay);
  if(target?.isConnected&&!target.closest('[hidden]'))target.focus({preventScroll:true});
 });
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')persist();});

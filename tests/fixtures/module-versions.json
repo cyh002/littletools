@@ -1,7 +1,7 @@
 {
  "ai-help.css": {
-  "v": 1,
-  "sha": "a3bf35fb0a262e02"
+  "v": 2,
+  "sha": "da9234620abda3fa"
  },
  "console.css": {
   "v": 1,
@@ -12,12 +12,12 @@
   "sha": "7a1c9597057db943"
  },
  "js/ai-help.js": {
-  "v": 1,
-  "sha": "12d0996d2c25be00"
+  "v": 2,
+  "sha": "32adaa39ba4109f6"
  },
  "js/app.js": {
-  "v": 124,
-  "sha": "ecc66f31bc904abc"
+  "v": 125,
+  "sha": "9a19384df9fe2f90"
  },
  "js/console.js": {
   "v": 2,

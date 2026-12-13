@@ -341,9 +341,22 @@ try {
     await page.locator('#endpoint summary',{hasText:'Additional headers'}).click();
     await page.fill('#ep-headers','{"x-test":"HEADER_SENTINEL"}');
     await page.click('#scratch-toggle');await page.fill('#scratch-notes','SCRATCH_SENTINEL');await page.click('#scratch-close');
-    await page.click('#ai-help-toggle');assert.equal(await page.inputValue('#ai-help-endpoint'),'https://openrouter.ai/api/v1');assert.equal(await page.inputValue('#ai-help-model'),'openrouter/free');
+    const search=page.locator('#tool-query');await search.focus();await page.keyboard.press('Alt+Shift+A');
+    const aiPanel=page.locator('#ai-help-panel'),grip=page.locator('#ai-help-resize');
+    await aiPanel.waitFor();
+    assert.match(await page.locator('#ai-help-toggle').textContent(),/ALT \+ SHIFT \+ A/);
+    const original=await aiPanel.boundingBox(),corner=await grip.boundingBox();
+    await page.mouse.move(corner.x+8,corner.y+8);await page.mouse.down();await page.mouse.move(corner.x-82,corner.y-62,{steps:6});await page.mouse.up();
+    const expanded=await aiPanel.boundingBox();assert.ok(expanded.width>original.width+50&&expanded.height>original.height+30);
+    await grip.focus();await page.keyboard.press('ArrowLeft');assert.ok((await aiPanel.boundingBox()).width>expanded.width);
+    await page.keyboard.press('Alt+Shift+A');assert.equal(await aiPanel.isVisible(),false);assert.equal(await page.evaluate(()=>document.activeElement.id),'tool-query');
+    await page.keyboard.press('Alt+Shift+A');await aiPanel.waitFor();assert.ok((await aiPanel.boundingBox()).width>expanded.width);
+    await grip.dblclick();assert.ok(Math.abs((await aiPanel.boundingBox()).width-original.width)<2);
+    assert.equal(await page.inputValue('#ai-help-endpoint'),'https://openrouter.ai/api/v1');assert.equal(await page.inputValue('#ai-help-model'),'openrouter/free');
     await page.fill('#ai-help-key','synthetic-test-key');await page.locator('#ai-help-config-form button[type=submit]').click();
-    await page.fill('#ai-help-prompt','Explain the diagnostics');await page.click('#ai-help-send');
+    await page.fill('#ai-help-prompt','Explain the diagnostics');await page.locator('#ai-help-prompt').press('End');await page.locator('#ai-help-prompt').press('Shift+Enter');
+    assert.match(await page.inputValue('#ai-help-prompt'),/\n$/);assert.equal(calls.length,0);
+    await page.locator('#ai-help-prompt').press('Enter');
     await page.locator('#ai-help-messages .assistant',{hasText:'Hello from test'}).waitFor();await page.waitForFunction(()=>!document.querySelector('#ai-help-send').disabled);
     assert.equal(calls.length,1);assert.equal(calls[0].auth,'Bearer synthetic-test-key');
     const first=JSON.stringify(calls[0].body);assert.match(calls[0].body.messages.at(-1).content,/"tool":"endpoint"/);assert.doesNotMatch(first,/private\.example|ENDPOINT_CREDENTIAL_SENTINEL|HEADER_SENTINEL|SCRATCH_SENTINEL|synthetic-test-key/);
@@ -351,7 +364,7 @@ try {
     await page.evaluate(()=>location.hash='json');await page.locator('#json').waitFor();
     assert.equal(await page.locator('#ai-help-messages article').count(),0);
     await page.fill('#json-in','{"sample":42,"link":"https://internal.example.com/v1"}');
-    await page.fill('#ai-help-prompt','What is the sample?');await page.click('#ai-help-send');await page.waitForFunction(()=>!document.querySelector('#ai-help-send').disabled);
+    await page.fill('#ai-help-prompt','What is the sample?');await page.locator('#ai-help-prompt').press('Enter');await page.waitForFunction(()=>!document.querySelector('#ai-help-send').disabled);
     assert.equal(calls.length,2);const second=JSON.stringify(calls[1].body);assert.match(second,/sample/);assert.doesNotMatch(second,/internal\.example|Explain the diagnostics|SCRATCH_SENTINEL/);
     await page.click('#ai-help-close');
     // Check a real isolated mock frame: only fixed metadata may cross the parent boundary.
