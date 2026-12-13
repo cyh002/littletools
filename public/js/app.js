@@ -48,7 +48,7 @@ window.addEventListener('message', e => {
     return;
   }
   if (!['littletools:height', 'littletools:transfer-height'].includes(e.data?.type) || !Number.isFinite(e.data.height)) return;
-  frame.height = String(Math.max(320, Math.min(2400, Math.ceil(e.data.height))));
+  if (frame.dataset.lab !== 'python') frame.height = String(Math.max(320, Math.min(2400, Math.ceil(e.data.height))));
   clearTimeout(frameTimers[frame.dataset.lab]);
   document.querySelector('.frame-status[data-for="' + frame.dataset.lab + '"]').hidden = true;
 });

@@ -1515,3 +1515,6 @@ button.wc-rank[aria-pressed=true] .wc-rank-label{font-weight:700;text-decoration
 @media(max-width:650px){.dim-object{grid-template-columns:repeat(3,minmax(0,1fr))}.dim-object>label:first-child,.dim-object-actions{grid-column:1/-1}.dim-object-actions{justify-content:flex-end}.dim-toolbar{justify-content:flex-start}.dim-buttons{gap:5px}.dim-buttons button{padding-inline:8px}}
 
 .dim-buttons select{width:auto;max-width:100%}.dim-toolbar .dim-buttons{min-width:0}.dim-toolbar label{margin:0}
+
+/* Python owns its scrolling so the workspace controls stay in the viewport. */
+.tool-frame[data-lab=python]{height:max(360px,calc(100dvh - 120px))}

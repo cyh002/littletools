@@ -157,7 +157,7 @@ async function formatEditor(d,editor){
  catch(e){status(d,'Unable to format: '+String(e).slice(0,150),true);}
 }
 function scriptView(d){
- const host=document.createElement('div');host.style.height='100%';
+ const host=document.createElement('div');host.className='script-editor-host';
  const editor=createEditor(host,d.code,{run:selected=>runScript(d,selected),format:()=>formatEditor(d,editor),cursor:(l,c)=>{if(current()===d)$('cursor').textContent='Ln '+l+', Col '+c;},change:code=>{d.code=code;saveSoon();}});
  return {host,editor};
 }
@@ -318,7 +318,8 @@ function setupCellDrag(d,host,cells){
   if(!dragged&&Math.abs(e.clientY-touch.start)<6)return;
   if(!dragged){dragged=touch.c;cells.get(dragged.id).node.classList.add('cell-dragging');}
   locate(e.clientY);
-  if(e.clientY<48)window.scrollBy(0,-28);else if(e.clientY>innerHeight-48)window.scrollBy(0,28);
+  const scroll=$('workspace-scroll'),bounds=scroll.getBoundingClientRect();
+  if(e.clientY<bounds.top+48)scroll.scrollBy(0,-28);else if(e.clientY>bounds.bottom-48)scroll.scrollBy(0,28);
  });
  host.addEventListener('pointerup',e=>touchEnd(e,true));
  host.addEventListener('pointercancel',e=>touchEnd(e,false));
@@ -348,6 +349,7 @@ function destroySource(){
 function showNotebookMode(d){
  const isSource=d.kind==='notebook'&&sourceModes.has(d.id);
  $('notebook-cells-panel').hidden=isSource;$('notebook-source-panel').hidden=!isSource;
+ $('notebook-view-toolbar').hidden=d.kind!=='notebook';$('notebook-run-toolbar').hidden=d.kind!=='notebook'||isSource;
  $('view-notebook').setAttribute('aria-pressed',String(!isSource));
  $('view-source').setAttribute('aria-pressed',String(isSource));
  if(!isSource){destroySource();if(d.kind==='notebook')sourceControls(d);return;}
@@ -369,7 +371,7 @@ function showNotebookMode(d){
 function switchNotebookMode(d,source){
  if(d.kind!=='notebook')return;
  if(source)sourceModes.add(d.id);else sourceModes.delete(d.id);
- showNotebookMode(d);refresh();
+ showNotebookMode(d);$('workspace-scroll').scrollTop=0;refresh();
 }
 function applySource(d){
  if(current()!==d||sourceView?.doc!==d||runtime(d).busy||runtime(d).all)return;
@@ -410,9 +412,10 @@ $('source-open').onchange=async()=>{
   sourceView.editor.value=text;inspectSource(d);
  }catch(e){if(sourceView?.doc===d)sourceMessage(e.message,true);}
 };
+let renderedDoc=null;
 function render(){
- const d=current();$('packages').value=d.packages;$('history-panel').hidden=true;
- $('script-panel').hidden=$('script-output').hidden=d.kind!=='script';$('notebook-panel').hidden=d.kind!=='notebook';
+ const d=current();if(renderedDoc!==d.id){$('workspace-scroll').scrollTop=0;renderedDoc=d.id;}$('packages').value=d.packages;$('history-panel').hidden=true;
+ $('script-toolbar').hidden=$('script-panel').hidden=$('script-output').hidden=d.kind!=='script';$('notebook-panel').hidden=d.kind!=='notebook';
  const v=view(d);
  if(d.kind==='script'){$('code').replaceChildren(v.host);$('cursor').textContent='Python 3 · 4 spaces';}
  else $('cells').replaceChildren(v.host);
@@ -551,7 +554,7 @@ function showDiff(before,after){
  if(end>3)line('… '+(end-3)+' unchanged lines');
 }
 function history(){
- const d=current(),target=$('versions');$('history-panel').hidden=false;$('diff').hidden=true;target.replaceChildren();
+ const d=current(),target=$('versions');$('history-panel').hidden=false;$('workspace-scroll').scrollTop=0;$('diff').hidden=true;target.replaceChildren();
  if(!d.versions.length){target.textContent='Run a script or save a checkpoint to start history.';return;}
  for(const v of [...d.versions].reverse()){
   const row=document.createElement('div');row.className='version-row';const label=document.createElement('span');label.className='version-label';label.textContent=(v.name||'Automatic')+' · '+new Date(v.at).toLocaleString();
@@ -567,7 +570,7 @@ $('import-doc').onchange=async()=>{const f=$('import-doc').files[0];$('import-do
  else if(f.name.endsWith('.ipynb'))addDoc(importNotebook(JSON.parse(text),f.name));
  else{const next=importWorkspace(JSON.parse(text));if(!await ask('Replace current workspace with this backup?'))return;if(running())throw Error('Stop current executions first.');for(const d of ws.docs){stopKernel(d);revoke(runtime(d));destroyDocView(d);}runtimes.clear();sourceModes.clear();destroySource();ws=next;render();saveSoon();}
  }catch(e){status(current(),String(e).slice(0,200),true);}};
-const resize=()=>{if(parent!==window)parent.postMessage({type:'littletools:height',height:Math.ceil(document.querySelector('main').getBoundingClientRect().height)+8},'https://tools.chriscyanya.com');};
+const resize=()=>{if(parent!==window)parent.postMessage({type:'littletools:height',height:Math.max(320,innerHeight)},'https://tools.chriscyanya.com');};
 new ResizeObserver(resize).observe(document.querySelector('main'));
 let scratchPreviousFocus=null;
 window.addEventListener('keydown',e=>{

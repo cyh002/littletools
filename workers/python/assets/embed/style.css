@@ -80,3 +80,26 @@
 .cell-insert-row::before,.cell-insert-row::after{content:"";height:1px;background:var(--border);flex:1}
 .cell-insert-row button{min-height:30px;font-size:12px;padding:3px 9px;color:var(--muted);background:transparent}
 .cell-insert-row button:hover,.cell-insert-row button:focus-visible{color:var(--accent);border-color:var(--accent)}
+
+/* The workspace is a viewport-sized editor: only its document content scrolls. */
+html,body{height:100%;overflow:hidden}
+main{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);gap:0;padding:0}
+#workspace-header{display:grid;gap:7px;padding:6px 3px 9px;background:light-dark(#fff,#121212);border-bottom:1px solid var(--border);min-width:0;max-height:65dvh;overflow:auto}
+#workspace-header .notebook-views{margin:0}
+#workspace-header #notebook-run-toolbar{display:grid;gap:6px}
+#workspace-scroll{overflow:auto;overscroll-behavior:contain;min-width:0;min-height:0;display:grid;align-content:start;gap:10px;padding:8px 3px 12px;scrollbar-gutter:stable}
+#workspace-header .toolbar{gap:6px}
+@media(max-width:600px),(max-height:550px){
+ #workspace-header{gap:4px;padding:4px 2px 6px}
+ #workspace-header .toolbar{gap:4px}
+ #workspace-header button,#workspace-header .file-picker{font-size:12px;min-height:30px;padding:4px 7px}
+ #workspace-header .doc-tab button{min-height:30px;max-width:135px}
+ #workspace-header .muted{font-size:11px}
+ #workspace-header .workspace-actions #save-status{margin-left:0}
+ #workspace-header #notebook-run-toolbar{gap:4px}
+}
+
+/* Scripts use the same natural-height editor as notebook cells. */
+#script-panel #editor-shell{height:auto;min-height:180px;resize:none;overflow:visible;background:var(--panel)}
+#code,#code>div,#code .cm-editor{height:auto;min-height:178px;min-width:0}
+#code .cm-scroller{overflow-x:auto}
