@@ -33,7 +33,14 @@ export default {
     if (path === '/version') return json({ service: 'mock', sha: env.BUILD_SHA || 'unknown' });
     if (path === '/config' && req.method === 'GET') return json({ enabled: enabled(env), siteKey: enabled(env) ? env.TURNSTILE_SITE_KEY : null });
     const m = path.match(/^\/m\/([a-f0-9]{32})(\/.*)?$/);
-    if (!enabled(env)) return err(503, 'Mock API is switched off', m ? CORS : {});
+    // Public synthetic routes must expose HTTP failures to browser clients, even when the ID is malformed.
+    const publicMock = path === '/m' || path.startsWith('/m/');
+    // Preflight grants only transport access; the real request still enforces all route and service checks.
+    if (publicMock && req.method === 'OPTIONS') {
+      return json(undefined, 204, { ...CORS, 'Access-Control-Allow-Methods': [...METHODS, 'HEAD', 'OPTIONS'].join(', '), 'Access-Control-Allow-Headers': 'Content-Type, Authorization, Accept', 'Access-Control-Max-Age': '600' });
+    }
+    if (!enabled(env)) return err(503, 'Mock API is switched off', publicMock ? CORS : {});
+    if (publicMock && !m) return err(404, 'Invalid mock API URL', CORS);
     if (m) {
       if (req.method !== 'OPTIONS' && req.method !== 'HEAD' && !METHODS.includes(req.method)) return err(405, 'Method not supported', CORS);
       if (u.search.length > 2048) return err(414, 'Query too large', CORS);
