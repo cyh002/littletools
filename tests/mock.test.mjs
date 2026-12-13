@@ -152,3 +152,14 @@ test('pages: only /embed/ can be framed, and only by LittleTools', async () => {
   assert.deepEqual(await (await call(env({ BUILD_SHA: 'abc' }), '/version')).json(), { service: 'mock', sha: 'abc' });
   assert.equal((await worker.fetch(new Request('https://other.example/'), e)).status, 404);
 });
+
+test('route importer tolerates a single Markdown hard break after valid JSON only', () => {
+  const slash = String.fromCharCode(92);
+  const text = ['GET,/factories,200,{"factories":[]}' + slash, 'GET,/machines,200,{"machines":[]}' + slash].join('\n');
+  assert.deepEqual(parseRoutes(text), [{method:'GET',path:'/factories',status:200,body:{factories:[]}},{method:'GET',path:'/machines',status:200,body:{machines:[]}}]);
+  assert.deepEqual(parseRoutes(' ```text\n'+text+'\n``` '),parseRoutes(text));
+  assert.throws(()=>parseRoutes('GET,/bad,200,{"x":}'+slash),/valid JSON/);
+  assert.throws(()=>parseRoutes('GET,/bad,200,{}'+slash+slash),/valid JSON/);
+  const value={path:'C:'+slash+'temp'+slash};
+  assert.deepEqual(parseRoutes('GET,/path,200,'+JSON.stringify(value)+slash)[0].body,value);
+});
