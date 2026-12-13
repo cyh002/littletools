@@ -5,3 +5,5 @@ public/vendor/
 .env*
 *.sqlite
 public/version.json
+
+workers/python/assets/embed/vendor/

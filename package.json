@@ -10,13 +10,23 @@
     "deploy": "node scripts/deploy.mjs",
     "verify": "node scripts/verify.mjs",
     "versions": "node scripts/module-versions.mjs --bump",
-    "e2e": "npm run build && node tests/e2e/browser.mjs"
+    "e2e": "npm run build && node tests/e2e/browser.mjs",
+    "build:python": "node scripts/build-python.mjs"
   },
   "dependencies": {
+    "@codemirror/autocomplete": "6.20.4",
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/lang-python": "6.2.1",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/search": "6.7.3",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.3",
     "@highlightjs/cdn-assets": "11.12.0",
+    "@lezer/highlight": "1.2.5",
     "@neslinesli93/qpdf-wasm": "0.3.1",
     "@wasm-fmt/ruff_fmt": "0.15.20",
     "@zip.js/zip.js": "2.25.1",
+    "codemirror": "6.0.2",
     "figlet": "1.13.0",
     "libheif-js": "1.23.5",
     "marked": "18.2.0",
@@ -27,6 +37,7 @@
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
+    "esbuild": "0.28.2",
     "wrangler": "4.50.0"
   }
 }

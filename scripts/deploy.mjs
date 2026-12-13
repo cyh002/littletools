@@ -7,7 +7,7 @@ const run=(cmd,env={})=>{console.log('\n$ '+cmd);execSync(cmd,{stdio:'inherit',e
 const sha=execSync('git rev-parse HEAD').toString().trim();
 if(execSync('git status --porcelain').toString().trim())throw Error('Commit or stash changes first, so production matches a real commit.');
 const parts={
-  python:()=>{const file="workers/python/assets/version.json";writeFileSync(file,JSON.stringify({sha}));try{run("npx wrangler deploy --config workers/python/wrangler.toml");}finally{unlinkSync(file);}},
+  python:()=>{run('npm run build:python');const file="workers/python/assets/version.json";writeFileSync(file,JSON.stringify({sha}));try{run("npx wrangler deploy --config workers/python/wrangler.toml");}finally{unlinkSync(file);}},
   pages:()=>{run('npm run build',{BUILD_SHA:sha});run('npx wrangler pages deploy public --project-name littletools --branch main --commit-hash '+sha);},
   paste:()=>run('npx wrangler deploy --config workers/paste/wrangler.toml --var BUILD_SHA:'+sha),
   hooks:()=>run('npx wrangler deploy --config workers/live-webhook/wrangler.toml --var BUILD_SHA:'+sha),

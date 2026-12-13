@@ -1,12 +1,14 @@
 /* global loadPyodide */
 const CDN = 'https://cdn.jsdelivr.net/pyodide/v0.27.7/full/';
 const LIMIT = 5 * 1024 * 1024, OUTPUT = 64000;
-let output = '', truncated = false;
+let output = '', truncated = false, lastSent=0;
 const send = self.postMessage.bind(self);
 function append(value) {
   const line = String(value) + '\n';
   if (output.length + line.length > OUTPUT) truncated = true;
+  const previous=output.length;
   output += line.slice(0, Math.max(0, OUTPUT - output.length));
+  if(output.length>previous&&Date.now()-lastSent>=100){lastSent=Date.now();send({type:'output',output});}
 }
 self.onmessage = async ({data}) => {
   self.onmessage = null;

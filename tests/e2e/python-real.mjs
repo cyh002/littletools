@@ -1,17 +1,19 @@
+import {execFileSync} from 'node:child_process';
 import { chromium, firefox } from 'playwright';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, resolve } from 'node:path';
 import assert from 'node:assert/strict';
+execFileSync(process.execPath,['scripts/build-python.mjs'],{stdio:'inherit'});
 const root = resolve('workers/python/assets');
 const headers = await readFile(resolve(root,'_headers'),'utf8');
 const csp = path => headers.split('\n').find((line,i,all)=>line.includes('Content-Security-Policy:')&&all[i-1]===path).trim().split(': ').slice(1).join(': ');
 const server = createServer(async (req,res)=>{
   try {
     const path = new URL(req.url,'http://localhost').pathname;
-    if (!['/embed/','/embed/app.js','/embed/style.css','/runner.js'].includes(path)) {res.writeHead(404);res.end();return;}
+    if (!['/embed/','/embed/app.js','/embed/style.css','/runner.js','/embed/vendor/editor.js','/embed/vendor/ruff/ruff_fmt_web.js','/embed/vendor/ruff/ruff_fmt_bg.js','/embed/vendor/ruff/ruff_fmt_bg.wasm'].includes(path)) {res.writeHead(404);res.end();return;}
     const file=resolve(root,'.'+(path.endsWith('/')?path+'index.html':path));
-    const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css'}[extname(file)];
+    const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.wasm':'application/wasm'}[extname(file)];
     const policy=path==='/runner.js'?csp('/runner.js'):csp('/embed/*');
     res.writeHead(200,{'Content-Type':mime,'Content-Security-Policy':policy,'X-Content-Type-Options':'nosniff'});
     res.end(await readFile(file));
@@ -26,9 +28,13 @@ try {
   page.on('console',m=>{if(m.type()==='error'||m.type()==='warning')console.log('browser:',m.text().slice(0,400));});
   page.on('pageerror',e=>console.log('pageerror:',e.message));
   await page.goto(base+'/embed/');
-  const code=page.locator('#code'), run=page.locator('#run'), status=page.locator('#status'), output=page.locator('#output');
+  const code=page.locator('#code .cm-content'), run=page.locator('#run'), status=page.locator('#status'), output=page.locator('#output');
   const wait = async expected => {await page.waitForFunction(x=>document.querySelector('#status').textContent.startsWith(x),expected,{timeout:145000});};
-  await run.click(); await wait('Finished'); assert.match(await output.textContent(),/Sum: 60/);
+  await code.press('Control+Enter'); await wait('Finished'); assert.match(await output.textContent(),/Sum: 60/);
+  assert.ok(await page.locator('.cm-lineNumbers').count());
+  await code.fill('if True:'); await code.press('End'); await code.press('Enter'); await code.press('Tab');
+  assert.match(await code.innerText(),/if True:/);
+  await code.fill('x=1'); await page.locator('#format').click(); await page.waitForFunction(()=>document.querySelector('#status').textContent==='Formatted');assert.match(await code.innerText(),/x = 1/);
   console.log('sample OK');
   await code.fill('import pandas as pd\nprint(pd.Series([1,2,3]).sum())'); await run.click(); await wait('Finished');assert.match(await output.textContent(),/6/);
   console.log('pandas OK');
