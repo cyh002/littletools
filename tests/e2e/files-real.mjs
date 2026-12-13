@@ -76,9 +76,10 @@ async function dataProfile(page){
   await page.click('[data-p-mode="fill"]');await page.locator('#dx-p-summary',{hasText:'Missing cells0'}).waitFor();
   const filled=await download();assert.equal(filled.length,10001);assert.ok(filled.slice(1).every(r=>r.every(v=>v&&!['NA','null','-'].includes(v))));
   await page.click('#dx-p-copy');
+  await page.locator('#dx-p-copy',{hasText:'Copied'}).waitFor();
   await page.fill('#dx-input','name,plan,spend\nAlice,pro,10\nBob,NA,20\nCara,free,\nDan,free,40');await page.click('#dx-load');
   await page.click('[data-p-mode="drop"]');await page.click('#dx-p-copy');
-  await page.goto(origin+'/#algorithms');await page.locator('#al-from').focus();
+  await page.goto(origin+'/#algorithms');await page.locator('#al-gallery [data-mode="split"]').click();await page.locator('#al-from').focus();
   const pick=await page.$eval('#al-from',s=>[...s.options].find(o=>o.text.includes('Copy result CSV'))?.value);assert.ok(pick,'copied result listed');
   await page.selectOption('#al-from',pick);await page.locator('#al-status',{hasText:'2 input rows'}).waitFor();
   assert.equal(await page.inputValue('#al-input'),'name,plan,spend\nAlice,pro,10\nDan,free,40');
