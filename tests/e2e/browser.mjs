@@ -86,11 +86,27 @@ try {
     for (const [route, label] of [['raid','Raid'],['characters','Chars'],['word','Words']]) {
       assert.equal(await page.locator('#tool-buttons [data-nav-route="' + route + '"]').textContent(),label);
     }
-    await page.locator('#tool-buttons [data-nav-route="json"]').click();
+    await page.locator('#tool-buttons [data-nav-route="calc"]').click();
+    await page.locator('#calc').waitFor();
+    await page.locator('[data-calc-mode="units"]').click();
+    await page.locator('#units').waitFor();
+    await page.selectOption('#unit-category','Temperature');
+    await page.selectOption('#unit-from','°C');
+    await page.selectOption('#unit-to','°F');
+    await page.fill('#unit-amount','100');
+    assert.equal(await page.locator('#unit-result').textContent(),'212 °F');
+    assert.equal(await page.locator('#tool-buttons a[aria-current="page"]').textContent(),'Calc');
+    await page.locator('#tool-buttons [data-nav-route="web"]').click();
+    await page.locator('#color').waitFor();
+    assert.equal(await page.locator('#tool-buttons a[aria-current="page"]').textContent(),'Web');
+    await page.locator('#tool-buttons [data-nav-route="algo"]').click();
+    await page.locator('#algorithms').waitFor();
+    assert.equal(await page.locator('#tool-buttons a[aria-current="page"]').textContent(),'Algo');
+    await page.locator('#tool-buttons [data-nav-route="inspect"]').click();
     assert.equal(await page.locator('#ai-heading').isVisible(),false);
     await page.fill('#json-in','{"keep":true}');
     await page.locator('[data-json-mode="xml"]').click();
-    assert.equal(await page.locator('#tool-buttons a[aria-current="page"]').textContent(),'JSON');
+    assert.equal(await page.locator('#tool-buttons a[aria-current="page"]').textContent(),'Inspect');
     await page.click('#tool-view-toggle');
     await page.locator('#tool-query').waitFor();
     assert.equal(await page.locator('#tool-buttons').isVisible(),false);
