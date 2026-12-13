@@ -355,7 +355,8 @@ try {
     await page.keyboard.press('Alt+Shift+A');assert.equal(await aiPanel.isVisible(),false);assert.equal(await page.evaluate(()=>document.activeElement.id),'tool-query');
     await page.keyboard.press('Alt+Shift+A');await aiPanel.waitFor();assert.ok((await aiPanel.boundingBox()).width>expanded.width);
     await grip.dblclick();assert.ok(Math.abs((await aiPanel.boundingBox()).width-original.width)<2);
-    assert.equal(await page.inputValue('#ai-help-endpoint'),'https://openrouter.ai/api/v1');assert.equal(await page.inputValue('#ai-help-model'),'openrouter/free');
+    assert.equal(await page.inputValue('#ai-help-provider'),'gemini');assert.equal(await page.inputValue('#ai-help-endpoint'),'https://generativelanguage.googleapis.com/v1beta');assert.equal(await page.inputValue('#ai-help-model'),'gemini-4-hydrogen');
+    await page.selectOption('#ai-help-provider','openrouter');assert.equal(await page.inputValue('#ai-help-endpoint'),'https://openrouter.ai/api/v1');assert.equal(await page.inputValue('#ai-help-model'),'openrouter/free');
     await page.fill('#ai-help-key','synthetic-test-key');await page.locator('#ai-help-config-form button[type=submit]').click();
     await page.fill('#ai-help-prompt','Explain the diagnostics');await page.locator('#ai-help-prompt').press('End');await page.locator('#ai-help-prompt').press('Shift+Enter');
     assert.match(await page.inputValue('#ai-help-prompt'),/\n$/);assert.equal(calls.length,0);
@@ -376,6 +377,24 @@ try {
     assert.doesNotMatch(await err.innerText(),/RAW_SECRET_SENTINEL/);assert.equal(calls.length,3);
     rateLimited=false;await err.getByRole('button',{name:'Retry'}).click();await page.waitForFunction(()=>!document.querySelector('#ai-help-send').disabled);
     assert.equal(calls.length,4);assert.match(await page.locator('#ai-help-messages .assistant').last().innerText(),/Hello from test/);
+    await page.fill('#ai-help-prompt','/clear');await page.locator('#ai-help-prompt').press('Enter');
+    assert.equal(await page.locator('#ai-help-messages article').count(),0);assert.equal(calls.length,4);
+    assert.match(await page.locator('#ai-help-status').textContent(),/New chat started/);
+    await page.click('#ai-help-tab-config');await page.selectOption('#ai-help-provider','gemini');
+    assert.equal(await page.inputValue('#ai-help-key'),'');assert.equal(await page.inputValue('#ai-help-model'),'gemini-4-hydrogen');
+    const geminiURL='https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:streamGenerateContent?alt=sse';
+    const googleCalls=[];
+    await page.route(geminiURL,async route=>{
+      if(route.request().method()==='OPTIONS'){await route.fulfill({status:204,headers:{'access-control-allow-origin':'https://tools.chriscyanya.com','access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'x-goog-api-key, content-type'}});return;}
+      googleCalls.push({body:route.request().postDataJSON(),headers:await route.request().allHeaders()});
+      await route.fulfill({status:200,headers:{'access-control-allow-origin':'https://tools.chriscyanya.com','content-type':'text/event-stream'},body:'data: {"candidates":[{"content":{"parts":[{"thought":true,"text":"HIDDEN_THOUGHT"},{"text":"Gemini test answer"}]}}]}\n\n'});
+    });
+    await page.fill('#ai-help-key','google-test-key');await page.locator('#ai-help-config-form button[type=submit]').click();
+    await page.fill('#ai-help-prompt','New question');await page.locator('#ai-help-prompt').press('Enter');await page.waitForFunction(()=>!document.querySelector('#ai-help-send').disabled);
+    assert.equal(googleCalls.length,1);assert.equal(googleCalls[0].headers['x-goog-api-key'],'google-test-key');assert.equal(googleCalls[0].headers.authorization,undefined);
+    assert.equal(googleCalls[0].body.contents.length,1);assert.match(await page.locator('#ai-help-messages .assistant').last().innerText(),/Gemini test answer/);
+    assert.doesNotMatch(await page.locator('#ai-help-messages').innerText(),/HIDDEN_THOUGHT/);
+    await page.unroute(geminiURL);
     await page.click('#ai-help-close');
     // Check a real isolated mock frame: only fixed metadata may cross the parent boundary.
     await page.evaluate(()=>location.hash='mock');await page.locator('#mock').waitFor();

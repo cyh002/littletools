@@ -15,13 +15,17 @@
   "v": 1,
   "sha": "2a0b296387ddd414"
  },
+ "js/ai-help-providers.js": {
+  "v": 1,
+  "sha": "ea4e5b0bcf2e5955"
+ },
  "js/ai-help.js": {
-  "v": 3,
-  "sha": "3dfdf28723344a5b"
+  "v": 4,
+  "sha": "7e77e573b7477787"
  },
  "js/app.js": {
-  "v": 126,
-  "sha": "03dc419c4b989bad"
+  "v": 127,
+  "sha": "b60e740797605630"
  },
  "js/console.js": {
   "v": 2,
