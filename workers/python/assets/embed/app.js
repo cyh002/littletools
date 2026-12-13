@@ -1,4 +1,4 @@
-import {renderConsole} from './console.js';
+import {renderConsole,splitOutput} from './console.js';
 import {createEditor,renderMarkdown} from './vendor/editor.js';
 import {MAX_TABS,MAX_CODE,MAX_CELLS,MAX_NOTEBOOK_SOURCE,MAX_FILES,LIMIT,INITIAL,validName,newCell,makeDoc,checkpoint,restore,importNotebook,exportNotebook,loadWorkspace,saveWorkspace,exportWorkspace,importWorkspace,bytesToBase64,isPNG} from './workspace.js';
 const $=id=>document.getElementById(id);
@@ -23,6 +23,59 @@ const current=()=>ws.docs.find(d=>d.id===ws.active);
 const runtime=d=>{if(!runtimes.has(d.id))runtimes.set(d.id,{worker:null,busy:false,all:false,count:0,outputs:new Map(),urls:[],last:0,errorAt:0});return runtimes.get(d.id);};
 const running=()=>[...runtimes.values()].filter(r=>r.busy||r.all).length;
 const button=(label,fn,primary=false)=>{const b=document.createElement('button');b.className=primary?'':'secondary';b.textContent=label;b.onclick=fn;return b;};
+
+// Python retains the terminal as the default; the shared structured renderer is opt-in.
+const outputViews=new WeakMap();
+let preferredOutput='console';
+try{if(localStorage.getItem('lt-python-output-view')==='formatted')preferredOutput='formatted';}catch{}
+function mountOutput(target,controls){
+ const state={mode:preferredOutput,text:undefined,streaming:false,formatted:null};
+ const tabs=['console','formatted'].map(mode=>{
+  const b=button(mode==='console'?'Console':'Formatted',()=>{
+   state.mode=preferredOutput=mode;
+   try{localStorage.setItem('lt-python-output-view',mode);}catch{}
+   paint();
+  });b.type='button';b.dataset.outputView=mode;return b;
+ });
+ controls.setAttribute('role','group');controls.setAttribute('aria-label','Output view');controls.replaceChildren(...tabs);
+ function paint(){
+  for(const b of tabs)b.setAttribute('aria-pressed',String(b.dataset.outputView===state.mode));
+  if(state.mode==='console'||state.streaming){
+   if(target.textContent!==state.text||target.childElementCount)target.textContent=state.text??'';
+   return;
+  }
+  if(!state.formatted){
+   const formatted=document.createElement('div');formatted.className='python-formatted';
+   renderConsole(formatted,state.text??'');
+   const actions=formatted.querySelector('.console-view-actions');
+   // The external Console/Formatted controls replace the renderer's internal raw switch.
+   actions?.firstElementChild?.remove();
+   formatted.querySelector('.console-raw')?.remove();
+   const blocks=splitOutput(state.text??'').filter(b=>b.kind);
+   [...formatted.querySelectorAll('.console-structured')].forEach((card,i)=>{
+    const heading=document.createElement('div');heading.className='console-card-heading';
+    const label=card.querySelector('.console-format-label');label.textContent='Output '+(i+1)+' · '+blocks[i].kind.toUpperCase();
+    const copy=button('Copy',async()=>{
+     try{await navigator.clipboard.writeText(blocks[i].raw);copy.textContent='Copied';}
+     catch{copy.textContent='Copy unavailable';}
+    });copy.type='button';copy.setAttribute('aria-label','Copy output '+(i+1));
+    heading.append(label,copy);card.prepend(heading);
+   });
+   state.formatted=formatted;
+  }
+  if(target.firstChild!==state.formatted)target.replaceChildren(state.formatted);
+ }
+ const update=(text,streaming=false)=>{
+  if(state.text!==text||state.streaming!==streaming){state.text=text;state.streaming=streaming;state.formatted=null;}
+  paint();
+ };
+ outputViews.set(target,update);return update;
+}
+function pythonOutput(target,text,streaming=false){
+ const update=outputViews.get(target)||mountOutput(target,document.getElementById('script-output-views'));
+ update(text,streaming);
+}
+
 function download(name,content,type='application/json'){
  const url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
@@ -116,12 +169,13 @@ function notebookView(d){
   const label=document.createElement('span');label.className='cell-title';head.append(label);
   const editorHost=document.createElement('div');editorHost.className='cell-editor';
   const output=document.createElement('div');output.className='console-output cell-output';output.tabIndex=0;
+  const outputControls=document.createElement('div');outputControls.className='python-output-views cell-output-views';outputControls.hidden=true;
   const files=document.createElement('div');files.className='cell-files';
   let editor=null;
   if(c.type==='code'){
    editor=createEditor(editorHost,c.code,{run:()=>runCell(d,c),format:()=>formatEditor(d,editor),allowChange:size=>size+d.cells.reduce((n,x)=>n+(x===c?0:x.code.length),0)<=MAX_NOTEBOOK_SOURCE,change:code=>{c.code=code;saveSoon();}});
    head.append(button('Run',()=>runCell(d,c),true),button('Format',()=>formatEditor(d,editor)));
-   node.append(head,editorHost,output,files);
+   mountOutput(output,outputControls);node.append(head,editorHost,outputControls,output,files);
   }else{
    const input=document.createElement('textarea');input.value=c.code;input.setAttribute('aria-label','Markdown source');input.maxLength=Math.min(MAX_CODE,MAX_NOTEBOOK_SOURCE-d.cells.reduce((n,x)=>n+(x===c?0:x.code.length),0));
    const preview=document.createElement('div');preview.className='cell-markdown';markdownPreview(preview,c.code);
@@ -131,7 +185,7 @@ function notebookView(d){
   }
   const editStructure=(fn)=>{if(runtime(d).busy||runtime(d).all)return;fn();destroyDocView(d);if(current()===d)render();saveSoon();};
   head.append(button('↑',()=>editStructure(()=>{let i=d.cells.indexOf(c);if(i>0)[d.cells[i-1],d.cells[i]]=[d.cells[i],d.cells[i-1]];})),button('↓',()=>editStructure(()=>{let i=d.cells.indexOf(c);if(i<d.cells.length-1)[d.cells[i+1],d.cells[i]]=[d.cells[i],d.cells[i+1]];})),button('×',()=>editStructure(()=>{d.cells=d.cells.filter(x=>x!==c);if(!d.cells.length)d.cells.push(newCell());})));
-  host.append(node);cells.set(c.id,{node,label,editor,output,files});
+  host.append(node);cells.set(c.id,{node,label,editor,output,outputControls,files});
  }
  return {host,cells};
 }
@@ -154,21 +208,21 @@ function refresh(){
  $('add-code').disabled=$('add-markdown').disabled=busy||d.cells.length>=MAX_CELLS;
  $('kernel-status').textContent=d.status+(!busy?(r.worker?' · kernel retained':' · kernel not started'):'');
  if(d.kind==='script'){
-  renderConsole($('output'),d.output||'(No output)');$('copy').disabled=!d.output;$('jump-error').hidden=!r.errorAt;
+  pythonOutput($('output'),d.output||'(No output)',r.busy);$('copy').disabled=!d.output;$('jump-error').hidden=!r.errorAt;
   const target=$('downloads');target.replaceChildren();showFiles(r.outputs.get('script')||[],target,r);$('exports').hidden=!target.childElementCount;
  }else {
   const v=view(d);for(const c of d.cells){const item=v.cells.get(c.id);if(!item)continue;
    item.label.textContent=c.type==='markdown'?'Markdown':'['+(c.count??' ')+'] Code';
-   item.node.querySelectorAll('button').forEach(b=>b.disabled=busy);
-   if(c.type==='code'){renderConsole(item.output,c.output);item.output.hidden=!c.output;item.output.classList.toggle('error',c.error);item.files.replaceChildren();const generated=r.outputs.get(c.id)||[];showFiles(generated,item.files,r);for(const image of c.images||[]){if(!generated.some(f=>f.name===image.name)){const bytes=Uint8Array.from(atob(image.data),x=>x.charCodeAt(0));previewFile({name:image.name,bytes},item.files,r.urls);}}}
+   item.node.querySelectorAll('.cell-head button').forEach(b=>b.disabled=busy);
+   if(c.type==='code'){pythonOutput(item.output,c.output,r.busy&&r.activeOutput===c.id);item.output.hidden=item.outputControls.hidden=!c.output;item.output.classList.toggle('error',c.error);item.files.replaceChildren();const generated=r.outputs.get(c.id)||[];showFiles(generated,item.files,r);for(const image of c.images||[]){if(!generated.some(f=>f.name===image.name)){const bytes=Uint8Array.from(atob(image.data),x=>x.charCodeAt(0));previewFile({name:image.name,bytes},item.files,r.urls);}}}
   }
  }
  tabs();
 }
 function refreshOutput(d,c){
  if(current()!==d)return;
- if(c){const item=view(d).cells.get(c.id);if(item){renderConsole(item.output,c.output,true);item.output.hidden=!c.output;}}
- else {renderConsole($('output'),d.output||'(No output)',true);$('copy').disabled=!d.output;}
+ if(c){const item=view(d).cells.get(c.id);if(item){pythonOutput(item.output,c.output,true);item.output.hidden=item.outputControls.hidden=!c.output;}}
+ else {pythonOutput($('output'),d.output||'(No output)',true);$('copy').disabled=!d.output;}
 }
 function packagesFor(d){const p=d.packages.split(',').map(s=>s.trim()).filter(Boolean);if(p.length>10||p.some(s=>!/^[a-zA-Z0-9][a-zA-Z0-9_.-]*(?:==[a-zA-Z0-9][a-zA-Z0-9_.+-]*)?$/.test(s)))throw Error('Use up to 10 package names or name==version.');return p;}
 function outputFiles(list){
@@ -190,7 +244,7 @@ async function execute(d,code,c=null,offset=0){
  const r=runtime(d);if(r.busy||(!r.all&&running()>=2)){status(d,'Two executions maximum; stop or finish another run.',true);return false;}
  if(!code.trim()||code.length>MAX_CODE){status(d,'Enter 1–100,000 characters of Python.',true);return false;}
  let packages;try{packages=packagesFor(d);checkpoint(d);}catch(e){status(d,String(e),true);return false;}
- r.busy=true;r.errorAt=0;r.last=Date.now();r.outputs.delete(c?.id||'script');revoke(r);
+ r.busy=true;r.activeOutput=c?.id||'script';r.errorAt=0;r.last=Date.now();r.outputs.delete(c?.id||'script');revoke(r);
  if(c){c.output='';c.error=false;c.images=[];}else{d.output='';view(d).editor.error(0);}
  status(d,'Loading Python and packages…');
  return new Promise(async resolve=>{
