@@ -45,7 +45,7 @@ try {
   assert.equal(await output.locator('.console-structured').count(),2);
   assert.match(await output.textContent(),/9007199254740993/);
   assert.equal(await output.locator('img').count(),0);
-  const fold=output.locator('details').first();await fold.locator('summary').click();assert.equal(await fold.evaluate(e=>e.open),false);
+  const fold=output.locator('details').first();await fold.locator(':scope > summary').click();assert.equal(await fold.evaluate(e=>e.open),false);
   await output.getByRole('button',{name:'Raw output'}).click();assert.equal(await output.locator('.console-raw').textContent(),fixture);
   await output.getByRole('button',{name:'Formatted output'}).click();assert.equal(await fold.evaluate(e=>e.open),false);
   await code.fill('print("{invalid json}")\nprint("<broken>")');await run.click();await wait('Finished');assert.equal(await output.locator('.console-structured').count(),0);
@@ -79,9 +79,12 @@ try {
   // Tabs, local persistence, notebook kernel and notebook round-trip.
   await page.locator('#new-notebook').click();
   const cells=page.locator('#cells .cm-content');
-  await cells.first().fill('x = 41');
+  await cells.first().fill('x = 41\nprint(\'{"value":[41]}\')');
   await cells.first().press('Control+Enter');
   await page.waitForFunction(()=>document.querySelector('#kernel-status').textContent.startsWith('Finished'),null,{timeout:145000});
+  assert.equal(await page.locator('.cell-output').first().locator('.console-structured').count(),1);
+  await page.locator('.cell-output').first().getByRole('button',{name:'Raw output'}).click();
+  assert.equal(await page.locator('.cell-output').first().locator('.console-raw').textContent(),'{"value":[41]}\n');
   await page.locator('#add-code').click();
   await cells.nth(1).fill('print(x + 1)');
   await cells.nth(1).press('Shift+Enter');
@@ -95,6 +98,7 @@ try {
   const notebook=JSON.parse(await readFile(await (await nb).path(),'utf8'));
   assert.equal(notebook.nbformat,4);assert.equal(notebook.cells[1].source,'print(x + 1)');
   assert.match(notebook.cells[1].outputs[0].text,/42/);
+  assert.equal(notebook.cells[0].outputs[0].text,'{"value":[41]}\n');
   await page.locator('#tabs [role=tab]').first().click();assert.match(await code.innerText(),/recovered/);
   await page.locator('#history').click();assert.ok(await page.locator('.version-row').count()>0);
   await page.locator('#tabs [role=tab]').nth(1).click();
