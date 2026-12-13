@@ -23,13 +23,17 @@
   "v": 1,
   "sha": "ea4e5b0bcf2e5955"
  },
+ "js/ai-help-search.js": {
+  "v": 1,
+  "sha": "c1bfec14402f62d7"
+ },
  "js/ai-help.js": {
-  "v": 5,
-  "sha": "942561134eca8085"
+  "v": 6,
+  "sha": "70f9681cdfd80e20"
  },
  "js/app.js": {
-  "v": 128,
-  "sha": "bb27ea66dac37de2"
+  "v": 129,
+  "sha": "f49850c1dac01cf5"
  },
  "js/console.js": {
   "v": 2,
