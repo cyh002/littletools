@@ -51,3 +51,10 @@ test('percent source limits and source drafts survive workspace backup',async()=
  d.sourceDraft='# %%\nprint("unapplied")';
  const again=importWorkspace(await exportWorkspace({docs:[d],active:d.id}));assert.equal(again.docs[0].sourceDraft,d.sourceDraft);
 });
+
+test('notebook visibility persists locally and in backup without affecting notebook export',async()=>{
+ const d=makeDoc('notebook','hidden.ipynb','print(1)');d.cells[0].sourceHidden=true;d.cells[0].outputHidden=true;d.cells[0].output='1';
+ const again=importWorkspace(await exportWorkspace({docs:[d],active:d.id})).docs[0];
+ assert.equal(again.cells[0].sourceHidden,true);assert.equal(again.cells[0].outputHidden,true);
+ const cell=exportNotebook(again).cells[0];assert.equal(cell.source,'print(1)');assert.equal(cell.outputs[0].text,'1');assert.equal(cell.sourceHidden,undefined);
+});

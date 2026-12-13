@@ -168,6 +168,13 @@ function notebookView(d){
  for(const c of d.cells){
   const node=document.createElement('article');node.className='notebook-cell';const head=document.createElement('div');head.className='cell-head';
   const label=document.createElement('span');label.className='cell-title';head.append(label);
+  const sourceRegion=document.createElement('div');sourceRegion.className='cell-source-region';sourceRegion.id='source-'+c.id;
+  const resultRegion=document.createElement('div');resultRegion.className='cell-result-region';resultRegion.id='result-'+c.id;
+  const sourceToggle=button('',()=>{c.sourceHidden=!c.sourceHidden;refreshCellVisibility(d,c);saveSoon();});
+  sourceToggle.classList.add('cell-visibility-toggle');sourceToggle.setAttribute('aria-controls',sourceRegion.id);
+  head.append(sourceToggle);
+  const outputToggle=button('',()=>{c.outputHidden=!c.outputHidden;refreshCellVisibility(d,c);saveSoon();});
+  outputToggle.classList.add('cell-visibility-toggle');outputToggle.setAttribute('aria-controls',resultRegion.id);
   const editorHost=document.createElement('div');editorHost.className='cell-editor';
   const output=document.createElement('div');output.className='console-output cell-output';output.tabIndex=0;
   const outputControls=document.createElement('div');outputControls.className='python-output-views cell-output-views';outputControls.hidden=true;
@@ -175,21 +182,60 @@ function notebookView(d){
   let editor=null;
   if(c.type==='code'){
    editor=createEditor(editorHost,c.code,{run:()=>runCell(d,c),format:()=>formatEditor(d,editor),allowChange:size=>size+d.cells.reduce((n,x)=>n+(x===c?0:x.code.length),0)<=MAX_NOTEBOOK_SOURCE,change:code=>{c.code=code;saveSoon();}});
-   head.append(button('Run',()=>runCell(d,c),true),button('Format',()=>formatEditor(d,editor)));
-   mountOutput(output,outputControls);node.append(head,editorHost,outputControls,output,files);
+   head.append(outputToggle,button('Run',()=>runCell(d,c),true),button('Format',()=>formatEditor(d,editor)));
+   mountOutput(output,outputControls);sourceRegion.append(editorHost);resultRegion.append(outputControls,output,files);node.append(head,sourceRegion,resultRegion);
   }else{
    const input=document.createElement('textarea');input.value=c.code;input.setAttribute('aria-label','Markdown source');input.maxLength=Math.min(MAX_CODE,MAX_NOTEBOOK_SOURCE-d.cells.reduce((n,x)=>n+(x===c?0:x.code.length),0));
    const preview=document.createElement('div');preview.className='cell-markdown';markdownPreview(preview,c.code);
    input.hidden=!!c.code;preview.hidden=!input.hidden;input.oninput=()=>{c.code=input.value;markdownPreview(preview,c.code);saveSoon();};
    const toggle=button(input.hidden?'Edit':'Preview',()=>{input.hidden=!input.hidden;preview.hidden=!input.hidden;toggle.textContent=input.hidden?'Edit':'Preview';if(!input.hidden)input.focus();});
-   head.append(toggle);node.append(head,input,preview);
+   head.append(toggle);sourceRegion.append(input,preview);node.append(head,sourceRegion);
+   toggle.classList.add('cell-markdown-edit');
   }
   const editStructure=(fn)=>{if(runtime(d).busy||runtime(d).all)return;fn();destroyDocView(d);if(current()===d)render();saveSoon();};
   head.append(button('↑',()=>editStructure(()=>{let i=d.cells.indexOf(c);if(i>0)[d.cells[i-1],d.cells[i]]=[d.cells[i],d.cells[i-1]];})),button('↓',()=>editStructure(()=>{let i=d.cells.indexOf(c);if(i<d.cells.length-1)[d.cells[i+1],d.cells[i]]=[d.cells[i],d.cells[i+1]];})),button('×',()=>editStructure(()=>{d.cells=d.cells.filter(x=>x!==c);if(!d.cells.length)d.cells.push(newCell());})));
-  host.append(node);cells.set(c.id,{node,label,editor,output,outputControls,files});
+  host.append(node);cells.set(c.id,{node,label,editor,output,outputControls,files,sourceRegion,resultRegion,sourceToggle,outputToggle});
  }
  return {host,cells};
 }
+function refreshLayoutControls(d){
+ if(current()!==d||d.kind!=='notebook')return;
+ const code=d.cells.filter(c=>c.type==='code');
+ const allHidden=code.length>0&&code.every(c=>c.outputHidden);
+ $('toggle-outputs').textContent=allHidden?'Show outputs':'Hide outputs';
+ $('toggle-outputs').disabled=!code.length;
+ $('expand-all').disabled=d.cells.every(c=>!c.sourceHidden&&(c.type!=='code'||!c.outputHidden));
+ $('collapse-all').disabled=d.cells.every(c=>c.sourceHidden&&(c.type!=='code'||c.outputHidden));
+}
+function refreshCellVisibility(d,c,controls=true){
+ const item=views.get(d.id)?.cells.get(c.id);if(!item)return;
+ const title=c.type==='markdown'?'text':'code';
+ const sourceHidden=!!c.sourceHidden;
+ item.sourceRegion.hidden=sourceHidden;
+ item.sourceToggle.textContent=(sourceHidden?'Show ':'Hide ')+title;
+ item.sourceToggle.setAttribute('aria-expanded',String(!sourceHidden));
+ const edit=item.node.querySelector('.cell-markdown-edit');if(edit)edit.hidden=sourceHidden;
+ if(c.type==='code'){
+  const hasOutput=!!(c.output||c.images?.length||runtime(d).outputs.get(c.id)?.length);
+  item.outputToggle.hidden=!hasOutput;
+  item.resultRegion.hidden=!hasOutput||!!c.outputHidden;
+  item.outputToggle.textContent=c.outputHidden?'Show output':'Hide output';
+  item.outputToggle.setAttribute('aria-expanded',String(hasOutput&&!c.outputHidden));
+ }
+ if(controls)refreshLayoutControls(d);
+}
+function setNotebookVisibility(d,hidden,outputsOnly=false){
+ if(d.kind!=='notebook')return;
+ for(const c of d.cells){
+  if(!outputsOnly)c.sourceHidden=hidden;
+  if(c.type==='code')c.outputHidden=hidden;
+  refreshCellVisibility(d,c,false);
+ }
+ refreshLayoutControls(d);saveSoon();
+}
+$('expand-all').onclick=()=>setNotebookVisibility(current(),false);
+$('collapse-all').onclick=()=>setNotebookVisibility(current(),true);
+$('toggle-outputs').onclick=()=>{const d=current();setNotebookVisibility(d,!d.cells.filter(c=>c.type==='code').every(c=>c.outputHidden),true);};
 function view(d){if(!views.has(d.id))views.set(d.id,d.kind==='script'?scriptView(d):notebookView(d));return views.get(d.id);}
 function sourceMessage(message,error=false){
  $('source-status').textContent=message;$('source-status').dataset.error=String(error);
@@ -302,15 +348,17 @@ function refresh(){
  }else {
   const v=view(d);for(const c of d.cells){const item=v.cells.get(c.id);if(!item)continue;
    item.label.textContent=c.type==='markdown'?'Markdown':'['+(c.count??' ')+'] Code';
-   item.node.querySelectorAll('.cell-head button').forEach(b=>b.disabled=busy);
+   item.node.querySelectorAll('.cell-head button:not(.cell-visibility-toggle)').forEach(b=>b.disabled=busy);
    if(c.type==='code'){pythonOutput(item.output,c.output,r.busy&&r.activeOutput===c.id);item.output.hidden=item.outputControls.hidden=!c.output;item.output.classList.toggle('error',c.error);item.files.replaceChildren();const generated=r.outputs.get(c.id)||[];showFiles(generated,item.files,r);for(const image of c.images||[]){if(!generated.some(f=>f.name===image.name)){const bytes=Uint8Array.from(atob(image.data),x=>x.charCodeAt(0));previewFile({name:image.name,bytes},item.files,r.urls);}}}
+   refreshCellVisibility(d,c,false);
   }
+  refreshLayoutControls(d);
  }
  tabs();
 }
 function refreshOutput(d,c){
  if(current()!==d)return;
- if(c){const item=view(d).cells.get(c.id);if(item){pythonOutput(item.output,c.output,true);item.output.hidden=item.outputControls.hidden=!c.output;}}
+ if(c){const item=view(d).cells.get(c.id);if(item){pythonOutput(item.output,c.output,true);item.output.hidden=item.outputControls.hidden=!c.output;refreshCellVisibility(d,c);}}
  else {pythonOutput($('output'),d.output||'(No output)',true);$('copy').disabled=!d.output;}
 }
 function packagesFor(d){const p=d.packages.split(',').map(s=>s.trim()).filter(Boolean);if(p.length>10||p.some(s=>!/^[a-zA-Z0-9][a-zA-Z0-9_.-]*(?:==[a-zA-Z0-9][a-zA-Z0-9_.+-]*)?$/.test(s)))throw Error('Use up to 10 package names or name==version.');return p;}
