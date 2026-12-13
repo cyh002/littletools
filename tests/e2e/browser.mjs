@@ -260,8 +260,8 @@ try {
     assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/^\x60\x60\x60/);
     await page.click('#scratch-toggle');
     await page.click('#scratch-history-button');
-    assert.match(await page.locator('#scratch-history-list').innerText(),/Tree · Copy tree/);
-    assert.match(await page.locator('#scratch-history-list').innerText(),/Tree · Copy Markdown/);
+    assert.match(await page.locator('#scratch-history-list').innerText(),/Git · Copy tree/);
+    assert.match(await page.locator('#scratch-history-list').innerText(),/Git · Copy Markdown/);
     await page.click('#scratch-close');
     await page.evaluate(()=>{navigator.clipboard.writeText=async()=>{throw Error('denied');};document.execCommand=()=>false;});
     await page.click('#rt-copy');
@@ -360,7 +360,7 @@ try {
     assert.equal(new URL(page.url()).hash, '#regex');
     await page.locator('#regex-clear').click();
     assert.equal(await page.locator('#sample').inputValue(), '');
-    await page.locator('#regex-secret-catalogue summary').click();
+    await page.locator('#regex-secret-catalogue > summary').click();
     await page.locator('#regex-credential-search').fill('GitHub classic');
     await page.getByRole('button',{name:'GitHub classic PAT',exact:true}).click();
     await page.locator('#sample').fill('ghp_'+'A'.repeat(36)+'\nAKIA'+'A'.repeat(16));
