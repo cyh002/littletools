@@ -80,3 +80,7 @@ Ask an agent to create GET /customers/123 and GET /orders/456 plus POST /refunds
 Friction-first estimate: utility 9/10, friction 8/10, configurability 9/10, simplicity 7/10, reproducibility 8/10; weighted 84/100 (judgment, not measured demand). The repeated use is provisioning and varying mock routes and observing failures from the agent itself, instead of manually copying between the existing HTTP panels or writing disposable scripts. No new browser tab, SDK dependency, public quota increase, persisted payloads or arbitrary HTTP proxy. Existing Endpoint Lab remains the browser interface for arbitrary authorized endpoints.
 
 Trace request/response panels automatically colorize and fold JSON/XML output; Raw output shows the serialized trace text. Rendering is local, with bounded tree size and no active markup.
+
+## AI Help context
+
+When embedded, the parent AI Help context can request only tool/trace counts, HTTP status codes, mode and whether a session is active. No tool definitions, arguments, bodies, URLs, headers or tokens are exported. This does not add an MCP server for browser context. No new backend access is added.

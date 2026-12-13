@@ -1,4 +1,8 @@
 {
+ "ai-help.css": {
+  "v": 1,
+  "sha": "a3bf35fb0a262e02"
+ },
  "console.css": {
   "v": 1,
   "sha": "9efc288d77688fff"
@@ -7,9 +11,13 @@
   "v": 2,
   "sha": "7a1c9597057db943"
  },
+ "js/ai-help.js": {
+  "v": 1,
+  "sha": "12d0996d2c25be00"
+ },
  "js/app.js": {
-  "v": 123,
-  "sha": "0a84c609b096cc88"
+  "v": 124,
+  "sha": "ecc66f31bc904abc"
  },
  "js/console.js": {
   "v": 2,
@@ -330,6 +338,10 @@
  "js/labs/xml.js": {
   "v": 5,
   "sha": "35e58540cc1ef6a5"
+ },
+ "js/page-context.js": {
+  "v": 1,
+  "sha": "c985267c39ac1c72"
  },
  "js/pdf-security-worker.js": {
   "v": 4,

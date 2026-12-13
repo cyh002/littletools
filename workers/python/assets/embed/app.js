@@ -629,3 +629,18 @@ function previewFile(f,target,urls){
     wrap.append(table);target.append(wrap);
   }
 }
+
+// Explicit read-only page context for the trusted parent. No session credentials or raw request data.
+window.addEventListener('message',e=>{
+ if(window===parent||e.source!==parent||e.origin!=='https://tools.chriscyanya.com'||e.data?.type!=='littletools:context-request'||typeof e.data.id!=='string'||!/^[a-f0-9-]{36}$/i.test(e.data.id))return;
+ const fields=(()=>{const d=current();if(!ready||!d)return {};
+ const fields={kind:d.kind};
+ // Text/config tabs, attachments, inactive documents, checkpoints and generated files are excluded.
+ if(d.kind==='script'){fields.source=String(d.code||'').slice(0,100000);fields.output=String(d.output||'').slice(0,64000);}
+ else if(d.kind==='notebook'){
+  if(sourceModes.has(d.id)){fields.source=String(sourceView?.editor.value||'').slice(0,100000);}
+  else{const visible=d.cells.filter(c=>!c.sourceHidden);fields.source=visible.map(c=>c.code).join('\n\n').slice(0,100000);fields.output=visible.filter(c=>c.type==='code').map(c=>c.output||'').join('\n\n').slice(0,64000);}
+ }
+ return fields;})();
+ parent.postMessage({type:'littletools:context-response',id:e.data.id,fields},e.origin);
+});

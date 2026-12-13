@@ -11,7 +11,8 @@
   <link rel="stylesheet" href="/style.css?v=77">
   <link rel="stylesheet" href="/http-status.css?v=2">
   <link rel="stylesheet" href="/console.css?v=1">
-  <script type="module" src="/js/app.js?v=123"></script>
+  <link rel="stylesheet" href="/ai-help.css?v=1">
+  <script type="module" src="/js/app.js?v=124"></script>
 </head>
 <body>
 <header class="top">
@@ -1623,7 +1624,31 @@ ORDER BY total_spend DESC;</textarea>
   </section>
 </main>
 <div class="scratch-dock">
+  <div class="workbench-dock-buttons">
   <button id="scratch-toggle" class="scratch-toggle secondary" type="button" aria-expanded="false" aria-controls="scratch-panel" aria-keyshortcuts="Alt+Shift+S"><span aria-hidden="true">✎</span> Scratchpad (ALT + SHIFT + S) <span id="scratch-count" class="scratch-count" hidden></span></button>
+  <button id="ai-help-toggle" class="secondary scratch-toggle" type="button" aria-expanded="false" aria-controls="ai-help-panel">AI Help</button>
+  </div>
+  <aside id="ai-help-panel" class="panel ai-help-panel" aria-labelledby="ai-help-title" data-no-history data-capture-keys hidden>
+    <div class="panel-head"><h2 id="ai-help-title">AI Help</h2><button id="ai-help-close" type="button" class="secondary small" aria-label="Close AI Help">×</button></div>
+    <div class="actions ai-help-tabs" role="group" aria-label="AI Help view"><button id="ai-help-tab-chat" type="button" class="secondary small" aria-pressed="true">Chat</button><button id="ai-help-tab-config" type="button" class="secondary small" aria-pressed="false">Configuration</button></div>
+    <div id="ai-help-chat">
+      <p id="ai-help-context" class="muted"></p>
+      <div id="ai-help-messages" class="ai-help-messages" role="log" aria-label="Conversation"></div>
+      <form id="ai-help-form"><label class="sr-only" for="ai-help-prompt">Your question</label><textarea id="ai-help-prompt" rows="3" maxlength="12000" placeholder="Ask about this page…" required></textarea><div class="actions"><button id="ai-help-send" type="submit">Send</button></div></form>
+      <p id="ai-help-status" class="status" role="status"></p>
+      <p class="muted ai-help-disclaimer">Questions and permitted page context go directly to your AI provider. Synthetic data only: secret filtering is best effort. No Scratchpad, repository or backend access. LittleTools provides no web search or internet browsing; capabilities depend on your AI endpoint.</p>
+    </div>
+    <div id="ai-help-config" hidden>
+      <form id="ai-help-config-form">
+        <label for="ai-help-endpoint">API endpoint</label><input id="ai-help-endpoint" type="url" autocomplete="off" required>
+        <label for="ai-help-key">API key (memory only)</label><input id="ai-help-key" type="password" autocomplete="off" required>
+        <label for="ai-help-model">Model ID</label><input id="ai-help-model" autocomplete="off" required>
+        <div class="actions"><button type="submit">Save configuration</button></div>
+      </form>
+      <p id="ai-help-config-status" class="status" role="status"></p>
+      <p class="muted">OpenAI-compatible HTTPS endpoints with browser CORS support. Endpoint and model are saved locally; key and chat stay in this tab. <a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer">Get an OpenRouter API key</a>.</p>
+    </div>
+  </aside>
   <aside id="scratch-panel" class="panel scratch-panel" aria-labelledby="scratch-title" data-capture-keys hidden>
     <button id="scratch-resize" type="button" class="scratch-resize" aria-label="Resize scratchpad: drag, or use arrow keys. Double-click to reset." title="Drag to resize · double-click to reset"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 12L12 2M2 7L7 2"/></svg></button>
     <div class="panel-head"><h2 id="scratch-title">Scratchpad</h2><button id="scratch-close" type="button" class="secondary small" aria-label="Close scratchpad">×</button></div>

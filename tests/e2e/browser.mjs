@@ -329,6 +329,33 @@ try {
     await page.reload();
   });
 
+
+  await check('AI Help: defaults, streamed chat, active context only, and no credentials or Scratchpad content', async () => {
+    const calls=[];
+    await page.route('https://openrouter.ai/api/v1/chat/completions',async route=>{
+      if(route.request().method()==='OPTIONS'){await route.fulfill({status:204,headers:{'access-control-allow-origin':'https://tools.chriscyanya.com','access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'authorization, content-type'}});return;}
+      calls.push({body:route.request().postDataJSON(),auth:route.request().headers().authorization});
+      await route.fulfill({status:200,headers:{'access-control-allow-origin':'https://tools.chriscyanya.com','content-type':'text/event-stream'},body:'data: {"choices":[{"delta":{"content":"Hello from test"}}]}\n\ndata: [DONE]\n\n'});
+    });
+    await page.goto(TOOLS+'#endpoint');await page.fill('#ep-url','https://private.example.com/v1');await page.fill('#ep-secret','ENDPOINT_CREDENTIAL_SENTINEL');
+    await page.fill('#ep-headers','{"x-test":"HEADER_SENTINEL"}');
+    await page.click('#scratch-toggle');await page.fill('#scratch-notes','SCRATCH_SENTINEL');await page.click('#scratch-close');
+    await page.click('#ai-help-toggle');assert.equal(await page.inputValue('#ai-help-endpoint'),'https://openrouter.ai/api/v1');assert.equal(await page.inputValue('#ai-help-model'),'openrouter/free');
+    await page.fill('#ai-help-key','synthetic-test-key');await page.locator('#ai-help-config-form button[type=submit]').click();
+    await page.fill('#ai-help-prompt','Explain the diagnostics');await page.click('#ai-help-send');
+    await page.locator('#ai-help-messages .assistant',{hasText:'Hello from test'}).waitFor();await page.waitForFunction(()=>!document.querySelector('#ai-help-send').disabled);
+    assert.equal(calls.length,1);assert.equal(calls[0].auth,'Bearer synthetic-test-key');
+    const first=JSON.stringify(calls[0].body);assert.match(first,/"endpoint"/);assert.doesNotMatch(first,/private\.example|ENDPOINT_CREDENTIAL_SENTINEL|HEADER_SENTINEL|SCRATCH_SENTINEL|synthetic-test-key/);
+    assert.doesNotMatch(await page.evaluate(()=>JSON.stringify(localStorage)),/synthetic-test-key/);
+    await page.evaluate(()=>location.hash='json');await page.locator('#json').waitFor();
+    assert.equal(await page.locator('#ai-help-messages article').count(),0);
+    await page.fill('#json-in','{"sample":42,"link":"https://internal.example.com/v1"}');
+    await page.fill('#ai-help-prompt','What is the sample?');await page.click('#ai-help-send');await page.waitForFunction(()=>!document.querySelector('#ai-help-send').disabled);
+    assert.equal(calls.length,2);const second=JSON.stringify(calls[1].body);assert.match(second,/sample/);assert.doesNotMatch(second,/internal\.example|Explain the diagnostics|SCRATCH_SENTINEL/);
+    await page.click('#ai-help-close');await page.unroute('https://openrouter.ai/api/v1/chat/completions');
+    await page.evaluate(()=>localStorage.removeItem('littletools.ai-help.config.v1'));await page.reload();
+  });
+
   await check('Scratchpad: non-modal navigation, tasks, clipboard and opt-in persistence', async () => {
     await page.goto(TOOLS+'#generate');
     const toggle=page.locator('#scratch-toggle'),search=page.locator('#tool-query');
@@ -1186,6 +1213,10 @@ try {
     await p.click('#scratch-note-add');await p.fill('#scratch-name','Long note title for testing mobile');await p.locator('#scratch-name').press('Enter');
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1),false);
     await p.screenshot({path:'.wrangler/e2e/phone-scratchpad.png',fullPage:true});
+    await p.click('#ai-help-toggle');assert.equal(await p.locator('#scratch-panel').isVisible(),false);
+    assert.equal(await p.locator('#ai-help-panel').isVisible(),true);
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1),false);
+    await p.screenshot({path:'.wrangler/e2e/phone-ai-help.png',fullPage:true});
     await phone.close();
   });
 

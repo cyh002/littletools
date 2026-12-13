@@ -29,6 +29,7 @@ import * as quick from './labs/quick.js?v=11';
 import * as algorithms from './labs/algorithms.js?v=8';
 import * as instagram from './labs/instagram.js?v=2';
 import * as scratchpad from './scratchpad.js?v=6';
+import * as aiHelp from './ai-help.js?v=1';
 import * as files from './labs/files.js?v=8';
 import {jsonEditor} from './pretty-json.js?v=3';
 
@@ -124,6 +125,7 @@ function show() {
   for (const lab of document.querySelectorAll('.lab')) lab.hidden = lab.id !== id;
 
   updateActiveTool(id);
+  aiHelp.setTool(id);
   loadFrame(id);
   quick.show(id);cronPlan.show(id);
   if (id === 'ip-ports') ipPorts.show();
@@ -277,7 +279,7 @@ search.addEventListener('keydown', e => {
   }
 });
 
-for (const lab of [ipPorts, regex, sql, json, xml, decode, endpoint, generate, calc, units, vram, cost, dimensions, devices, convert, prompts, har, quick, cronPlan, algorithms, instagram, security, scratchpad, files, repotree, gitGraph, color, raid, word, characters]) lab.init();
+for (const lab of [ipPorts, regex, sql, json, xml, decode, endpoint, generate, calc, units, vram, cost, dimensions, devices, convert, prompts, har, quick, cronPlan, algorithms, instagram, security, scratchpad, aiHelp, files, repotree, gitGraph, color, raid, word, characters]) lab.init();
 for (const id of ['vr-ai-json','vr-config','co-ai-json']) jsonEditor(document.getElementById(id));
 document.getElementById('qd-mode').addEventListener('change', e => {
   const mode = e.target.value;

@@ -132,3 +132,10 @@ window.addEventListener('pagehide', () => { $('text').value = ''; $('received').
     reset(new URLSearchParams(location.search).get('mode') === 'receive' ? 'receive' : 'send');
   } catch { say('Service unavailable.'); }
 })();
+
+// Explicit read-only page context for the trusted parent. No session credentials or raw request data.
+window.addEventListener('message',e=>{
+ if(window===parent||e.source!==parent||e.origin!=='https://tools.chriscyanya.com'||e.data?.type!=='littletools:context-request'||typeof e.data.id!=='string'||!/^[a-f0-9-]{36}$/i.test(e.data.id))return;
+ const fields=(()=>{return {mode:mode==='send'?'send':'receive',busy:!!busy};})();
+ parent.postMessage({type:'littletools:context-response',id:e.data.id,fields},e.origin);
+});

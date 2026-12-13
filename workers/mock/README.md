@@ -49,3 +49,7 @@ for HTTP errors.
 Run npm test and verify the browser workflow at desktop and phone widths. Deploy from
 clean main using `npm run deploy -- mock mcp pages`, then `npm run verify`. MCP shares
 the validator; its legacy private workbench JSON route interface remains supported.
+
+## AI Help context
+
+When embedded, the parent AI Help context can request only route count, methods, status codes and whether a session is active. Paths, URLs, session IDs, tokens, headers and payloads are not exported. No new backend access is added.
