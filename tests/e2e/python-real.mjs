@@ -32,20 +32,18 @@ try {
   await page.goto(base+'/embed/');
   const code=page.locator('#code .cm-content'), run=page.locator('#run'), status=page.locator('#status'), output=page.locator('#output');
   const wait = async expected => {await page.waitForFunction(x=>document.querySelector('#status').textContent.startsWith(x),expected,{timeout:145000});};
-  // CodeMirror draws its own caret; check it as well as the native input caret.
+  // drawSelection hides the native caret and renders a separate visible cursor.
   const checkCaret = async editor => {
-    await editor.focus();
+    await editor.click();
     const drawn=editor.locator('..').locator('.cm-cursor').first();
     await drawn.waitFor({state:'attached'});
     for (const [colorScheme, expected] of [['dark','rgb(255, 255, 255)'],['light','rgb(17, 24, 39)']]) {
       await page.emulateMedia({colorScheme});
-      await page.waitForFunction(({expected})=>{
-        const focused=document.querySelector('.cm-editor.cm-focused');
-        const cursor=focused?.querySelector('.cm-cursor');
-        return cursor && getComputedStyle(cursor).borderLeftColor===expected &&
-          getComputedStyle(cursor).borderLeftWidth==='2px' &&
-          getComputedStyle(focused.querySelector('.cm-content')).caretColor===expected;
-      },{expected});
+      const actual=await drawn.evaluate(e=>{
+        const style=getComputedStyle(e);
+        return {color:style.borderLeftColor,width:style.borderLeftWidth};
+      });
+      assert.deepEqual(actual,{color:expected,width:'2px'},colorScheme+' drawn caret');
     }
   };
   await checkCaret(code);
