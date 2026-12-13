@@ -1488,3 +1488,30 @@ button.wc-rank[aria-pressed=true] .wc-rank-label{font-weight:700;text-decoration
 .ch-selected{position:sticky;top:0;z-index:2;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:.45rem .65rem;margin:.5rem 0}
 .ch-grid button.ch-copied{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
 .ch-selected pre{max-height:5rem;overflow:auto}
+
+/* Dimensions: canvas first, same controls and theme as the rest of the workbench. */
+.dim-panel{display:grid;gap:12px;margin-bottom:12px}
+.dim-toolbar,.dim-buttons{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dim-toolbar{justify-content:space-between}
+.dim-toolbar h3{margin:0}
+.dim-toolbar label,.dim-fit label{display:flex;align-items:center;gap:6px}
+.dim-toolbar input[type=text]{flex:1;min-width:140px}
+#dim-canvas{width:100%;height:clamp(320px,48vh,520px);background:#111820;border:1px solid #334155;border-radius:8px;touch-action:none;display:block;cursor:grab}
+#dim-canvas:active{cursor:grabbing}
+.dim-import{position:relative;overflow:hidden;padding:7px 10px;border:1px solid currentColor;border-radius:6px;cursor:pointer}
+.dim-import input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.dim-import:focus-within{outline:2px solid #38bdf8}
+.dim-object{display:grid;grid-template-columns:minmax(110px,1.5fr) repeat(3,minmax(60px,1fr)) auto;gap:8px;align-items:end;padding:9px;border:1px solid transparent;border-bottom-color:var(--border,#46515f)}
+.dim-object.selected{border-color:#38bdf8;border-radius:6px}
+.dim-object label{min-width:0;display:grid;gap:3px}
+.dim-object input{width:100%;min-width:0}
+.dim-object-actions{display:flex;gap:4px;flex-wrap:wrap}
+.dim-name{display:flex;gap:6px;align-items:center}
+.dim-name input[type=color]{width:24px;min-width:24px;padding:0;height:28px}
+.dim-fit{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.dim-fit p{width:100%;margin:0;font-weight:600}
+#dim-stats{font-variant-numeric:tabular-nums;display:flex;gap:18px;flex-wrap:wrap;padding:8px}
+#dim-status:empty{display:none}
+@media(max-width:650px){.dim-object{grid-template-columns:repeat(3,minmax(0,1fr))}.dim-object>label:first-child,.dim-object-actions{grid-column:1/-1}.dim-object-actions{justify-content:flex-end}.dim-toolbar{justify-content:flex-start}.dim-buttons{gap:5px}.dim-buttons button{padding-inline:8px}}
+
+.dim-buttons select{width:auto;max-width:100%}.dim-toolbar .dim-buttons{min-width:0}.dim-toolbar label{margin:0}
