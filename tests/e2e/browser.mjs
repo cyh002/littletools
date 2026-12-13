@@ -628,6 +628,9 @@ try {
     assert.match(await f.locator('.hs-context').innerText(),/200 OK/);
     await f.getByRole('button',{name:'Close HTTP status reference'}).click();
     assert.match(await f.locator('#preview').textContent(), /"tier": "fixture"/);
+    assert.equal(await f.locator('#preview .console-structured').count(),1);
+    await f.locator('#preview').getByRole('button',{name:'Raw output'}).click();
+    assert.match(await f.locator('#preview .console-raw').textContent(),/"tier":"fixture"/);
     await f.locator('#edit').click();
     await f.locator('.endpoint').first().locator('select').nth(1).selectOption('503');
     await f.locator('.endpoint').first().locator('textarea').fill('{"error":"maintenance"}');
@@ -680,9 +683,9 @@ try {
     await tree.locator('.json-number', { hasText: '1' }).waitFor();
     await bodyPanel.getByRole('button', { name: 'Collapse all' }).click();
     assert.equal(await tree.locator('details[open]').count(), 0);
-    await bodyPanel.getByRole('button', { name: 'Show raw' }).click();
+    await bodyPanel.getByRole('button', { name: 'Raw output' }).click();
     assert.match(await bodyPanel.locator('pre').innerText(), /"password": "\[redacted\]"/);
-    await bodyPanel.getByRole('button', { name: 'Show tree' }).click();
+    await bodyPanel.getByRole('button', { name: 'Formatted output' }).click();
     await bodyPanel.getByRole('button', { name: 'Expand all' }).click();
     await tree.locator('.json-number', { hasText: '1' }).waitFor();
     await f.locator('summary', { hasText: 'Edit sample JSON' }).click();
@@ -858,7 +861,7 @@ try {
     await page.click('#json-format');
     await page.locator('#json-in').locator('..').locator('.json-editor-layer .json-key').first().waitFor();
     assert.equal(await page.locator('#json-in').inputValue(), '{"name":"sample","n":42,"ok":true,"nil":null}');
-    await page.getByRole('button', {name:'Show raw',exact:true}).click();
+    await page.getByRole('button', {name:'Raw output',exact:true}).click();
     await page.locator('#json-out').waitFor({state:'visible'});
     // Live auto-format must preserve the user's chosen raw view.
     await page.locator('#json-in').fill('{"name":"sample","n":43,"ok":true,"nil":null}');
@@ -867,7 +870,7 @@ try {
     await page.locator('#json-out').locator('..').locator('.json-editor-layer .json-number', {hasText:'42'}).waitFor();
     const parsed=JSON.parse(await page.locator('#json-out').inputValue());
     assert.deepEqual(parsed,{name:'sample',n:42,ok:true,nil:null});
-    await page.getByRole('button', {name:'Show tree',exact:true}).click();
+    await page.getByRole('button', {name:'Formatted output',exact:true}).click();
     await page.locator('#json-out').locator('..').waitFor({state:'hidden'});
   });
 

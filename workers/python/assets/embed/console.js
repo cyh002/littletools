@@ -1,5 +1,5 @@
 // Presentation only: saved output, clipboard and notebook export keep the original text.
-const MAX_DEPTH=40, MAX_NODES=2500, MAX_ATTEMPTS=80;
+const MAX_DEPTH=40, MAX_NODES=2500, MAX_ATTEMPTS=80, MAX_TEXT=131072;
 const cache=new WeakMap();
 function jsonEnd(s,start){
  const stack=[];let quoted=false,escape=false;
@@ -66,6 +66,7 @@ function validXML(raw){
  return !!doc.documentElement&&!doc.getElementsByTagNameNS('http://www.mozilla.org/newlayout/xml/parsererror.xml','parsererror').length&&doc.documentElement.localName!=='parsererror';
 }
 export function splitOutput(text,validateXML=validXML){
+ if(text.length>MAX_TEXT)return [{raw:text}];
  const result=[];let pos=0,line=0,attempts=0;const budget={remaining:MAX_NODES};
  // Recognize standalone blocks and common "Response: {...}" prefixes, not arbitrary code.
  while(line<text.length&&attempts<MAX_ATTEMPTS&&budget.remaining>0){
@@ -105,7 +106,7 @@ function xmlTokens(node,text){
   node.append(el('span','console-'+cls,t));if(/^[^\s<>/!?]+$/.test(t))first=false;
  }
 }
-function paint(node,t,kind){if(kind==='xml')xmlTokens(node,t);else node.append(el('span','console-'+kind,t));}
+function paint(node,t,kind){if(kind==='xml')xmlTokens(node,t);else node.append(el('span','console-'+kind+(['key','number','string'].includes(kind)?' json-'+kind:''),t));}
 function key(node,item){if(item.key!=null){paint(node,item.key,'key');node.append(': ');}}
 function branch(item,depth){
  const row=el('div','console-row');
@@ -122,9 +123,9 @@ function branch(item,depth){
  const end=el('div','console-row');paint(end,item.close,kind);end.append(item.comma||'');
  fold.append(summary,children,end);return fold;
 }
-export function renderConsole(target,text,streaming=false){
- const old=cache.get(target);if(old?.text===text&&old.streaming===streaming)return;
- cache.set(target,{text,streaming});
+export function renderConsole(target,text,streaming=false,label=''){
+ const old=cache.get(target);if(old?.text===text&&old.streaming===streaming&&old.label===label)return;
+ cache.set(target,{text,streaming,label});
  if(streaming){target.textContent=text;return;}
  const blocks=splitOutput(text);
  if(!blocks.some(b=>b.kind)){target.textContent=text;return;}
@@ -133,11 +134,17 @@ export function renderConsole(target,text,streaming=false){
  toggle.type='button';toggle.setAttribute('aria-pressed','false');
  toggle.onclick=()=>{raw.hidden=!raw.hidden;formatted.hidden=!raw.hidden;toggle.textContent=raw.hidden?'Raw output':'Formatted output';toggle.setAttribute('aria-pressed',String(!raw.hidden));};
  toolbar.append(toggle);
+ const foldButtons=[];
+ for(const [open,name] of [[true,'Expand all'],[false,'Collapse all']]){
+  const b=el('button','secondary',name);b.type='button';b.onclick=()=>{for(const fold of formatted.querySelectorAll('details'))fold.open=open;};toolbar.append(b);foldButtons.push(b);
+ }
+ toggle.addEventListener('click',()=>{for(const b of foldButtons)b.hidden=!raw.hidden;});
  for(const b of blocks){
   if(!b.kind){formatted.append(document.createTextNode(b.raw));continue;}
-  const region=el('div','console-structured');region.setAttribute('role','group');region.setAttribute('aria-label',b.kind.toUpperCase()+' output');
-  const label=el('div','console-format-label',b.kind.toUpperCase());region.append(label);
+  const region=el('div','console-structured');region.setAttribute('role','region');region.setAttribute('aria-label',label?label+' '+b.kind.toUpperCase()+' tree':b.kind.toUpperCase()+' output');
+  const formatLabel=el('div','console-format-label',b.kind.toUpperCase());region.append(formatLabel);
   for(const n of b.nodes)region.append(branch(n,0));formatted.append(region);
  }
+ if(!formatted.querySelector('details'))for(const b of foldButtons)b.hidden=true;
  target.replaceChildren(toolbar,formatted,raw);
 }

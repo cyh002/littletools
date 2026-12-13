@@ -13,7 +13,7 @@ assert.deepEqual(runnerConnect,['https://cdn.jsdelivr.net/pyodide/v0.27.7/full/'
 const server = createServer(async (req,res)=>{
   try {
     const path = new URL(req.url,'http://localhost').pathname;
-    if (!['/embed/','/embed/app.js','/embed/workspace.js','/embed/style.css','/runner.js','/embed/vendor/editor.js','/embed/vendor/ruff/ruff_fmt_web.js','/embed/vendor/ruff/ruff_fmt_bg.js','/embed/vendor/ruff/ruff_fmt_bg.wasm'].includes(path)) {res.writeHead(404);res.end();return;}
+    if (!['/embed/','/embed/app.js','/embed/workspace.js','/embed/console.js','/embed/style.css','/runner.js','/embed/vendor/editor.js','/embed/vendor/ruff/ruff_fmt_web.js','/embed/vendor/ruff/ruff_fmt_bg.js','/embed/vendor/ruff/ruff_fmt_bg.wasm'].includes(path)) {res.writeHead(404);res.end();return;}
     const file=resolve(root,'.'+(path.endsWith('/')?path+'index.html':path));
     const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.wasm':'application/wasm'}[extname(file)];
     const policy=path==='/runner.js'?csp('/runner.js'):csp('/embed/*');

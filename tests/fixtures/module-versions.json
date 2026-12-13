@@ -1,11 +1,19 @@
 {
+ "console.css": {
+  "v": 1,
+  "sha": "9efc288d77688fff"
+ },
  "http-status.css": {
   "v": 2,
   "sha": "7a1c9597057db943"
  },
  "js/app.js": {
-  "v": 119,
-  "sha": "0b1d6e8f70176cc9"
+  "v": 120,
+  "sha": "17aadbaabd7d2cf1"
+ },
+ "js/console.js": {
+  "v": 1,
+  "sha": "db7db4c9a9b1a9e7"
  },
  "js/credential-patterns.js": {
   "v": 1,
@@ -112,8 +120,8 @@
   "sha": "d4af92daf3359bbe"
  },
  "js/labs/endpoint.js": {
-  "v": 11,
-  "sha": "9a7284a9d89c8035"
+  "v": 12,
+  "sha": "f74637c7386f6701"
  },
  "js/labs/exposure-core.js": {
   "v": 3,

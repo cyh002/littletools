@@ -1,3 +1,4 @@
+import {renderConsole} from './console.js';
 const $=id=>document.getElementById(id);
 const tool=(name,description,inputSchema,result,outputSchema)=>({definition:{name,description,inputSchema,...(outputSchema?{outputSchema}:{})},result});
 const textResult=text=>({content:[{type:'text',text}]});
@@ -144,7 +145,7 @@ function renderTraces(){
   s.append(badge,document.createTextNode(' '+t.method+' '+(t.request?.method||'transport')+' · '+t.ms+' ms'));
   d.append(s);
   for(const [label,value] of [['Request headers',t.headers],['Request body',t.request],['Response body',t.response],['Metadata',{at:t.at,count:t.count,responseType:t.responseType,ms:t.ms}]]){
-   const h=document.createElement('h3'),pre=document.createElement('pre');h.textContent=label;pre.className='json-output';paint(pre,pretty(value??null));d.append(h,pre);
+   const h=document.createElement('h3'),pre=document.createElement('div');h.textContent=label;pre.className='json-output structured-output';pre.tabIndex=0;const text=pretty(value??null);pre.textContent=text;d.append(h,pre);d.addEventListener('toggle',()=>{if(d.open)renderConsole(pre,text,false,label);});
   }return d;
  });
  root.replaceChildren(...nodes);
