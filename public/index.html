@@ -9,7 +9,7 @@
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css?v=76">
-  <script type="module" src="/js/app.js?v=116"></script>
+  <script type="module" src="/js/app.js?v=117"></script>
 </head>
 <body>
 <header class="top">
@@ -44,10 +44,13 @@
     <div id="receive-modes" class="mock-modes" role="group" aria-label="Receive type" hidden><a href="#mock" data-mock-mode="mock">API</a><a href="#mcp" data-mock-mode="mcp">MCP</a><a href="#webhook" data-mock-mode="webhook">Webhooks</a></div>
   </div>
   <div id="json-heading" class="section-head consolidated-head" hidden>
-    <h2>JSON</h2><div class="mock-modes" role="group" aria-label="Structured data format"><a href="#json" data-json-mode="json">JSON</a><a href="#xml" data-json-mode="xml">XML</a><a href="#har" data-json-mode="har">HAR</a></div>
+    <h2>Inspect</h2><div class="mock-modes" role="group" aria-label="Structured data format"><a href="#json" data-json-mode="json">JSON</a><a href="#xml" data-json-mode="xml">XML</a><a href="#har" data-json-mode="har">HAR</a></div>
   </div>
   <div id="ai-heading" class="section-head consolidated-head" hidden>
     <h2>AI</h2><div class="mock-modes" role="group" aria-label="AI calculator"><a href="#vram" data-ai-mode="vram">Vram</a><a href="#cost" data-ai-mode="cost">Cost</a></div><span class="tag local">in browser</span>
+  </div>
+  <div id="calc-heading" class="section-head consolidated-head" hidden>
+    <h2>Calc</h2><div class="mock-modes" role="group" aria-label="Calculator"><a href="#calc" data-calc-mode="calc">Math</a><a href="#units" data-calc-mode="units">Units</a></div><span class="tag local">in browser</span>
   </div>
   <!-- 01 Generate -->
   <section id="generate" class="lab">
@@ -566,10 +569,6 @@ ORDER BY total_spend DESC;</textarea>
 
   <!-- 10 Calc -->
   <section id="calc" class="lab" hidden>
-    <div class="section-head">
-      <div><h2>Calc</h2></div>
-      <span class="tag local">in browser</span>
-    </div>
     <div class="columns calc-columns">
       <div class="panel">
         <div class="panel-head"><label for="calc-in">Calculator</label><button id="calc-clear" class="secondary small" type="button">Clear</button></div>
@@ -607,6 +606,20 @@ ORDER BY total_spend DESC;</textarea>
         <div class="actions"><button id="calc-add" class="secondary" type="button" disabled>Add sum to calculator</button></div>
         <details class="context-help"><summary>Accepted input</summary><div class="flow-steps"><code>$1,234.50</code><code>(80) → −80</code><code>12%</code></div><p>Tabs, newlines and semicolons separate cells. Words and blank cells are skipped.</p></details><p class="notice">Nothing saved. Share links contain the input.</p>
       </div>
+    </div>
+  </section>
+
+  <section id="units" class="lab" hidden data-no-history>
+    <div class="panel">
+      <label for="unit-category">Category</label><select id="unit-category"></select>
+      <div class="row">
+        <div><label for="unit-amount">Amount</label><input id="unit-amount" type="number" step="any" value="1"></div>
+        <div><label for="unit-from">From</label><select id="unit-from"></select></div>
+        <div><label for="unit-to">To</label><select id="unit-to"></select></div>
+      </div>
+      <div class="actions"><button id="unit-swap" class="secondary" type="button">⇄ Swap units</button><button id="unit-copy" class="secondary" type="button">Copy result</button></div>
+      <h2 id="unit-result" aria-live="polite"></h2>
+      <p class="muted">Physical units only. US and UK volumes are distinguished; decimal and binary data sizes are separate.</p>
     </div>
   </section>
 
@@ -1197,7 +1210,7 @@ ORDER BY total_spend DESC;</textarea>
   </section>
 
   <section id="algorithms" class="lab" hidden>
-    <div class="section-head"><h2>Algorithms</h2><span class="tag local">in browser</span></div>
+    <div class="section-head"><h2>Algo</h2><span class="tag local">in browser</span></div>
     <div id="al-directory">
       <label for="al-search">What do you want to do?</label>
       <input id="al-search" type="search" placeholder="Search by goal, e.g. money, teams, probability…" autocomplete="off">
@@ -1490,7 +1503,7 @@ ORDER BY total_spend DESC;</textarea>
   </section>
 
   <section id="color" class="lab" hidden>
-    <div class="section-head"><h2>Colors</h2><span class="tag local">in browser</span></div>
+    <div class="section-head"><h2>Web · Colors</h2><span class="tag local">in browser</span></div>
     <div class="actions cl-tabs" role="group" aria-label="Colors tools">
       <button type="button" class="secondary" data-cl-tab="picker" aria-pressed="true">Picker</button>
       <button type="button" class="secondary" data-cl-tab="web" aria-pressed="false">Web</button>
