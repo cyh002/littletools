@@ -38,6 +38,24 @@ try {
   assert.match(await code.innerText(),/if True:/);
   await code.fill('x=1'); await page.locator('#format').click(); await page.waitForFunction(()=>document.querySelector('#status').textContent==='Formatted');assert.match(await code.innerText(),/x = 1/);
   console.log('sample OK');
+
+  // Structured output is presentation-only, with mixed logs and literal markup.
+  const fixture='start\n{"large":9007199254740993,"items":[{"name":"<img src=x onerror=alert(1)>"}]}\nResponse: <root id="7"><item>hello &amp; goodbye</item></root>\nend\n';
+  await code.fill('print('+JSON.stringify(fixture)+', end="")');await run.click();await wait('Finished');
+  assert.equal(await output.locator('.console-structured').count(),2);
+  assert.match(await output.textContent(),/9007199254740993/);
+  assert.equal(await output.locator('img').count(),0);
+  const fold=output.locator('details').first();await fold.locator('summary').click();assert.equal(await fold.evaluate(e=>e.open),false);
+  await output.getByRole('button',{name:'Raw output'}).click();assert.equal(await output.locator('.console-raw').textContent(),fixture);
+  await output.getByRole('button',{name:'Formatted output'}).click();assert.equal(await fold.evaluate(e=>e.open),false);
+  await code.fill('print("{invalid json}")\nprint("<broken>")');await run.click();await wait('Finished');assert.equal(await output.locator('.console-structured').count(),0);
+  assert.match(await output.textContent(),/\{invalid json\}/);
+  await page.setViewportSize({width:390,height:844});
+  await code.fill('print(\'{"nested":{"long":"'+ 'x'.repeat(100)+'"}}\')');await run.click();await wait('Finished');
+  assert.equal(await output.locator('.console-structured').count(),1);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+  await page.setViewportSize({width:1280,height:900});
+
   await code.fill('import pandas as pd\nprint(pd.Series([1,2,3]).sum())'); await run.click(); await wait('Finished');assert.match(await output.textContent(),/6/);
   console.log('pandas OK');
   await page.locator('summary').click();await page.locator('#packages').fill('humanize==4.12.3');
