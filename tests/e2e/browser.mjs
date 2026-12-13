@@ -272,7 +272,7 @@ try {
 
   await check('Scratchpad: non-modal navigation, tasks, clipboard and opt-in persistence', async () => {
     await page.goto(TOOLS+'#generate');
-    await page.click('#scratch-toggle');await page.locator('[data-scratch-view="notes"]').click();await page.fill('#scratch-notes','Synthetic endpoint note');
+    await page.click('#scratch-toggle');await page.locator('#scratch-note-tabs [data-note-index="0"]').click();await page.fill('#scratch-notes','Synthetic endpoint note');
     await page.locator('[data-scratch-view="todo"]').click();
     await page.fill('#scratch-new','Verify sample');await page.click('#scratch-add');
     await openTool(page, 'json');await page.waitForURL('**/#json');
