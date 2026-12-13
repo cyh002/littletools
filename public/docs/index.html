@@ -31,13 +31,14 @@
     <a href="#regex">Regex</a>
     <a href="#sql">SQL</a>
     <a href="#python">Python</a>
-    <a href="#json">JSON</a>
+    <a href="#json">Inspect</a>
     <a href="#decode">Decode</a>
     <a href="#mock">HTTP · Receive · API</a>
     <a href="#webhook">HTTP · Receive · Webhooks</a>
     <a href="#endpoint">HTTP · Request</a>
     <a href="#paste">Transfer</a>
-    <a href="#calc">Calc</a>
+    <a href="#calc">Calc · Math</a>
+    <a href="#units">Calc · Units</a>
     <a href="#vram">AI · Vram</a>
     <a href="#cost">AI · Cost</a>
     <a href="#dimensions">Dimensions</a>
@@ -47,12 +48,12 @@
     <a href="#cron">Cron</a>
     <a href="#hash">Hash</a>
     <a href="#data">Data</a>
-    <a href="#algorithms">Algorithms</a>
+    <a href="#algorithms">Algo</a>
     <a href="#ip-ports">Network</a>
     <a href="#security">Security</a>
     <a href="#files">Files</a>
     <a href="#tree">Git</a>
-    <a href="#color">Color</a>
+    <a href="#color">Web · Color</a>
     <a href="#raid">Raid</a>
     <a href="#word">Words</a>
     <a href="#check">Deployment check</a>
@@ -194,9 +195,9 @@ ORDER BY revenue DESC;</pre><button class="secondary small" type="button" data-c
   </section>
 
   <!-- JSON -->
-  <section id="python" class="doc"><h2>Python</h2><p>Search Python in Developer workbench. Edit the sample and press Run (or Ctrl/Command+Enter); the console shows output or errors. Add files to read by name in the temporary working folder. New regular files created in that folder appear as explicit downloads. Stop cancels the current run; every new run starts with a fresh interpreter.</p><details><summary>Packages, limits and privacy</summary><p>Pyodide downloads supported imports from its pinned runtime distribution; add compatible PyPI package names or name==version under Packages and examples. No arbitrary network access, shell commands, host filesystem or server execution. Package and runtime hosts receive network requests; only use trusted code and non-sensitive files. Up to 20 input files, 5 MiB total; up to 20 new output files, 5 MiB total; console capped at 64,000 characters. Runtime/package load timeout 120 seconds, execution 30 seconds. Memory exhaustion can still affect the browser. Input and output are not intentionally persisted by the app.</p></details></section>
+  <section id="python" class="doc"><h2>Python</h2><p>Search Python or notebook in Developer workbench. Use + Script or + Notebook in the same workspace (up to five documents, saved locally with checkpoints). Edit the sample and press Run (or Ctrl/Command+Enter); the console shows output or errors. Add files to read by name in the temporary working folder. New regular files created in that folder appear as explicit downloads. Stop cancels the current run; every new run starts with a fresh interpreter.</p><details><summary>Packages, limits and privacy</summary><p>Pyodide downloads supported imports from its pinned runtime distribution; add compatible PyPI package names or name==version under Packages and examples. No arbitrary network access, shell commands, host filesystem or server execution. Package and runtime hosts receive network requests; only use trusted code and non-sensitive files. Up to 20 input files, 5 MiB total; up to 20 new output files, 5 MiB total; console capped at 64,000 characters. Runtime/package load timeout 120 seconds, execution 30 seconds. Memory exhaustion can still affect the browser. Input and output are not intentionally persisted by the app.</p></details></section>
   <section id="json" class="doc">
-    <div class="doc-head"><h2><kbd>4</kbd> JSON</h2><span class="tag local">in browser</span></div>
+    <div class="doc-head"><h2><kbd>4</kbd> Inspect · JSON</h2><span class="tag local">in browser</span></div>
     <p>Make a squashed API response readable, find why JSON won't parse, and pull out the values you care about.</p>
 
     <ol class="steps">
@@ -332,7 +333,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
 
   <!-- Calc -->
   <section id="calc" class="doc">
-    <div class="doc-head"><h2><kbd>0</kbd> Calc</h2><span class="tag local">in browser</span></div>
+    <div class="doc-head"><h2><kbd>0</kbd> Calc · Math</h2><span class="tag local">in browser</span></div>
     <p>A notepad calculator for the quick sums that come up on a call: seat pricing, discounts, token costs, totals. Type one sum per line and the answer appears beside it. Name a value and reuse it on later lines.</p>
 
     <ol class="steps">
@@ -374,6 +375,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
     <p class="tip">Nothing is saved. <b>Copy share link</b> puts the text itself in the link (up to 4,000 characters), so anyone with the link can read it.</p>
   </section>
 
+  <section id="units" class="doc"><h2>Calc · Units</h2><p><a class="try" href="/#units">Open Units →</a> Select a category, enter an amount and choose source and target units. Results update immediately; swap or copy as needed. Supports length, mass, volume, temperature, area, speed, time and decimal/binary data. US and UK volumes are distinct. No currency rates or external services.</p></section>
   <!-- VRAM -->
   <section id="vram" class="doc">
     <div class="doc-head"><h2><kbd>V</kbd> AI · Vram</h2><span class="tag local">in browser</span></div>
@@ -485,7 +487,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
 
   <!-- HAR -->
   <section id="har" class="doc">
-    <div class="doc-head"><h2><kbd>H</kbd> JSON · HAR</h2><span class="tag local">in browser</span></div>
+    <div class="doc-head"><h2><kbd>H</kbd> Inspect · HAR</h2><span class="tag local">in browser</span></div>
     <ol>
       <li>In Chrome or Edge DevTools, open <strong>Network</strong>, reproduce the problem, then <strong>Export HAR (with content)</strong>. Open JSON, select HAR and drop the file in. You can also open/drop the capture from JSON mode; existing <code>/#har</code> links still work.</li>
       <li>Click a color in the status bar, or a route, to filter. Drag across the timeline to zoom; double-click to zoom out.</li>
@@ -547,7 +549,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
   </section>
 
   <section id="algorithms" class="doc">
-    <div class="doc-head"><h2><kbd>A</kbd> Algorithms</h2><span class="tag local">in browser</span></div>
+    <div class="doc-head"><h2><kbd>A</kbd> Algo</h2><span class="tag local">in browser</span></div>
     <p><a class="try" href="/#algorithms">Open Algorithms →</a> Select a task, paste CSV/TSV with headers or a JSON array of objects, or pick a block saved from Data with From Scratchpad, adjust the controls and copy or download the live results. Example loads synthetic data; Clear removes the current task's input.</p>
     <div class="flow"><span>Paste data</span><span>Adjust controls</span><span>Compare &amp; export</span></div>
     <details><summary>Task inputs and limits</summary><ul>
@@ -597,7 +599,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
   <!-- Check -->
   <section id="tree" class="doc"><span id="repotree"></span><h2><kbd>R</kbd> Git</h2><p><a class="try" href="/#git">Open Git Graph →</a> Inspect sample commits or import up to four public GitHub branches (default branch plus first 100 listed, six recent commits per branch). Drag any commit to another, a branch label to a commit, a commit before another node, or the HEAD pin to a commit/branch. Tap two nodes for the same connections; Select multiple gathers commits. Drop a commit into empty canvas to create a branch; drop a branch label there to extend it. The contextual Action selector supports branch creation/recovery/rename/deletion, checkout, merge/fast-forward/rebase/rebase onto/squash merge/cherry-pick, revert/restore/reset, commit/amend, reword/squash/fixup/drop/reorder and tag commands. Copy the terminal commands and, when applicable, the separate interactive-rebase todo. A faded ≈ under a new node marks intended equivalent content, not a verified tree; faded unreachable nodes preserve context. HEAD is simulated; use this simulated HEAD to set the next planning position. Apply each preview to record it automatically, navigate the operation history and copy the ordered commands through the selected step. Applying from an earlier step replaces later steps. Export captures generated real commit hashes and checks parent topology; run in the same POSIX shell and resolve interactive-rebase prompts. No command execution, file inspection, conflict detection or synchronization. Remote commands are copy-only. Truncated or merged history can limit the preview. Switch to Tree to edit a project hierarchy and copy shell-quoted mkdir/touch commands.</p><p><a class="try" href="/#tree">Open Tree →</a> Select a file, folder or root to edit its description. Rename with the Rename button or Enter. Add entries inside a selected folder or next to a file; indent, outdent, move up/down or drag onto a sibling to reorder before it. Moving or renaming an entry retains its note. Delete removes a subtree and its notes after confirmation. A pencil marks described components. Include notes toggles the copy output between clean and annotated trees.</p><p>Expand Import to fetch a public GitHub repository and optional branch; import replaces the project on success, with confirmation if descriptions exist. Expand Raw tree editor to paste or edit a hierarchy (two spaces per level; optional tab, # and a quoted JSON description). Save / restore project downloads or copies versioned JSON including all notes, loads a project file, clears the project or opts in to unencrypted local storage. Unchecking Remember removes the stored copy. Plain and Markdown copies use the current Include notes setting. Copy tree, Markdown and project JSON enter Scratchpad History (tab memory, oversized entries keep a size stub). Clear History when using private names or notes. If clipboard access fails, select and copy the displayed fallback text.</p><details><summary>Privacy and limits</summary><p>Notes are single-line, up to 500 characters each. Manual editing stays in tab memory unless Remember is enabled. GitHub receives the repository and branch only when Import is clicked; no credentials or file contents requested. Public repositories only; rate limits apply. Up to 1,000 entries, 30 nesting levels, 120,000 hierarchy characters, 720,000 encoded editor characters, 3 MB project JSON input; invalid nesting, malformed project files and truncated API trees rejected. Imports time out after 12 seconds and reject responses over 2 MB. Editing or leaving the tab cancels active imports. Saved JSON can contain private names or descriptions; share deliberately.</p></details></section>
   <section id="characters" class="doc"><h2>Chars</h2><p><a class="try" href="/#characters">Open Chars →</a> Search emoji, rare Unicode symbols, kaomoji, ASCII art and terminal templates; click the actual glyph to copy. The Emoji catalogue includes fully-qualified Unicode 17.0 emoji sequences and components with CLDR English keywords. Rare is curated, not a frequency ranking. Symbols includes selected Unicode blocks, names and U+ searches. Font availability depends on the destination; ASCII-only excludes Unicode.</p><p>Use Compose to combine items, select a character and save it with the star, or open Recent. Favorites (100) and recent items (48) are stored unencrypted in this browser. Under ASCII Art, choose Gallery, Text banner (three FIGlet fonts; printable ASCII, one line), Frame (ASCII text), or Image → ASCII (local PNG/JPEG/WebP, 5 MiB and 16 megapixels; 20–100 columns, at most 160 rows). Terminal offers status, progress and frame templates plus ANSI color snippets for Bash, Python and JavaScript. Snippets are copied, not executed. Copy actions enter Scratchpad History; nothing is uploaded. <a href="/vendor-notices/characters-UNICODE-LICENSE.txt">Unicode data license</a>.</p></section>
-  <section id="color" class="doc"><h2><kbd>K</kbd> Color</h2><p><a class="try" href="/#color">Open Color →</a> Select any Light or Dark token and adjust hue, saturation, brightness or HEX. Both previews update instantly. Every explicit color/format/export Copy enters Scratchpad History. Link accents, copy a color across modes, or generate a counterpart as a starting point. Check normal text, muted text and button contrast; the accent/background check uses 3:1, not a full accessibility audit.</p><p>Expand Color harmonies to select suggestions. Sample an opaque pixel from a local PNG/JPEG/WebP (10 MiB max; resized preview up to 1024 pixels per side), or use the screen picker if the browser supports it. Import the tool’s JSON or CSS variables containing all six named HEX tokens for both modes (20,000 characters maximum). Export CSS with system and manual theme support, Tailwind v4 CSS, JSON or an AI prompt. Browser-only; no uploads or persistent storage. Clipboard fallback exposes selectable text if needed.</p></section>
+  <section id="color" class="doc"><h2><kbd>K</kbd> Web · Color</h2><p><a class="try" href="/#color">Open Color →</a> Select any Light or Dark token and adjust hue, saturation, brightness or HEX. Both previews update instantly. Every explicit color/format/export Copy enters Scratchpad History. Link accents, copy a color across modes, or generate a counterpart as a starting point. Check normal text, muted text and button contrast; the accent/background check uses 3:1, not a full accessibility audit.</p><p>Expand Color harmonies to select suggestions. Sample an opaque pixel from a local PNG/JPEG/WebP (10 MiB max; resized preview up to 1024 pixels per side), or use the screen picker if the browser supports it. Import the tool’s JSON or CSS variables containing all six named HEX tokens for both modes (20,000 characters maximum). Export CSS with system and manual theme support, Tailwind v4 CSS, JSON or an AI prompt. Browser-only; no uploads or persistent storage. Clipboard fallback exposes selectable text if needed.</p></section>
   <section id="security" class="doc"><h2>Security</h2><p><a class="try" href="/#security">Open Security →</a> Choose a check, fill the fields and select Check. Clear removes inputs and results. No lookup runs automatically.</p><p>For candidate passwords, the browser computes SHA-1 and sends only five hash characters to HIBP with Add-Padding; it compares the remaining hash locally. Do not enter active credentials. For email breaches use the official HIBP link. DNS uses Google Public DNS: MX, SPF, DMARC, CAA, DS and optional DKIM selector. A record being present does not mean its configuration is correct. OSV checks a public ecosystem, package name and exact installed version; e.g. npm lodash 4.17.20. Review advisory IDs at osv.dev; paginated results are marked incomplete.</p><details><summary>Privacy and limits</summary><p>Providers see the visitor IP and the indicated query; never submit internal domains or private packages. No inputs are saved. The candidate password is cleared on submission or leaving the tool. Requests have a 12-second timeout and a 2-million-character response display limit. Failed or empty results do not prove safety. No new Worker or account is required.</p></details></section>
 
   <section id="check" class="doc">
