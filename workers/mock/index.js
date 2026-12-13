@@ -1,4 +1,4 @@
-// Public Mock API: anyone (after Turnstile) gets a random base URL serving up to 10 synthetic JSON
+// Public Mock API: anyone (after Turnstile) gets a random base URL serving up to 10 synthetic
 // endpoints for 24 hours. Owners edit with a per-session token kept only in their browser.
 import { TTL, MAX_REQUESTS, MAX_EDITS, METHODS, endpoints, match, allowedAt } from './core.js';
 import { HOUR, reserve, prune, readBounded, random, digest, ipKey, same, turnstile } from '../shared/limits.js';
@@ -46,7 +46,10 @@ export default {
       if (u.search.length > 2048) return err(414, 'Query too large', CORS);
       return stub(env.MOCKS, m[1]).fetch(new Request('https://internal/serve', { method: 'POST', headers: { 'X-Method': req.method, 'X-Path': m[2] || '/', 'X-Preflight': req.headers.get('Access-Control-Request-Method') || '' } }));
     }
-    if (req.headers.get('Origin') !== u.origin) return err(403, 'Origin rejected');
+    // Same-origin browser GET omits Origin; keep the owner token and Fetch Metadata checks.
+    const origin = req.headers.get('Origin');
+    const sameOriginRead = req.method === 'GET' && !origin && req.headers.get('Sec-Fetch-Site') === 'same-origin';
+    if (origin !== u.origin && !sameOriginRead) return err(403, 'Origin rejected');
     if (path === '/api/create' && req.method === 'POST') {
       let input, list;
       try { input = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(await readBounded(req, 24576))); list = endpoints(input.endpoints); }
@@ -63,7 +66,7 @@ export default {
       return json({ id, token, expires: now + TTL, endpoints: list, count: 0 }, 201);
     }
     const s = path.match(/^\/api\/session\/([a-f0-9]{32})$/);
-    if (s && ['GET', 'PUT', 'DELETE'].includes(req.method)) return stub(env.MOCKS, s[1]).fetch(req);
+    if (s && ['GET', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return stub(env.MOCKS, s[1]).fetch(req);
     return err(404, 'Not found');
   },
 };
@@ -109,15 +112,29 @@ export class Mock {
     if (!cfg || cfg.expires <= Date.now()) return err(410, 'Mock API expired or unknown');
     const auth = req.headers.get('Authorization') || '';
     if (!auth.startsWith('Bearer ') || auth.length > 200 || !same(await digest(auth.slice(7)), cfg.hash)) return err(401, 'Not your mock API');
-    const view = c => ({ endpoints: c.endpoints, count: c.count, edits: c.edits, expires: c.expires });
+    const view = c => ({ endpoints: c.endpoints, count: c.count, edits: c.edits, expires: c.expires, positions: c.positions || {}, history: c.history || [] });
     if (req.method === 'GET') return json(view(cfg));
     if (req.method === 'DELETE') { await this.alarm(); return json(undefined, 204); }
+    if (req.method === 'PATCH') {
+      let key;
+      try { key = JSON.parse(new TextDecoder().decode(await readBounded(req, 1024))).key; } catch { return err(400, 'Invalid reset'); }
+      const result = await st.transaction(async tx => {
+        const c = await tx.get('config');
+        if (!c || c.expires <= Date.now() || c.edits >= MAX_EDITS) return null;
+        if (!c.endpoints.some(e=>e.mode==='sequential'&&e.method+' '+e.path===key)) return false;
+        c.positions ||= {}; c.positions[key] = 0; c.edits++;
+        await tx.put('config',c); return c;
+      });
+      return result ? json(view(result)) : result === false ? err(404,'Sequence not found') : err(429,'Edit limit reached');
+    }
     let list;
     try { list = endpoints(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(await readBounded(req, 24576))).endpoints); }
     catch (e) { return err(400, e.message === 'too large' ? 'Request too large' : e.message || 'Invalid endpoints'); }
     const next = await st.transaction(async tx => {
       const c = await tx.get('config');
       if (!c || c.expires <= Date.now() || c.edits >= MAX_EDITS) return null;
+      const old = c.endpoints;
+      c.positions = Object.fromEntries(list.filter(e => JSON.stringify(e) === JSON.stringify(old.find(o=>o.method===e.method&&o.path===e.path))).map(e=>[e.method+' '+e.path,c.positions?.[e.method+' '+e.path] || 0]));
       c.endpoints = list; c.edits++;
       await tx.put('config', c);
       return c;
@@ -131,22 +148,55 @@ export class Mock {
       const allow = allowedAt(cfg.endpoints, path);
       return json(undefined, 204, { ...CORS, 'Access-Control-Allow-Methods': (allow.length ? allow : METHODS).join(', ') + ', OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization, Accept', 'Access-Control-Max-Age': '600' });
     }
+    // Reserve delayed slots before yielding to the timer, never hold a storage transaction open.
+    const draw = Math.random() * 100;
     const next = await this.ctx.storage.transaction(async tx => {
       const c = await tx.get('config');
       if (!c || c.expires <= Date.now() || c.count >= MAX_REQUESTS) return null;
       c.count++;
+      const hit = match(c.endpoints, method, path);
+      let selected = hit, choice = 'static', nextPosition, positionKey;
+      if (hit?.mode === 'sequential') {
+        const key = hit.method+' '+hit.path, steps = [hit,...hit.sequence];
+        c.positions ||= {};
+        const i = c.positions[key] || 0;
+        selected = steps[i]; choice = 'sequence '+(i+1)+'/'+steps.length;
+        positionKey=key; nextPosition=hit.repeat ? (i+1)%steps.length : Math.min(i+1,steps.length-1);
+      } else if (hit?.mode === 'intermittent') {
+        const failed = draw < hit.probability;
+        selected = failed ? hit.failure : hit; choice = failed ? 'failure' : 'normal';
+      }
+      const allow = allowedAt(c.endpoints,path);
+      // Expiring per-session delay leases bound concurrency even across object restarts.
+      const now = Date.now();
+      c.delays = (c.delays || []).filter(until=>until>now);
+      const overloaded = !!selected?.delay && c.delays.length >= 3;
+      if (overloaded) choice = 'delay limit';
+      else {
+        if (selected?.delay) c.delays.push(now+selected.delay+1000);
+        if (positionKey) c.positions[positionKey]=nextPosition;
+      }
+      const status = overloaded ? 429 : selected?.status ?? (allow.length ? 405 : 404);
+      // Persist only bounded selection metadata, never request data or raw unmatched paths.
+      c.history = [...(c.history || []), {number:c.count, endpoint:hit ? hit.method+' '+hit.path : '(unmatched)', choice:hit ? choice : 'unmatched', status, delay:overloaded ? 0 : selected?.delay || 0}].slice(-20);
       await tx.put('config', c);
-      return c;
+      return {count:c.count,selected,choice,allow,overloaded};
     });
     if (!next) return err(429, 'Request limit reached for this mock API', CORS);
-    const left = { ...CORS, 'X-Mock-Remaining': String(MAX_REQUESTS - next.count) };
-    const hit = match(next.endpoints, method, path);
-    if (!hit) {
-      const allow = allowedAt(next.endpoints, path);
-      return allow.length ? err(405, 'Method not configured here', { ...left, Allow: allow.join(', ') }) : err(404, 'No mock endpoint at ' + path, left);
-    }
-    if (method === 'HEAD' || hit.status === 204) return new Response(null, { status: hit.status, headers: { ...API, 'Content-Type': 'application/json; charset=utf-8', ...left } });
-    return json(hit.body, hit.status, left);
+    const left = {...CORS, 'Access-Control-Expose-Headers': 'X-Mock-Remaining, X-Mock-Selection, Retry-After, WWW-Authenticate, RateLimit, RateLimit-Limit, RateLimit-Remaining, RateLimit-Reset', 'X-Mock-Remaining': String(MAX_REQUESTS-next.count)};
+    const hit = next.selected;
+    if (!hit) return next.allow.length ? err(405,'Method not configured here',{...left,Allow:next.allow.join(', ')}) : err(404,'No mock endpoint at '+path,left);
+    if (next.overloaded) return err(429,'Too many delayed requests in flight',left);
+    if (hit.delay) await new Promise(resolve => setTimeout(resolve,hit.delay));
+    const type = hit.format === 'html' ? 'text/html; charset=utf-8' : hit.format === 'text' ? 'text/plain; charset=utf-8' : 'application/json; charset=utf-8';
+    const h = new Headers({'Content-Type':type,...API,...left,'X-Mock-Selection':next.choice});
+    for (const [key,value] of Object.entries(hit.headers || {})) h.set(key,value);
+    // Raw HTML/XML must never become an executable same-origin document.
+    if (/html|xml/i.test(h.get('Content-Type'))) h.set('Content-Disposition','attachment');
+    const exposed = new Set(h.get('Access-Control-Expose-Headers').split(', '));
+    for (const key of Object.keys(hit.headers || {})) exposed.add(key);
+    h.set('Access-Control-Expose-Headers',[...exposed].join(', '));
+    return new Response(method === 'HEAD' || hit.status === 204 ? null : !hit.format || hit.format === 'json' ? JSON.stringify(hit.body) : hit.body,{status:hit.status,headers:h});
   }
   async alarm() {
     await this.ctx.storage.deleteAll();

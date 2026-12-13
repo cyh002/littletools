@@ -15,22 +15,54 @@ export function normalPath(p) {
   return PATH.test(s) && !s.split('/').some(x => x === '.' || x === '..') ? s : null;
 }
 
+export const MAX_SEQUENCE = 5, MAX_DELAY = 30000, MAX_CONFIG = 24576;
+const HEADER = /^(content-type|retry-after|www-authenticate|ratelimit(?:-[a-z0-9-]+)?|x-ratelimit(?:-[a-z0-9-]+)?|x-[a-z0-9-]+)$/i;
+export function responseConfig(e) {
+  const {status, body, format = 'json', delay = 0, headers = {}} = e || {};
+  if (!STATUSES.includes(status)) throw Error('Unsupported status');
+  if (!['json','text','html'].includes(format)) throw Error('Unsupported response format');
+  if (!Number.isInteger(delay) || delay < 0 || delay > MAX_DELAY) throw Error('Delay must be 0–30,000 ms');
+  if (!Object.hasOwn(e, 'body') || body === undefined) throw Error('Each response needs a body');
+  if (status !== 204 && format !== 'json' && typeof body !== 'string') throw Error('Raw response must be text');
+  if (!headers || typeof headers !== 'object' || Array.isArray(headers) || Object.keys(headers).length > 8) throw Error('Use up to 8 response headers');
+  const clean = Object.create(null);
+  for (const [name, value] of Object.entries(headers)) {
+    const key = name.toLowerCase();
+    if (key.length > 64 || !HEADER.test(key) || /^(x-(mock-|frame-|content-|forwarded-|real-ip|xss-|dns-|download-|permitted-|powered-|accel-|amz-|goog-|cf-))/i.test(key) || Object.hasOwn(clean,key)) throw Error('Reserved or unsupported header: ' + name);
+    if (typeof value !== 'string' || value.length > 512 || /[^\x20-\x7e]/.test(value)) throw Error('Invalid header value: ' + name);
+    if (key === 'content-type' && !/^(?:text\/(?:plain|html|xml|csv)|application\/(?:json|[a-z0-9.+-]+\+json|xml|[a-z0-9.+-]+\+xml|octet-stream))(?:\s*;\s*charset=(?:utf-8|us-ascii))?$/i.test(value)) throw Error('Unsupported or executable Content-Type');
+    clean[key] = value;
+  }
+  return {status, body: status === 204 ? null : body, ...(format !== 'json' ? {format} : {}), ...(delay ? {delay} : {}), ...(Object.keys(clean).length ? {headers: {...clean}} : {})};
+}
+export const responseBytes = list => encoder.encode(JSON.stringify(list.flatMap(e => [e.body,...(e.sequence || []).map(r=>r.body),...(e.failure ? [e.failure.body] : [])]))).length;
 // Throws on anything outside the agreed limits; returns a clean copy.
 export function endpoints(list) {
   if (!Array.isArray(list) || !list.length || list.length > MAX_ENDPOINTS) throw Error('Add 1 to ' + MAX_ENDPOINTS + ' endpoints');
   const seen = new Set();
   const out = list.map(e => {
-    const method = e?.method, status = e?.status, path = normalPath(e?.path);
+    const method = e?.method, path = normalPath(e?.path);
     if (!METHODS.includes(method)) throw Error('Unsupported method');
-    if (!STATUSES.includes(status)) throw Error('Unsupported status');
     if (!path) throw Error('Paths use letters, digits, - . _ ~ and up to 6 segments');
-    if (!Object.hasOwn(e, 'body') || e.body === undefined) throw Error('Each endpoint needs a JSON body');
     const key = method + ' ' + path;
     if (seen.has(key)) throw Error('Duplicate endpoint ' + key);
     seen.add(key);
-    return { method, path, status, body: status === 204 ? null : e.body };
+    const mode = e.mode ?? 'static';
+    if (!['static','sequential','intermittent'].includes(mode)) throw Error('Unsupported response mode');
+    const base = {method,path,...responseConfig(e)};
+    if (mode === 'sequential') {
+      if (!Array.isArray(e.sequence) || e.sequence.length < 1 || e.sequence.length > MAX_SEQUENCE) throw Error('Use 1–5 additional sequence responses');
+      if (e.repeat !== undefined && typeof e.repeat !== 'boolean') throw Error('Repeat must be boolean');
+      return {...base,mode,sequence:e.sequence.map(responseConfig),repeat:e.repeat === true};
+    }
+    if (mode === 'intermittent') {
+      if (!Number.isInteger(e.probability) || e.probability < 0 || e.probability > 100) throw Error('Failure probability must be 0–100%');
+      return {...base,mode,probability:e.probability,failure:responseConfig(e.failure)};
+    }
+    return base;
   });
-  if (encoder.encode(JSON.stringify(out.map(e => e.body))).length > MAX_BYTES) throw Error('Responses exceed 16 KiB in total');
+  if (responseBytes(out) > MAX_BYTES) throw Error('Responses exceed 16 KiB in total');
+  if (encoder.encode(JSON.stringify(out)).length > MAX_CONFIG - 1024) throw Error('Configuration exceeds request size limit');
   return out;
 }
 
@@ -87,7 +119,9 @@ export function parseRoutes(source) {
 }
 
 export function formatRoutes(list) {
-  return endpoints(list).map(({ method, path, status, body }) =>
+  const clean = endpoints(list);
+  if (clean.some(e => e.mode || e.format || e.delay || e.headers)) return JSON.stringify(clean, null, 2);
+  return clean.map(({ method, path, status, body }) =>
     `${method},${path},${status},${status === 204 ? '' : JSON.stringify(body)}`,
   ).join('\n');
 }
