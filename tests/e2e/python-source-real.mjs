@@ -102,6 +102,20 @@ try{
  assert.deepEqual(await page.locator('.notebook-cell').evaluateAll(nodes=>nodes.map(n=>n.dataset.cellId)),[before[1],before[0],before[2]]);
  await page.locator('.notebook-cell').nth(1).getByRole('button',{name:'Move cell'}).press('Home');
  assert.deepEqual(await page.locator('.notebook-cell').evaluateAll(nodes=>nodes.map(n=>n.dataset.cellId)),before);
+ // Insert code and Markdown at exact boundaries, without moving either from the bottom.
+ const insert=page.getByRole('group',{name:'Insert cell at position 2',exact:true});
+ await insert.getByRole('button',{name:'+ Code',exact:true}).click();
+ assert.equal(await page.locator('.notebook-cell').count(),4);
+ assert.equal(await page.locator('.notebook-cell').nth(1).locator('.cell-editor').isVisible(),true);
+ await page.locator('.notebook-cell').nth(1).locator('.cm-content').fill('print("inserted")');
+ await page.getByRole('group',{name:'Insert cell at position 3',exact:true}).getByRole('button',{name:'+ Markdown',exact:true}).click();
+ await page.locator('.notebook-cell').nth(2).getByLabel('Markdown source').fill('# Inserted notes');
+ assert.equal(await page.locator('.notebook-cell').count(),5);
+ const insertedNb=JSON.parse((await getDownload('save-notebook')).text);
+ assert.equal(insertedNb.cells[1].source,'print("inserted")');
+ assert.equal(insertedNb.cells[2].source,'# Inserted notes');
+ await page.locator('.notebook-cell').nth(2).getByRole('button',{name:'×',exact:true}).click();
+ await page.locator('.notebook-cell').nth(1).getByRole('button',{name:'×',exact:true}).click();
  await btn('expand-all').click();
  assert.equal(await page.locator('.cell-source-region:visible').count(),3);
  assert.match(await firstOutput.textContent(),/line-end/);
@@ -122,6 +136,6 @@ try{
  const largeNb=JSON.parse((await getDownload('save-notebook')).text);assert.deepEqual(largeNb.cells.map(c=>({type:c.cell_type,code:c.source})),big);
  await btn('view-source').click();assert.equal((await getDownload('source-save')).text,large);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(errors,[]);
- console.log('PASS '+browserType.name()+': source copy/download, paste/import, drafts, invalid input, roundtrip, real execution, kernel restart, output retention, 500k source, auto-fit, visibility, drag and keyboard reordering, reload and phone/desktop widths');
+ console.log('PASS '+browserType.name()+': source copy/download, paste/import, drafts, invalid input, roundtrip, real execution, kernel restart, output retention, 500k source, auto-fit, visibility, drag and keyboard reordering, insertion, reload and phone/desktop widths');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
 

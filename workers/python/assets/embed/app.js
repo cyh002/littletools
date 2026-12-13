@@ -162,6 +162,32 @@ function scriptView(d){
  return {host,editor};
 }
 function markdownPreview(target,source){renderMarkdown(target,source);}
+function insertNotebookCell(d,type,index){
+ if(d.cells.length>=MAX_CELLS||runtime(d).busy||runtime(d).all)return;
+ const cell=newCell(type);checkpoint(d);
+ d.cells.splice(index,0,cell);
+ destroyDocView(d);if(current()===d)render();saveSoon();
+ const item=views.get(d.id)?.cells.get(cell.id);
+ if(item?.editor)item.editor.focus();else item?.sourceRegion.querySelector('textarea')?.focus();
+}
+function insertionRow(d,before){
+ const row=document.createElement('div');row.className='cell-insert-row';row.setAttribute('role','group');
+ const index=()=>before?d.cells.indexOf(before):d.cells.length;
+ for(const [type,label] of [['code','+ Code'],['markdown','+ Markdown']]){
+  const b=button(label,()=>insertNotebookCell(d,type,index()));b.classList.add('cell-insert-button');if(!before)b.id='add-'+type;
+  row.append(b);
+ }
+ return row;
+}
+function syncInsertionRows(d,v){
+ for(const row of v.host.querySelectorAll('.cell-insert-row'))row.remove();
+ for(const c of d.cells)v.host.insertBefore(insertionRow(d,c),v.cells.get(c.id).node);
+ v.host.append(insertionRow(d,null));
+ v.host.querySelectorAll('.cell-insert-row').forEach((row,i)=>{
+  row.setAttribute('aria-label','Insert cell at position '+(i+1));
+  row.querySelectorAll('button').forEach(b=>b.disabled=d.cells.length>=MAX_CELLS||runtime(d).busy||runtime(d).all);
+ });
+}
 function notebookView(d){
  const host=document.createElement('div');host.className='notebook-cells';
  const cells=new Map();
@@ -210,8 +236,9 @@ function notebookView(d){
   host.append(node);cells.set(c.id,{node,label,editor,output,outputControls,files,sourceRegion,resultRegion,sourceToggle,grip});
 
  }
+ const v={host,cells};syncInsertionRows(d,v);
  setupCellDrag(d,host,cells);
- return {host,cells};
+ return v;
 }
 function refreshLayoutControls(d){
  if(current()!==d||d.kind!=='notebook')return;
@@ -246,6 +273,7 @@ function moveCell(d,c,to){
  d.cells.splice(from,1);d.cells.splice(target,0,c);
  // Move the existing editor node, not its contents: preserve history, selections and outputs.
  const next=d.cells[target+1];v.host.insertBefore(v.cells.get(c.id).node,next?v.cells.get(next.id).node:null);
+ syncInsertionRows(d,v);
  saveSoon();refresh();
  $('cell-move-status').textContent='Moved cell to position '+(target+1)+' of '+d.cells.length+'.';
  return true;
@@ -398,14 +426,14 @@ function refresh(){
  $('packages').disabled=busy;$('checkpoint').disabled=busy;
  for(const b of document.querySelectorAll('[data-example]'))b.disabled=busy||sourceModes.has(d.id);
  $('run-all').disabled=busy;$('stop-notebook').disabled=!busy;$('restart-kernel').disabled=busy;
- $('add-code').disabled=$('add-markdown').disabled=busy||d.cells.length>=MAX_CELLS;
+
  if(d.kind==='notebook')sourceControls(d);
  $('kernel-status').textContent=d.status+(!busy?(r.worker?' · kernel retained':' · kernel not started'):'');
  if(d.kind==='script'){
   pythonOutput($('output'),d.output||'(No output)',r.busy);$('copy').disabled=!d.output;$('jump-error').hidden=!r.errorAt;
   const target=$('downloads');target.replaceChildren();showFiles(r.outputs.get('script')||[],target,r);$('exports').hidden=!target.childElementCount;
  }else {
-  const v=view(d);for(const c of d.cells){const item=v.cells.get(c.id);if(!item)continue;
+  const v=view(d);v.host.querySelectorAll('.cell-insert-button').forEach(b=>b.disabled=busy||d.cells.length>=MAX_CELLS);for(const c of d.cells){const item=v.cells.get(c.id);if(!item)continue;
    item.label.textContent=c.type==='markdown'?'Markdown':'['+(c.count??' ')+'] Code';
    item.node.querySelectorAll('.cell-head button:not(.cell-visibility-toggle)').forEach(b=>b.disabled=busy);item.grip.draggable=!busy;
    if(c.type==='code'){pythonOutput(item.output,c.output,r.busy&&r.activeOutput===c.id);item.output.hidden=item.outputControls.hidden=!c.output;item.output.classList.toggle('error',c.error);item.files.replaceChildren();const generated=r.outputs.get(c.id)||[];showFiles(generated,item.files,r);for(const image of c.images||[]){if(!generated.some(f=>f.name===image.name)){const bytes=Uint8Array.from(atob(image.data),x=>x.charCodeAt(0));previewFile({name:image.name,bytes},item.files,r.urls);}}}
@@ -506,7 +534,7 @@ $('jump-error').onclick=()=>view(current()).editor.goto(runtime(current()).error
 for(const b of document.querySelectorAll('[data-example]'))b.onclick=()=>{const d=current();if(runtime(d).busy||runtime(d).all||sourceModes.has(d.id))return;if(d.kind==='script'){checkpoint(d);view(d).editor.value=examples[b.dataset.example];}else {if(d.cells.length>=MAX_CELLS||d.cells.reduce((n,c)=>n+c.code.length,0)+examples[b.dataset.example].length>MAX_NOTEBOOK_SOURCE)return;d.cells.push(newCell('code',examples[b.dataset.example]));destroyDocView(d);render();}d.packages=b.dataset.example==='package'?'humanize==4.12.3':'';$('packages').value=d.packages;saveSoon();};
 $('run-all').onclick=()=>runAll(current());$('stop-notebook').onclick=()=>stopKernel(current(),'Stopped · kernel cleared');$('restart-kernel').onclick=()=>stopKernel(current());
 $('save-notebook').onclick=()=>{const d=current();download(d.name.endsWith('.ipynb')?d.name:d.name+'.ipynb',JSON.stringify(exportNotebook(d),null,1));};
-for(const type of ['code','markdown'])$('add-'+type).onclick=()=>{const d=current();if(d.cells.length>=MAX_CELLS||runtime(d).busy||runtime(d).all)return;d.cells.push(newCell(type));destroyDocView(d);render();saveSoon();};
+
 $('checkpoint').onclick=async()=>{const d=current(),name=await ask('Name this checkpoint',true);if(name===null)return;try{checkpoint(d,name.trim()||'Checkpoint');saveSoon();if(!$('history-panel').hidden)history();}catch(e){status(d,String(e),true);}};
 function showDiff(before,after){
  const target=$('diff');target.replaceChildren();const a=before.split('\n'),b=after.split('\n');let start=0,end=0;
