@@ -8,12 +8,12 @@
   "sha": "7a1c9597057db943"
  },
  "js/app.js": {
-  "v": 120,
-  "sha": "17aadbaabd7d2cf1"
+  "v": 121,
+  "sha": "656aeeaa5e830037"
  },
  "js/console.js": {
-  "v": 1,
-  "sha": "db7db4c9a9b1a9e7"
+  "v": 2,
+  "sha": "803d2bdfa0256243"
  },
  "js/credential-patterns.js": {
   "v": 1,
@@ -120,8 +120,8 @@
   "sha": "d4af92daf3359bbe"
  },
  "js/labs/endpoint.js": {
-  "v": 12,
-  "sha": "f74637c7386f6701"
+  "v": 13,
+  "sha": "658d41bed1271026"
  },
  "js/labs/exposure-core.js": {
   "v": 3,

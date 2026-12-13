@@ -1,4 +1,4 @@
-import {renderConsole} from '../console.js?v=1';
+import {renderConsole} from '../console.js?v=2';
 import {$,el,status,copyWithFeedback,download,table} from '../ui.js?v=4';
 import {jsonEditor,refreshJsonEditor} from '../pretty-json.js?v=3';
 import {endpoint,modelPlan,mcpRequest,request,evaluate,classify,LEGACY,MODERN} from './endpoint-core.js?v=1';

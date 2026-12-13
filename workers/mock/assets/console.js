@@ -106,7 +106,7 @@ function xmlTokens(node,text){
   node.append(el('span','console-'+cls,t));if(/^[^\s<>/!?]+$/.test(t))first=false;
  }
 }
-function paint(node,t,kind){if(kind==='xml')xmlTokens(node,t);else node.append(el('span','console-'+kind+(['key','number','string'].includes(kind)?' json-'+kind:''),t));}
+function paint(node,t,kind){if(kind==='xml')xmlTokens(node,t);else node.append(el('span','console-'+kind+(['key','number','string'].includes(kind)?' json-'+kind:kind==='literal'?(t==='null'?' json-null':' json-boolean'):''),t));}
 function key(node,item){if(item.key!=null){paint(node,item.key,'key');node.append(': ');}}
 function branch(item,depth){
  const row=el('div','console-row');
@@ -114,7 +114,7 @@ function branch(item,depth){
  const kind=item.xml?'xml':'punctuation';
  if(!item.children.length){key(row,item);paint(row,item.open+item.close,kind);row.append(item.comma||'');return row;}
  const fold=el('details','console-fold'),summary=el('summary');
- fold.open=depth<2;key(summary,item);paint(summary,item.open,kind);
+ fold.open=depth<4;key(summary,item);paint(summary,item.open,kind);
  const count=item.children.length;
  const hint=el('span','console-fold-hint',' … '+count+(item.xml?' nodes':item.open==='['?' items':' keys')+' ');
  summary.append(hint);
@@ -138,7 +138,7 @@ export function renderConsole(target,text,streaming=false,label=''){
  for(const [open,name] of [[true,'Expand all'],[false,'Collapse all']]){
   const b=el('button','secondary',name);b.type='button';b.onclick=()=>{for(const fold of formatted.querySelectorAll('details'))fold.open=open;};toolbar.append(b);foldButtons.push(b);
  }
- toggle.addEventListener('click',()=>{for(const b of foldButtons)b.hidden=!raw.hidden;});
+ toggle.addEventListener('click',()=>{for(const b of foldButtons)b.hidden=!raw.hidden||!formatted.querySelector('details');});
  for(const b of blocks){
   if(!b.kind){formatted.append(document.createTextNode(b.raw));continue;}
   const region=el('div','console-structured');region.setAttribute('role','region');region.setAttribute('aria-label',label?label+' '+b.kind.toUpperCase()+' tree':b.kind.toUpperCase()+' output');

@@ -23,3 +23,5 @@
 .console-fold[open]>.console-fold-hint,.console-fold[open]>summary>.console-fold-hint{display:none}
 .console-fold-hint{color:var(--muted)}.console-children{padding-left:1.1em;border-left:1px solid var(--border);margin-left:.35em}
 .console-key,.console-tag{color:var(--syntax-function)}.console-string{color:var(--syntax-string)}.console-number{color:var(--syntax-number)}.console-literal{color:var(--syntax-keyword)}.console-comment{color:var(--syntax-comment)}.console-punctuation{color:var(--fg)}
+
+.console-view-actions{flex-wrap:wrap;gap:5px}

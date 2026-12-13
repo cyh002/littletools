@@ -147,7 +147,7 @@ async function copy(text, label) {
   catch { say('state', 'Clipboard unavailable; select and copy manually.'); }
 }
 async function tryIt(e) {
-  say('preview', 'Calling ' + e.method + ' ' + e.path + '…');
+  renderConsole($('preview'), 'Calling ' + e.method + ' ' + e.path + '…');
   try {
     const r = await fetch(base() + e.path, { method: e.method, credentials: 'omit', cache: 'no-store', headers: e.method === 'GET' || e.method === 'DELETE' ? {} : { 'Content-Type': 'application/json' }, body: e.method === 'GET' || e.method === 'DELETE' ? undefined : '{}', signal: AbortSignal.timeout(10000) });
     const text = await r.text();
@@ -155,7 +155,7 @@ async function tryIt(e) {
     renderConsole($('preview'), 'HTTP ' + r.status + ' · ' + e.method + ' ' + e.path + '\n\n' + (text || '(empty body)'));
     const left = r.headers.get('X-Mock-Remaining');
     if (left !== null) { session.count = 100 - Number(left); meta(); }
-  } catch { say('preview', 'Request failed. Check your connection.'); }
+  } catch { renderConsole($('preview'), 'Request failed. Check your connection.'); }
 }
 function list() {
   const root = $('list');
