@@ -1,6 +1,9 @@
 import { jsonView } from './json-view.js';
 
+import { statusHelp } from './http-status.js?v=1';
+
 const $=id=>document.getElementById(id);
+$('http-help').append(statusHelp());
 let challenge='',widget=null,socket=null,active=null,history=[],selected=-1,timer=null,sendingSample=false;
 const status=(id,text)=>{$(id).textContent=text;};
 const quote=x=>"'"+String(x).replace(/'/g,"'\\''")+"'";
@@ -126,7 +129,7 @@ async function sendSample(){
     const text=await response.text();
     if(active!==current)return;
     status('sample-status','');
-    status('sample-result-title','Sample response · HTTP '+response.status);
+    $('sample-result-title').replaceChildren(document.createTextNode('Sample response · '),statusHelp(response.status,'HTTP '+response.status));
     $('sample-result-body').replaceChildren(jsonView(text||'(empty response)','Sample response'));
     $('sample-result').hidden=false;
     $('sample-result').open=true;

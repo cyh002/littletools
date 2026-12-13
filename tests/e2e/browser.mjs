@@ -598,6 +598,16 @@ try {
     const f = frameOf(page, 'mock.chriscyanya.com');
     await f.locator('#setup-state', { hasText: 'Ready.' }).waitFor();
     await page.waitForFunction(() => document.querySelector('.frame-status[data-for="mock"]').hidden);
+    const info = f.locator('#http-help button');
+    await info.hover();
+    await f.locator('#http-status-reference:popover-open').waitFor();
+    await info.click();
+    await f.getByRole('searchbox',{name:'Search HTTP status codes'}).fill('403');
+    assert.match(await f.locator('.hs-rows').innerText(),/Forbidden/);
+    await f.getByRole('button',{name:'4xx Client error'}).click();
+    assert.match(await f.locator('.hs-guide').innerText(),/permissions/);
+    await f.getByRole('button',{name:'Close HTTP status reference'}).click();
+    await f.locator('#http-status-reference').waitFor({state:'hidden'});
     await f.locator('#route-editor summary').click();
     await f.locator('#routes-text').fill('GET,/customers/{\n  "customers":[{"name":"Sample Co","tier":"fixture"}]\n}\nPOST,/orders,201,{"id":"order_fixture"}');
     await f.locator('#routes-apply').click();
@@ -614,6 +624,9 @@ try {
     assert.match(base, /^https:\/\/mock\.chriscyanya\.com\/m\/[a-f0-9]{32}$/);
     await f.locator('.item', { hasText: '/customers' }).getByRole('button', { name: 'Try' }).click();
     await f.locator('#preview', { hasText: 'HTTP 200' }).waitFor();
+    await f.locator('#response-help button').click();
+    assert.match(await f.locator('.hs-context').innerText(),/200 OK/);
+    await f.getByRole('button',{name:'Close HTTP status reference'}).click();
     assert.match(await f.locator('#preview').textContent(), /"tier": "fixture"/);
     await f.locator('#edit').click();
     await f.locator('.endpoint').first().locator('select').nth(1).selectOption('503');
@@ -637,6 +650,10 @@ try {
     await page.goto(TOOLS + '#webhook');
     const f = frameOf(page, 'hooks.chriscyanya.com');
     await f.locator('#setup-state', { hasText: 'Ready.' }).waitFor();
+    await f.locator('#http-help button').click();
+    await f.getByRole('button',{name:'5xx Server error'}).click();
+    assert.match(await f.locator('.hs-rows').innerText(),/503/);
+    await f.getByRole('button',{name:'Close HTTP status reference'}).click();
     await ctx.route('https://hooks.chriscyanya.com/create', route => route.fulfill({
       status: 429, headers: { 'Retry-After': '90' },
       json: { error: 'This network reached 10 new webhook URLs this hour. Try again in about 2 minutes.' },
@@ -676,6 +693,9 @@ try {
     await f.locator('#sample').click();
     await f.locator('#count', { hasText: '2 / 50' }).waitFor();
     await f.locator('#sample-result-title', { hasText: 'HTTP 200' }).waitFor();
+    await f.locator('#sample-result-title button').click();
+    assert.match(await f.locator('.hs-context').innerText(),/200 OK/);
+    await f.getByRole('button',{name:'Close HTTP status reference'}).click();
     await f.getByRole('region', { name: 'Sample response JSON tree' }).locator('.json-boolean', { hasText: 'true' }).waitFor();
     await f.getByRole('region', { name: 'Body preview JSON tree' }).locator('.json-number', { hasText: '42' }).waitFor();
   });
@@ -853,6 +873,11 @@ try {
 
   await check('Endpoint: only relevant auth and REST body controls are visible', async () => {
     await page.goto(TOOLS + '#endpoint');
+    await page.locator('#ep-http-help button').click();
+    await page.getByRole('button',{name:'No response'}).click();
+    assert.match(await page.locator('.hs-rows').innerText(),/DNS/);
+    await page.keyboard.press('Escape');
+    await page.locator('#http-status-reference').waitFor({state:'hidden'});
     await page.selectOption('#ep-auth','none');
     assert.equal(await page.locator('#ep-secret').isVisible(),false);
     await page.selectOption('#ep-auth','bearer');

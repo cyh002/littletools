@@ -3,6 +3,7 @@ import {jsonPre,jsonEditor,refreshJsonEditor} from '../pretty-json.js?v=3';
 import {endpoint,modelPlan,mcpRequest,request,evaluate,classify,LEGACY,MODERN} from './endpoint-core.js?v=1';
 import {LIMITS,ladder,chatPlan,sendOnce,runRamp,runProbes,makeReport,readReport,analyze} from '../loadcheck.mjs?v=1';
 import {renderLoad} from './load-view.js?v=2';
+import {statusHelp} from '../http-status.js?v=2';
 let active=null,results=[],baseline=[],last=null,session=null,loadReport=null;
 const val=id=>$(id).value;
 const modelKinds=['models','chat','responses','stream','tools','json','embeddings'];
@@ -33,7 +34,7 @@ function render(){
   for(const r of results){
     const d=el('details'), head=el('summary',undefined,'ep-result-head');
     const badge=el('span',r.outcome,'pill '+(r.outcome==='PASS'?'ok':r.outcome==='FAIL'?'bad':''));
-    head.append(el('strong',r.label),badge,el('span',String(r.status??'—'),'mono'),el('span',r.ms==null?'—':r.ms+' ms','muted ep-time'));
+    head.append(el('strong',r.label),badge,statusHelp(r.status??'network',String(r.status??'—')),el('span',r.ms==null?'—':r.ms+' ms','muted ep-time'));
     d.append(head);
     d.append(el('p',r.note,'muted'));
     if(Number.isInteger(r.status)&&r.status>=100&&r.status<=599){
@@ -199,6 +200,7 @@ function loadCommand(){
   return ['curl -fsSO '+location.origin+'/js/loadcheck.mjs',...env,parts.join(' \\\n  ')].join('\n');
 }
 export function init(){
+  $('ep-http-help').append(statusHelp());
   for(const id of ['ep-headers','ep-args','ep-body'])jsonEditor($(id));
   const fields=()=>{
     $('ep-key-field').hidden=val('ep-auth')!=='key';

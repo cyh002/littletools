@@ -1,8 +1,11 @@
 // Mock API page. The owner token lives only in this tab's memory.
 import { METHODS, STATUSES, MAX_BYTES, MAX_ENDPOINTS, parseRoutes, formatRoutes } from './endpoints.js';
 
+import { statusHelp } from './http-status.js?v=1';
+
 const $ = id => document.getElementById(id);
 const enc = new TextEncoder();
+$('http-help').append(statusHelp());
 const AI_PROMPT = `Generate up to ${MAX_ENDPOINTS} LittleTools mock API routes for [describe the API]. Use synthetic JSON fixtures. Return only routes in METHOD,/path,STATUS,JSON format, one route per line. Supported methods: ${METHODS.join(', ')}. Supported statuses: ${STATUSES.join(', ')}. Each path is literal, starts with / and has at most six segments using letters, digits, hyphens, dots, underscores or tildes. Keep total JSON bodies under 16 KiB. Use an empty body for 204.\n\nExample:\nGET,/customers,200,{"customers":[{"id":1,"name":"Sample Co"}]}\nPOST,/orders,201,{"id":"ord_demo_001"}`;
 const EXAMPLE = [
   { method: 'GET', path: '/customers', status: 200, body: { customers: [{ id: 1, name: 'Sample Co', status: 'active' }] } },
@@ -149,6 +152,7 @@ async function tryIt(e) {
     const text = await r.text();
     let shown = text;
     try { shown = JSON.stringify(JSON.parse(text), null, 2); } catch {}
+    $('response-help').replaceChildren(statusHelp(r.status));
     say('preview', 'HTTP ' + r.status + ' · ' + e.method + ' ' + e.path + '\n\n' + (shown || '(empty body)'));
     const left = r.headers.get('X-Mock-Remaining');
     if (left !== null) { session.count = 100 - Number(left); meta(); }
@@ -161,7 +165,7 @@ function list() {
     root.append(el('div', { className: 'item' },
       el('span', { className: 'method m-' + e.method.toLowerCase(), textContent: e.method }),
       el('code', { textContent: e.path }),
-      el('span', { className: 'muted', textContent: String(e.status) }),
+      statusHelp(e.status, String(e.status)),
       el('span', { className: 'grow' }),
       Object.assign(el('button', { type: 'button', className: 'small', textContent: 'Try' }), { onclick: () => tryIt(e) }),
       Object.assign(el('button', { type: 'button', className: 'small secondary', textContent: 'URL' }), { onclick: () => copy(base() + e.path, 'URL') }),

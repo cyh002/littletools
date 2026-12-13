@@ -9,7 +9,8 @@
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css?v=76">
-  <script type="module" src="/js/app.js?v=117"></script>
+  <link rel="stylesheet" href="/http-status.css?v=2">
+  <script type="module" src="/js/app.js?v=119"></script>
 </head>
 <body>
 <header class="top">
@@ -541,7 +542,7 @@ ORDER BY total_spend DESC;</textarea>
           <details class="context-help"><summary>Browser vs terminal limits</summary><table><thead><tr><th></th><th>Browser</th><th>Terminal</th></tr></thead><tbody><tr><td>Parallel</td><td>16</td><td>64</td></tr><tr><td>CORS</td><td>Required</td><td>Not required</td></tr><tr><td>Headers</td><td>Exposed only</td><td>All</td></tr></tbody></table><p>Browser request cap: 500.</p></details>
         </details>
         <div class="actions"><button id="ep-cancel" type="button" class="secondary" disabled>Cancel</button><button id="ep-clear" type="button" class="secondary">Clear all</button></div>
-        <p id="ep-status" class="status" role="status">No requests sent yet.</p>
+        <div class="hs-heading"><p id="ep-status" class="status" role="status">No requests sent yet.</p><span id="ep-http-help"></span></div>
       </div>
       <div class="panel">
         <div class="panel-head"><h3>Diagnostics</h3><button id="ep-curl" type="button" class="secondary small">Copy cURL template</button></div>
