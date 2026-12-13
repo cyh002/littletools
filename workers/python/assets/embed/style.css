@@ -50,3 +50,15 @@
 .source-help{margin:0;overflow-wrap:anywhere}
 #source-status{flex:1;min-width:120px;overflow-wrap:anywhere}
 #source-status[data-error="true"]{color:light-dark(#b42318,#ff9d93)}
+
+/* Notebooks read like documents: natural cell height, no vertical drag handles. */
+#notebook-cells-panel{display:grid;gap:10px;min-width:0}
+.notebook-layout{gap:6px}
+.notebook-layout button{min-height:34px;padding:5px 10px;font-size:13px}
+.cell-source-region,.cell-result-region{min-width:0}
+.cell-editor{height:auto;min-height:0;resize:none;overflow:visible}
+.cell-editor .cm-editor{height:auto}
+.cell-editor .cm-scroller{overflow-x:auto}
+.console-output.cell-output{max-height:none;overflow:visible}
+.cell-markdown pre{max-height:none;min-height:0}
+.cell-source-region textarea{field-sizing:content;min-height:75px}

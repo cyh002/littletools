@@ -59,6 +59,47 @@ try{
  const nb=JSON.parse((await getDownload('save-notebook')).text);assert.equal(nb.nbformat,4);assert.deepEqual(nb.cells.map(c=>({type:c.cell_type,code:c.source})),[{type:'code',code:'x = 41\nprint(x)'},{type:'markdown',code:'# New notes'},{type:'code',code:'print(x + 2)'}]);
  await btn('history').click();assert.ok(await page.locator('.version-row').count()>0);await btn('close-history').click();
  await btn('view-source').click();await source.fill('draft to discard');await btn('source-discard').click();assert.deepEqual(parsePercent((await getDownload('source-save')).text),nb.cells.map(c=>({type:c.cell_type,code:c.source})));
+ // Notebook cells should fit source and output without manually resizing.
+ await btn('view-notebook').click();
+ const longCode='print("line-start")\n'+Array.from({length:38},(_,i)=>'# comment '+i).join('\n')+'\nfor i in range(45): print("row", i)\nprint("line-end")';
+ await cells.first().fill(longCode);
+ await page.waitForFunction(()=>{const el=document.querySelector('.cell-editor .cm-scroller');return el.clientHeight>600&&el.scrollHeight-el.clientHeight<=2;});
+ await cells.first().press('Control+Enter');await waitFinished();
+ const firstCell=page.locator('.notebook-cell').first();
+ const firstOutput=firstCell.locator('.cell-output');
+ assert.match(await firstOutput.textContent(),/line-end/);
+ await page.waitForFunction(()=>{const el=document.querySelector('.cell-output');return el.clientHeight>700&&el.scrollHeight-el.clientHeight<=2;});
+ const fullHeight=await firstCell.evaluate(el=>el.getBoundingClientRect().height);
+ await firstCell.getByRole('button',{name:'Hide code',exact:true}).click();
+ assert.equal(await firstCell.locator('.cell-editor').isVisible(),false);
+ assert.equal(await firstOutput.isVisible(),true);
+ await firstCell.getByRole('button',{name:'Show code',exact:true}).click();
+ assert.equal(await firstCell.locator('.cell-editor').isVisible(),true);
+ await firstCell.getByRole('button',{name:'Hide output',exact:true}).click();
+ assert.equal(await firstOutput.isVisible(),false);
+ await firstCell.getByRole('button',{name:'Show output',exact:true}).click();
+ assert.match(await firstOutput.textContent(),/line-end/);
+ await btn('toggle-outputs').click();
+ assert.equal(await firstOutput.isVisible(),false);assert.equal(await firstCell.locator('.cell-editor').isVisible(),true);
+ await btn('toggle-outputs').click();assert.equal(await firstOutput.isVisible(),true);
+ await btn('collapse-all').click();
+ assert.equal(await page.locator('.cell-source-region:visible').count(),0);
+ assert.equal(await page.locator('.cell-result-region:visible').count(),0);
+ assert.ok(await firstCell.evaluate(el=>el.getBoundingClientRect().height)<fullHeight/4);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await waitSave();await page.reload();
+ await page.waitForSelector('#cells .notebook-cell');assert.equal(await page.locator('.cell-source-region:visible').count(),0);
+ await btn('expand-all').click();
+ assert.equal(await page.locator('.cell-source-region:visible').count(),3);
+ assert.match(await firstOutput.textContent(),/line-end/);
+ assert.equal(await firstOutput.isVisible(),true);
+ await page.setViewportSize({width:1280,height:900});
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await page.screenshot({path:'/tmp/littletools-cell-fit-'+browserType.name()+'-desktop.png'});
+ await page.setViewportSize({width:390,height:844});
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await page.screenshot({path:'/tmp/littletools-cell-fit-'+browserType.name()+'-mobile.png'});
+ await btn('view-source').click();
  // Exercise actual import/export at the existing 500k source cap; no execution of this fixture.
  const longLine='# '+ 'x'.repeat(97)+'\n',big=Array.from({length:5},()=>({type:'code',code:longLine.repeat(1000)}));
  assert.equal(big.reduce((n,c)=>n+c.code.length,0),500000);
@@ -68,6 +109,6 @@ try{
  const largeNb=JSON.parse((await getDownload('save-notebook')).text);assert.deepEqual(largeNb.cells.map(c=>({type:c.cell_type,code:c.source})),big);
  await btn('view-source').click();assert.equal((await getDownload('source-save')).text,large);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(errors,[]);
- console.log('PASS '+browserType.name()+': source copy/download, paste/import, drafts, invalid input, roundtrip, real execution, kernel restart, output retention, 500k source and phone/desktop widths');
+ console.log('PASS '+browserType.name()+': source copy/download, paste/import, drafts, invalid input, roundtrip, real execution, kernel restart, output retention, 500k source, auto-fit, visibility, reload and phone/desktop widths');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
 

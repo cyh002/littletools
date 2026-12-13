@@ -10,6 +10,12 @@ Script Run/Ctrl+Enter executes the entire script, Shift+Enter runs the selection
 
 Script and notebook outputs default to Console (unchanged terminal text). Select Formatted beside Console to view well-formed JSON objects/arrays and XML documents printed on their own lines or after a label as separate, numbered, syntax-colored cards. Expand/collapse branches, or Copy a single payload exactly as printed. The last selected view is remembered locally for new output views and across runs. Script Copy output and notebook export always use the original text. Streaming output, malformed or over-complex blocks and ordinary logs remain text. XML is parsed without DTDs and never rendered as active markup.
 
+## Notebook cell visibility
+
+Notebook code editors and console outputs grow with their content, removing the individual vertical resize handles and scroll boxes. Expand all and Collapse all control all code, Markdown and result regions; Hide outputs / Show outputs controls only results, including attached previews and downloads. Each cell has its own Hide/Show code or text and output controls. Collapsed cells can still run, and their source and outputs remain intact. Visibility is stored with the local workspace and backup, not in notebook exports or source checkpoints. Long notebooks retain the existing bounded parent frame and scroll at the notebook level; long code lines can still scroll horizontally. The script and Source editors retain their existing sizing; Markdown editing can still be manually resized. Existing output and source caps remain unchanged.
+
+Browser smoke test: `node tests/e2e/python-source-real.mjs` and `PYTHON_BROWSER=firefox node tests/e2e/python-source-real.mjs` exercise long code and console content, individual and notebook-wide toggles, reload, source conversion and downloads at desktop and phone widths.
+
 ## Notebook Source
 
 Select **Source** in a notebook to edit its entire code/Markdown content with the same

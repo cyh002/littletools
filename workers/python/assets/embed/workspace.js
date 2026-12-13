@@ -120,7 +120,7 @@ export function validateWorkspace(raw){
   if(d.kind==='notebook'){
    if(!Array.isArray(d.cells)||d.cells.length>MAX_CELLS)throw Error('Invalid notebook cells.');
    if(typeof d.sourceDraft==='string'&&d.sourceDraft.length<=MAX_SOURCE_TEXT)n.sourceDraft=d.sourceDraft;
-   n.cells=d.cells.map(c=>({...newCell(c.type==='markdown'?'markdown':'code',str(c.code,MAX_CODE)),id:cellId(c.id),images:cleanImages(c.images),output:str(c.output,64000),error:!!c.error,count:Number.isSafeInteger(c.count)?c.count:null}));
+   n.cells=d.cells.map(c=>({...newCell(c.type==='markdown'?'markdown':'code',str(c.code,MAX_CODE)),id:cellId(c.id),sourceHidden:c.sourceHidden===true,outputHidden:c.outputHidden===true,images:cleanImages(c.images),output:str(c.output,64000),error:!!c.error,count:Number.isSafeInteger(c.count)?c.count:null}));
    if(!n.cells.length)n.cells.push(newCell());if(n.cells.reduce((a,c)=>a+c.code.length,0)>MAX_NOTEBOOK_SOURCE)throw Error('Notebook source limit exceeded.');if(new Set(n.cells.map(c=>c.id)).size!==n.cells.length)throw Error('Duplicate cell IDs.');capImages(n);
   }
   n.versions=(Array.isArray(d.versions)?d.versions.slice(-60):[]).map(v=>({id:uid(),at:Number.isFinite(v.at)?v.at:Date.now(),name:str(v.name,80),snap:cleanSnap(v.snap)}));
