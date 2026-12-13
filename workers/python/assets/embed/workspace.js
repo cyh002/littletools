@@ -1,0 +1,103 @@
+export const MAX_TABS=5, MAX_CODE=100000, MAX_CELLS=60, MAX_NOTEBOOK_SOURCE=500000, MAX_FILES=20, LIMIT=5*1024*1024;
+export const INITIAL='numbers = [10, 20, 30]\nprint("Sum:", sum(numbers))\nprint("Average:", sum(numbers) / len(numbers))';
+const uid=()=>crypto.randomUUID();
+const str=(v,n)=>typeof v==='string'?v.slice(0,n):'';
+const source=v=>Array.isArray(v)?v.filter(x=>typeof x==='string').join(''):typeof v==='string'?v:'';
+export const validName=n=>typeof n==='string'&&n.length>0&&n.length<=200&&!/[\/\\\x00-\x1f]/.test(n)&&!['.','..'].includes(n);
+export const newCell=(type='code',code='')=>({id:uid(),type,code,output:'',error:false,count:null,images:[]});
+export function makeDoc(kind='script',name,code){
+ return {id:uid(),kind,name:name|| (kind==='script'?'untitled.py':'untitled.ipynb'),code:kind==='script'?(code??''):'',cells:kind==='notebook'?[newCell('code',code??'')]:[],packages:'',files:[],versions:[],output:'',status:'Ready',error:false};
+}
+export function snapshot(doc){return {code:doc.code,cells:doc.cells.map(({id,type,code})=>({id,type,code})),packages:doc.packages};}
+export function checkpoint(doc,name='',force=false){
+ const snap=snapshot(doc),last=doc.versions.at(-1);
+ if(!force&&!name&&last&&JSON.stringify(last.snap)===JSON.stringify(snap))return;
+ const cost=v=>v.snap.code.length+v.snap.cells.reduce((a,c)=>a+c.code.length,0)+300;
+ if(name&&(doc.versions.filter(v=>v.name).length>=30||doc.versions.filter(v=>v.name).reduce((n,v)=>n+cost(v),0)+cost({snap})>2000000))throw Error('Named checkpoint storage limit reached. Delete a named checkpoint first.');
+ doc.versions.push({id:uid(),at:Date.now(),name:str(name,80),snap});
+ let autos=doc.versions.filter(v=>!v.name);
+ while(autos.length>30||(autos.length>1&&doc.versions.reduce((n,v)=>n+cost(v),0)>2500000)){const remove=autos.shift();doc.versions=doc.versions.filter(v=>v.id!==remove.id);}
+}
+export function restore(doc,v){
+ checkpoint(doc,'',true);
+ doc.code=v.snap.code;doc.packages=v.snap.packages;
+ doc.cells=v.snap.cells.map(c=>({...c,output:'',error:false,count:null,images:[]}));
+ checkpoint(doc,'',true);
+}
+export function isPNG(bytes){if(bytes.length<24||![137,80,78,71,13,10,26,10].every((b,i)=>bytes[i]===b))return false;const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),w=view.getUint32(16),h=view.getUint32(20);return !!w&&!!h&&w*h<=16000000;}
+function cleanImages(images){return (Array.isArray(images)?images:[]).slice(0,5).filter(i=>{try{return validName(i.name)&&typeof i.data==='string'&&i.data.length<=1398104&&isPNG(Uint8Array.from(atob(i.data),c=>c.charCodeAt(0)));}catch{return false;}});}
+function capImages(doc){let n=0;for(const c of doc.cells)c.images=(c.images||[]).filter(i=>{if(n+i.data.length>7*1024*1024)return false;n+=i.data.length;return true;});}
+const cellId=id=>typeof id==='string'&&/^[\w-]{1,64}$/.test(id)?id:uid();
+export function importNotebook(raw,name){
+ if(!raw||raw.nbformat!==4||!Array.isArray(raw.cells)||raw.cells.length>MAX_CELLS)throw Error('Expected a v4 .ipynb notebook with at most 60 cells.');
+ const doc=makeDoc('notebook',name);doc.cells=raw.cells.map(c=>{
+  if(!['code','markdown','raw'].includes(c.cell_type))throw Error('Unsupported cell type.');
+  const code=source(c.source);if(code.length>MAX_CODE)throw Error('Cell exceeds 100,000 characters.');
+  const cell=newCell(c.cell_type==='code'?'code':'markdown',code);
+  if(cell.type==='code'){
+   cell.output=(Array.isArray(c.outputs)?c.outputs:[]).map(o=>o.output_type==='error'?source(o.traceback).replace(/\x1b\[[0-9;]*m/g,''):source(o.text??o.data?.['text/plain'])).join('\n').slice(0,64000);
+   cell.images=cleanImages((Array.isArray(c.outputs)?c.outputs:[]).filter(o=>o?.data?.['image/png']).map((o,i)=>({name:'plot-'+(i+1)+'.png',data:source(o.data['image/png'])})));
+   cell.error=(c.outputs||[]).some(o=>o.output_type==='error');
+   cell.count=Number.isSafeInteger(c.execution_count)?c.execution_count:null;
+  }
+  return cell;
+ });if(!doc.cells.length)doc.cells.push(newCell());if(doc.cells.reduce((n,c)=>n+c.code.length,0)>MAX_NOTEBOOK_SOURCE)throw Error('Notebook exceeds 500,000 source characters.');capImages(doc);return doc;
+}
+export function exportNotebook(doc){
+ return {nbformat:4,nbformat_minor:5,metadata:{kernelspec:{display_name:'Python 3',language:'python',name:'python3'},language_info:{name:'python'}},cells:doc.cells.map(c=>({
+  cell_type:c.type,id:c.id.replaceAll('-','').slice(0,32),metadata:{},source:c.code,
+  ...(c.type==='code'?{execution_count:c.count,outputs:[...(c.output?[c.error?{output_type:'error',ename:'PythonError',evalue:'',traceback:[c.output]}:{output_type:'stream',name:'stdout',text:c.output}]:[]),...(c.images||[]).map(i=>({output_type:'display_data',metadata:{},data:{'image/png':i.data}}))]}: {})
+ }))};
+}
+function cleanSnap(s){
+ if(!s||!Array.isArray(s.cells)||s.cells.length>MAX_CELLS||s.cells.reduce((a,c)=>a+str(c?.code,MAX_CODE).length,0)>MAX_NOTEBOOK_SOURCE)throw Error('Invalid version snapshot.');
+ return {code:str(s.code,MAX_CODE),packages:str(s.packages,300),cells:s.cells.map(c=>({id:cellId(c.id),type:c.type==='markdown'?'markdown':'code',code:str(c.code,MAX_CODE)}))};
+}
+export function validateWorkspace(raw){
+ if(!raw||!Array.isArray(raw.docs)||!raw.docs.length||raw.docs.length>MAX_TABS)throw Error('Expected 1–5 documents.');
+ const docs=raw.docs.map(d=>{
+  if(!['script','notebook'].includes(d.kind)||!validName(d.name))throw Error('Invalid document.');
+  const n=makeDoc(d.kind,d.name,str(d.code,MAX_CODE));n.id=typeof d.id==='string'&&/^[\w-]{1,80}$/.test(d.id)?d.id:n.id;
+  n.packages=str(d.packages,300);n.output=str(d.output,64000);n.status='Ready · restored';n.error=!!d.error;
+  if(d.kind==='notebook'){
+   if(!Array.isArray(d.cells)||d.cells.length>MAX_CELLS)throw Error('Invalid notebook cells.');
+   n.cells=d.cells.map(c=>({...newCell(c.type==='markdown'?'markdown':'code',str(c.code,MAX_CODE)),id:cellId(c.id),images:cleanImages(c.images),output:str(c.output,64000),error:!!c.error,count:Number.isSafeInteger(c.count)?c.count:null}));
+   if(!n.cells.length)n.cells.push(newCell());if(n.cells.reduce((a,c)=>a+c.code.length,0)>MAX_NOTEBOOK_SOURCE)throw Error('Notebook source limit exceeded.');if(new Set(n.cells.map(c=>c.id)).size!==n.cells.length)throw Error('Duplicate cell IDs.');capImages(n);
+  }
+  n.versions=(Array.isArray(d.versions)?d.versions.slice(-60):[]).map(v=>({id:uid(),at:Number.isFinite(v.at)?v.at:Date.now(),name:str(v.name,80),snap:cleanSnap(v.snap)}));
+  n.files=(Array.isArray(d.files)?d.files:[]).filter(f=>f instanceof File&&validName(f.name));
+  if(n.files.length>MAX_FILES||n.files.reduce((a,f)=>a+f.size,0)>LIMIT)throw Error('File limit exceeded.');
+  return n;
+ });
+ if(new Set(docs.map(d=>d.id)).size!==docs.length)throw Error('Duplicate document IDs.');
+ return {docs,active:docs.some(d=>d.id===raw.active)?raw.active:docs[0].id};
+}
+let database;
+function db(){
+ return database??=new Promise((resolve,reject)=>{
+  const req=indexedDB.open('littletools-python-workspace',1);
+  req.onupgradeneeded=()=>req.result.createObjectStore('workspace');
+  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('Storage blocked'));
+ });
+}
+export async function loadWorkspace(){
+ const conn=await db();return new Promise((resolve,reject)=>{const r=conn.transaction('workspace').objectStore('workspace').get('current');r.onsuccess=()=>resolve(r.result?validateWorkspace(r.result):null);r.onerror=()=>reject(r.error);});
+}
+export async function saveWorkspace(value){
+ const conn=await db();return new Promise((resolve,reject)=>{const tx=conn.transaction('workspace','readwrite');tx.objectStore('workspace').put(value,'current');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});
+}
+export function bytesToBase64(bytes){let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s);}
+export async function exportWorkspace(ws){
+ return {version:1,active:ws.active,docs:await Promise.all(ws.docs.map(async d=>({...d,files:await Promise.all(d.files.map(async f=>({name:f.name,type:f.type,base64:bytesToBase64(new Uint8Array(await f.arrayBuffer()))})))})))};
+}
+export function importWorkspace(raw){
+ if(raw?.version!==1||!Array.isArray(raw.docs)||raw.docs.length>MAX_TABS)throw Error('Invalid workspace backup.');
+ return validateWorkspace({...raw,docs:raw.docs.map(d=>{
+  if(!Array.isArray(d.files)||d.files.length>MAX_FILES)throw Error('Invalid file list.');
+  let size=0;const files=d.files.map(f=>{
+   if(!validName(f.name)||typeof f.base64!=='string'||f.base64.length>LIMIT*1.34+4)throw Error('Invalid backup file.');
+   const bytes=Uint8Array.from(atob(f.base64),c=>c.charCodeAt(0));size+=bytes.length;if(size>LIMIT)throw Error('File limit exceeded.');
+   return new File([bytes],f.name,{type:str(f.type,100)});
+  });return {...d,files};
+ })});
+}

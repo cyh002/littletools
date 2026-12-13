@@ -1,48 +1,267 @@
-import {createEditor} from './vendor/editor.js';
-const $ = id => document.getElementById(id);
-const LIMIT = 5 * 1024 * 1024, MAX_FILES = 20, MAX_CODE = 100000;
-const initial = 'numbers = [10, 20, 30]\nprint("Sum:", sum(numbers))\nprint("Average:", sum(numbers) / len(numbers))';
-const examples = {
-  data: 'import pandas as pd\n\ndf = pd.DataFrame({"name": ["Alice", "Bob", "Charlie"], "score": [82, 67, 94]})\nprint(df.sort_values("score", ascending=False).to_string(index=False))',
-  file: 'import csv\n\nwith open("result.csv", "w", newline="") as f:\n    writer = csv.writer(f)\n    writer.writerows([["name", "score"], ["Alice", 82], ["Bob", 67]])\nprint("Created result.csv")',
-  package: 'import humanize\n\nprint(humanize.intcomma(1234567))',
-};
-let worker = null, timer, files = [], urls = [], busy = false, runId = 0, started = 0, errorAt = 0;
-const editor = createEditor($('code'), initial, {run,format,cursor:(line,col)=>{$('cursor').textContent='Ln '+line+', Col '+col;}});
-let formatter;
-async function format(){
-  if(busy)return;
-  const before=editor.value;
-  try{
-    formatter ??= import('./vendor/ruff/ruff_fmt_web.js').then(async m=>{await m.default();return m;}).catch(e=>{formatter=null;throw e;});
-    const result=(await formatter).format(before);
-    if(editor.value!==before)return;
-    editor.value=result;status('Formatted');editor.focus();
-  }catch(e){status('Unable to format: '+String(e).slice(0,150),true);}
+import {createEditor,renderMarkdown} from './vendor/editor.js';
+import {MAX_TABS,MAX_CODE,MAX_CELLS,MAX_NOTEBOOK_SOURCE,MAX_FILES,LIMIT,INITIAL,validName,newCell,makeDoc,checkpoint,restore,importNotebook,exportNotebook,loadWorkspace,saveWorkspace,exportWorkspace,importWorkspace,bytesToBase64,isPNG} from './workspace.js';
+const $=id=>document.getElementById(id);
+const examples={data:'import pandas as pd\n\ndf = pd.DataFrame({"name": ["Alice", "Bob", "Charlie"], "score": [82, 67, 94]})\nprint(df.sort_values("score", ascending=False).to_string(index=False))',file:'import csv\n\nwith open("result.csv", "w", newline="") as f:\n    writer = csv.writer(f)\n    writer.writerows([["name", "score"], ["Alice", 82], ["Bob", 67]])\nprint("Created result.csv")',package:'import humanize\n\nprint(humanize.intcomma(1234567))'};
+const first=makeDoc('script','script.py',INITIAL);
+let ws={docs:[first],active:first.id},ready=false,saveTimer,formatter;
+const runtimes=new Map(),views=new Map();
+function ask(message,name=false){
+ const dialog=$('decision'),input=$('decision-input');if(dialog.open)return Promise.resolve(null);
+ $('decision-text').textContent=message;input.hidden=!name;input.value='';
+ return new Promise(resolve=>{
+  let result=null;
+  $('decision-ok').textContent=name?'Save':'Confirm';
+  $('decision-ok').onclick=()=>{result=name?input.value.trim()||'Checkpoint':true;dialog.close();};
+  $('decision-cancel').onclick=()=>dialog.close();
+  input.onkeydown=e=>{if(e.key==='Enter'){$('decision-ok').click();e.preventDefault();}};
+  dialog.addEventListener('close',()=>resolve(result),{once:true});
+  dialog.showModal();if(name)input.focus();else $('decision-cancel').focus();
+ });
 }
-$('format').onclick=format;
-$('open-code').onchange=async()=>{
-  const file=$('open-code').files[0];$('open-code').value='';
-  if(!file||busy)return;
-  if(file.size>MAX_CODE*4){status('Python file too large.',true);return;}
-  const code=await file.text();
-  if(code.length>MAX_CODE){status('Python file too large.',true);return;}
-  if(busy)return;editor.value=code;editor.focus();status('Opened '+file.name);
-};
-$('save-code').onclick=()=>{
-  const url=URL.createObjectURL(new Blob([editor.value],{type:'text/plain'}));
-  const a=document.createElement('a');a.href=url;a.download='script.py';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-};
-$('clear-output').onclick=()=>output('');
-$('jump-error').onclick=()=>editor.goto(errorAt);
-function markError(line){errorAt=line;editor.error(line);$('jump-error').hidden=!line;}
-function previewFile(f){
+const current=()=>ws.docs.find(d=>d.id===ws.active);
+const runtime=d=>{if(!runtimes.has(d.id))runtimes.set(d.id,{worker:null,busy:false,all:false,count:0,outputs:new Map(),urls:[],last:0,errorAt:0});return runtimes.get(d.id);};
+const running=()=>[...runtimes.values()].filter(r=>r.busy||r.all).length;
+const button=(label,fn,primary=false)=>{const b=document.createElement('button');b.className=primary?'':'secondary';b.textContent=label;b.onclick=fn;return b;};
+function download(name,content,type='application/json'){
+ const url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function saveSoon(){
+ if(!ready)return;clearTimeout(saveTimer);$('save-status').textContent='Saving locally…';
+ saveTimer=setTimeout(persist,200);
+}
+async function persist(){clearTimeout(saveTimer);if(!ready)return;try{await saveWorkspace(ws);$('save-status').textContent='Saved locally';}catch(e){$('save-status').textContent='Storage unavailable · back up manually';}}
+function status(d,msg,error=false){d.status=msg;d.error=error;if(current()===d)refresh();else tabs();saveSoon();}
+function revoke(r){r.urls.forEach(URL.revokeObjectURL);r.urls=[];}
+function stopKernel(d,message='Kernel restarted'){
+ const r=runtime(d);r.cancel?.();r.worker?.terminate();r.worker=null;r.busy=false;r.all=false;r.count=0;clearTimeout(r.timer);status(d,message);
+}
+function destroyDocView(d){
+ const v=views.get(d.id);if(!v)return;v.editor?.destroy();v.cells?.forEach(c=>c.editor?.destroy());v.host.remove();views.delete(d.id);
+}
+async function closeDoc(d){
+ if(!await ask('Close '+d.name+'? Back up or export it first if you want to keep it.'))return;
+ stopKernel(d,'Closed');revoke(runtime(d));runtimes.delete(d.id);destroyDocView(d);ws.docs=ws.docs.filter(x=>x!==d);
+ if(!ws.docs.length)ws.docs.push(makeDoc('script','script.py',INITIAL));
+ if(ws.active===d.id)ws.active=ws.docs[0].id;render();saveSoon();
+}
+function addDoc(d){
+ if(ws.docs.length>=MAX_TABS){status(current(),'Five-tab limit reached.',true);return false;}
+ ws.docs.push(d);ws.active=d.id;render();saveSoon();return true;
+}
+function tabs(){
+ const box=$('tabs');box.replaceChildren();
+ for(const d of ws.docs){
+  const r=runtime(d),wrap=document.createElement('div');wrap.className='doc-tab'+(d===current()?' active':'');
+  const tab=button((r.busy||r.all?'● ':'')+d.name,()=>{ws.active=d.id;render();saveSoon();});tab.setAttribute('role','tab');tab.setAttribute('aria-selected',String(d===current()));tab.title=d.name;
+  const close=button('×',()=>closeDoc(d));close.className='close-tab';close.setAttribute('aria-label','Close '+d.name);wrap.append(tab,close);box.append(wrap);
+ }
+ $('new-script').disabled=$('new-notebook').disabled=ws.docs.length>=MAX_TABS;
+}
+async function formatEditor(d,editor){
+ if(runtime(d).busy||runtime(d).all)return;const before=editor.value;
+ try{formatter??=import('./vendor/ruff/ruff_fmt_web.js').then(async m=>{await m.default();return m;}).catch(e=>{formatter=null;throw e;});const result=(await formatter).format(before);if(editor.value!==before)return;editor.value=result;status(d,'Formatted');editor.focus();}
+ catch(e){status(d,'Unable to format: '+String(e).slice(0,150),true);}
+}
+function scriptView(d){
+ const host=document.createElement('div');host.style.height='100%';
+ const editor=createEditor(host,d.code,{run:selected=>runScript(d,selected),format:()=>formatEditor(d,editor),cursor:(l,c)=>{if(current()===d)$('cursor').textContent='Ln '+l+', Col '+c;},change:code=>{d.code=code;saveSoon();}});
+ return {host,editor};
+}
+function markdownPreview(target,source){renderMarkdown(target,source);}
+function notebookView(d){
+ const host=document.createElement('div');host.className='notebook-cells';
+ const cells=new Map();
+ for(const c of d.cells){
+  const node=document.createElement('article');node.className='notebook-cell';const head=document.createElement('div');head.className='cell-head';
+  const label=document.createElement('span');label.className='cell-title';head.append(label);
+  const editorHost=document.createElement('div');editorHost.className='cell-editor';
+  const output=document.createElement('pre');output.className='cell-output';output.tabIndex=0;
+  const files=document.createElement('div');files.className='cell-files';
+  let editor=null;
+  if(c.type==='code'){
+   editor=createEditor(editorHost,c.code,{run:()=>runCell(d,c),format:()=>formatEditor(d,editor),allowChange:size=>size+d.cells.reduce((n,x)=>n+(x===c?0:x.code.length),0)<=MAX_NOTEBOOK_SOURCE,change:code=>{c.code=code;saveSoon();}});
+   head.append(button('Run',()=>runCell(d,c),true),button('Format',()=>formatEditor(d,editor)));
+   node.append(head,editorHost,output,files);
+  }else{
+   const input=document.createElement('textarea');input.value=c.code;input.setAttribute('aria-label','Markdown source');input.maxLength=Math.min(MAX_CODE,MAX_NOTEBOOK_SOURCE-d.cells.reduce((n,x)=>n+(x===c?0:x.code.length),0));
+   const preview=document.createElement('div');preview.className='cell-markdown';markdownPreview(preview,c.code);
+   input.hidden=!!c.code;preview.hidden=!input.hidden;input.oninput=()=>{c.code=input.value;markdownPreview(preview,c.code);saveSoon();};
+   const toggle=button(input.hidden?'Edit':'Preview',()=>{input.hidden=!input.hidden;preview.hidden=!input.hidden;toggle.textContent=input.hidden?'Edit':'Preview';if(!input.hidden)input.focus();});
+   head.append(toggle);node.append(head,input,preview);
+  }
+  const editStructure=(fn)=>{if(runtime(d).busy||runtime(d).all)return;fn();destroyDocView(d);if(current()===d)render();saveSoon();};
+  head.append(button('↑',()=>editStructure(()=>{let i=d.cells.indexOf(c);if(i>0)[d.cells[i-1],d.cells[i]]=[d.cells[i],d.cells[i-1]];})),button('↓',()=>editStructure(()=>{let i=d.cells.indexOf(c);if(i<d.cells.length-1)[d.cells[i+1],d.cells[i]]=[d.cells[i],d.cells[i+1]];})),button('×',()=>editStructure(()=>{d.cells=d.cells.filter(x=>x!==c);if(!d.cells.length)d.cells.push(newCell());})));
+  host.append(node);cells.set(c.id,{node,label,editor,output,files});
+ }
+ return {host,cells};
+}
+function view(d){if(!views.has(d.id))views.set(d.id,d.kind==='script'?scriptView(d):notebookView(d));return views.get(d.id);}
+function render(){
+ const d=current();$('doc-name').value=d.name;$('packages').value=d.packages;$('history-panel').hidden=true;
+ $('script-panel').hidden=$('script-output').hidden=d.kind!=='script';$('notebook-panel').hidden=d.kind!=='notebook';
+ const v=view(d);
+ if(d.kind==='script'){$('code').replaceChildren(v.host);$('cursor').textContent='Python 3 · 4 spaces';}
+ else $('cells').replaceChildren(v.host);
+ tabs();refresh();
+}
+function refresh(){
+ const d=current(),r=runtime(d),busy=r.busy||r.all;revoke(r);
+ $('status').textContent=d.status;$('status').dataset.error=String(d.error);
+ $('run').disabled=busy;$('stop').disabled=!busy;$('reset').disabled=busy;$('format').disabled=busy;$('open-code').disabled=busy;
+ $('files').disabled=busy;$('clear-files').disabled=busy||!d.files.length;$('file-list').textContent=d.files.length?d.files.map(f=>f.name).join(', '):'No files';
+ $('packages').disabled=busy;$('checkpoint').disabled=busy;
+ $('run-all').disabled=busy;$('stop-notebook').disabled=!busy;$('restart-kernel').disabled=busy;
+ $('add-code').disabled=$('add-markdown').disabled=busy||d.cells.length>=MAX_CELLS;
+ $('kernel-status').textContent=d.status+(!busy?(r.worker?' · kernel retained':' · kernel not started'):'');
+ if(d.kind==='script'){
+  $('output').textContent=d.output||'(No output)';$('copy').disabled=!d.output;$('jump-error').hidden=!r.errorAt;
+  const target=$('downloads');target.replaceChildren();showFiles(r.outputs.get('script')||[],target,r);$('exports').hidden=!target.childElementCount;
+ }else {
+  const v=view(d);for(const c of d.cells){const item=v.cells.get(c.id);if(!item)continue;
+   item.label.textContent=c.type==='markdown'?'Markdown':'['+(c.count??' ')+'] Code';
+   item.node.querySelectorAll('button').forEach(b=>b.disabled=busy);
+   if(c.type==='code'){item.output.textContent=c.output;item.output.hidden=!c.output;item.output.classList.toggle('error',c.error);item.files.replaceChildren();const generated=r.outputs.get(c.id)||[];showFiles(generated,item.files,r);for(const image of c.images||[]){if(!generated.some(f=>f.name===image.name)){const bytes=Uint8Array.from(atob(image.data),x=>x.charCodeAt(0));previewFile({name:image.name,bytes},item.files,r.urls);}}}
+  }
+ }
+ tabs();
+}
+function refreshOutput(d,c){
+ if(current()!==d)return;
+ if(c){const item=view(d).cells.get(c.id);if(item){item.output.textContent=c.output;item.output.hidden=!c.output;}}
+ else {$('output').textContent=d.output||'(No output)';$('copy').disabled=!d.output;}
+}
+function packagesFor(d){const p=d.packages.split(',').map(s=>s.trim()).filter(Boolean);if(p.length>10||p.some(s=>!/^[a-zA-Z0-9][a-zA-Z0-9_.-]*(?:==[a-zA-Z0-9][a-zA-Z0-9_.+-]*)?$/.test(s)))throw Error('Use up to 10 package names or name==version.');return p;}
+function outputFiles(list){
+ let size=0;return (Array.isArray(list)?list:[]).slice(0,MAX_FILES).filter(f=>{if(!f||!validName(f.name)||!(f.bytes instanceof Uint8Array)||size+f.bytes.byteLength>LIMIT)return false;size+=f.bytes.byteLength;return true;});
+}
+function showFiles(list,target,r){
+ for(const f of list){target.append(button('Download '+f.name,()=>download(f.name,f.bytes,'application/octet-stream')));previewFile(f,target,r.urls);}
+}
+function ensureKernel(d){
+ const r=runtime(d);if(r.worker)return;
+ // Keep at most two idle/live notebook kernels; evict the least recently used idle kernel.
+ if(d.kind==='notebook'){
+  const kernels=ws.docs.filter(x=>x!==d&&x.kind==='notebook'&&runtime(x).worker);
+  if(kernels.length>=2){const idle=kernels.filter(x=>!runtime(x).busy&&!runtime(x).all).sort((a,b)=>runtime(a).last-runtime(b).last);if(!idle.length)throw Error('Two notebook kernels are busy.');stopKernel(idle[0],'Kernel released to save memory · rerun cells');}
+ }
+ r.worker=new Worker('/runner.js');r.fresh=true;r.count=0;
+}
+async function execute(d,code,c=null,offset=0){
+ const r=runtime(d);if(r.busy||(!r.all&&running()>=2)){status(d,'Two executions maximum; stop or finish another run.',true);return false;}
+ if(!code.trim()||code.length>MAX_CODE){status(d,'Enter 1–100,000 characters of Python.',true);return false;}
+ let packages;try{packages=packagesFor(d);checkpoint(d);}catch(e){status(d,String(e),true);return false;}
+ r.busy=true;r.errorAt=0;r.last=Date.now();r.outputs.delete(c?.id||'script');revoke(r);
+ if(c){c.output='';c.error=false;c.images=[];}else{d.output='';view(d).editor.error(0);}
+ status(d,'Loading Python and packages…');
+ return new Promise(async resolve=>{
+  let complete=false,executing=false,started=0;
+  const done=(msg,error=false,kill=false)=>{
+   if(complete)return;complete=true;clearTimeout(r.timer);r.cancel=null;r.busy=false;
+   if(kill||d.kind==='script'){r.worker?.terminate();r.worker=null;if(kill)r.count=0;}
+   r.last=Date.now();status(d,msg,error);resolve(!error);
+  };
+  r.cancel=()=>done('Stopped · kernel cleared',true,true);
+  try{
+   ensureKernel(d);const w=r.worker;
+   const input=r.fresh?await Promise.all(d.files.map(async f=>({name:f.name,bytes:await f.arrayBuffer()}))):[];
+   if(complete||r.worker!==w)return;r.fresh=false;
+   r.timer=setTimeout(()=>done('Runtime or package load timed out',true,true),120000);
+   w.onerror=()=>done('Python runtime failed to load',true,true);
+   w.onmessage=({data:m})=>{
+    if(complete||!m||typeof m!=='object')return;
+    if(m.type==='executing'&&!executing){executing=true;started=performance.now();if(c)c.count=++r.count;clearTimeout(r.timer);status(d,'Running…');r.timer=setTimeout(()=>done('Execution timed out · kernel cleared',true,true),30000);}
+    else if(m.type==='output'){if(c)c.output=String(m.output||'').slice(0,64000);else d.output=String(m.output||'').slice(0,64000);refreshOutput(d,c);}
+    else if(m.type==='done'){
+     const error=typeof m.error==='string'?m.error.slice(0,12000):'',text=(String(m.output||'').slice(0,64000)+(m.truncated?'\n[Output truncated]':'')+(error?'\n'+error:'')).slice(0,64000);
+     if(c){c.output=text;c.error=!!error;}else d.output=text;
+     const ed=c?views.get(d.id)?.cells.get(c.id)?.editor:views.get(d.id)?.editor;
+     if(error&&ed&&(ed.value===code||(!c&&offset))){const lines=[...error.matchAll(/File "<(?:exec|string)>", line (\d+)/g)];if(lines.length){const line=Number(lines.at(-1)[1])+offset;ed.error(line);if(!c)r.errorAt=line;}}
+     r.outputs.set(c?.id||'script',outputFiles(m.exports));
+     // Bound retained downloadable output across cells, separately from saved notebook text.
+     let retained=[...r.outputs.values()].flat().reduce((n,f)=>n+f.bytes.byteLength,0);
+     for(const [key,list] of r.outputs){if(retained<=10*1024*1024)break;retained-=list.reduce((n,f)=>n+f.bytes.byteLength,0);r.outputs.delete(key);}
+     if(c){
+      c.images=outputFiles(m.exports).filter(f=>/\.png$/i.test(f.name)&&f.bytes.length<=1024*1024&&isPNG(f.bytes)).slice(0,5).map(f=>({name:f.name,data:bytesToBase64(f.bytes)}));
+      let total=d.cells.reduce((n,x)=>n+(x.images||[]).reduce((a,i)=>a+i.data.length,0),0);
+      for(const x of d.cells){if(total<=7*1024*1024)break;if(x===c)continue;total-=(x.images||[]).reduce((a,i)=>a+i.data.length,0);x.images=[];}
+     }
+     done((error?'Python error':'Finished')+(executing?' · '+((performance.now()-started)/1000).toFixed(2)+'s':'')+(m.skipped?' · some files exceeded export limits':''),!!error,!!m.fatal);
+    }
+   };
+   w.postMessage({code,packages,files:input,persistent:d.kind==='notebook'},input.map(f=>f.bytes));
+  }catch(e){done(String(e).slice(0,200),true,true);}
+ });
+}
+function runScript(d,selected=false){const s=view(d).editor.selection(),use=selected===true&&s.text.trim();return execute(d,use?s.text:d.code,null,use?s.line-1:0);}
+function runCell(d,c){if(c.type!=='code')return;view(d).cells.get(c.id)?.editor.error(0);return execute(d,c.code,c);}
+async function runAll(d){
+ const r=runtime(d);if(r.busy||r.all||running()>=2)return;r.all=true;refresh();
+ for(const c of d.cells){if(!r.all)break;if(c.type==='code'&&c.code.trim()&&!(await runCell(d,c)))break;}
+ r.all=false;refresh();saveSoon();
+}
+function changeFiles(d,files){if(runtime(d).worker&&d.kind==='notebook')stopKernel(d,'Files changed · kernel restarted');d.files=files;refresh();saveSoon();}
+$('new-script').onclick=()=>addDoc(makeDoc('script','script-'+(ws.docs.length+1)+'.py'));
+$('new-notebook').onclick=()=>addDoc(makeDoc('notebook','notebook-'+(ws.docs.length+1)+'.ipynb'));
+$('doc-name').onchange=()=>{const d=current(),name=$('doc-name').value.trim();if(validName(name)){d.name=name;tabs();saveSoon();}else $('doc-name').value=d.name;};
+$('packages').oninput=()=>{current().packages=$('packages').value;saveSoon();};
+$('files').onchange=()=>{const d=current(),selected=[...$('files').files];$('files').value='';const next=[...d.files.filter(f=>!selected.some(s=>s.name===f.name)),...selected];if(next.length>MAX_FILES||next.reduce((n,f)=>n+f.size,0)>LIMIT||next.some(f=>!validName(f.name))){status(d,'Use up to 20 files, 5 MiB total.',true);return;}changeFiles(d,next);};
+$('clear-files').onclick=()=>changeFiles(current(),[]);
+$('run').onclick=()=>runScript(current());$('stop').onclick=()=>stopKernel(current(),'Stopped');
+$('format').onclick=()=>formatEditor(current(),view(current()).editor);
+$('reset').onclick=()=>{const d=current();checkpoint(d);view(d).editor.value=INITIAL;d.packages='';d.files=[];d.output='';runtime(d).outputs.clear();runtime(d).errorAt=0;view(d).editor.error(0);status(d,'Reset · ready');$('packages').value='';};
+$('open-code').onchange=async()=>{const d=current(),f=$('open-code').files[0];$('open-code').value='';if(!f)return;if(f.size>MAX_CODE*4)return status(d,'Python file too large',true);const code=await f.text();if(code.length>MAX_CODE)return status(d,'Python file too large',true);if(!ws.docs.includes(d)||runtime(d).busy)return;checkpoint(d);view(d).editor.value=code;status(d,'Opened '+f.name);};
+$('save-code').onclick=()=>{const d=current();download(d.name.endsWith('.py')?d.name:d.name+'.py',d.code,'text/plain');};
+$('copy').onclick=async()=>{const d=current();try{await navigator.clipboard.writeText(d.output);status(d,'Copied output');}catch{status(d,'Clipboard unavailable; select and copy output.',true);}};
+$('clear-output').onclick=()=>{current().output='';refresh();saveSoon();};
+$('jump-error').onclick=()=>view(current()).editor.goto(runtime(current()).errorAt);
+for(const b of document.querySelectorAll('[data-example]'))b.onclick=()=>{const d=current();if(runtime(d).busy||runtime(d).all)return;if(d.kind==='script'){checkpoint(d);view(d).editor.value=examples[b.dataset.example];}else {if(d.cells.length>=MAX_CELLS||d.cells.reduce((n,c)=>n+c.code.length,0)+examples[b.dataset.example].length>MAX_NOTEBOOK_SOURCE)return;d.cells.push(newCell('code',examples[b.dataset.example]));destroyDocView(d);render();}d.packages=b.dataset.example==='package'?'humanize==4.12.3':'';$('packages').value=d.packages;saveSoon();};
+$('run-all').onclick=()=>runAll(current());$('stop-notebook').onclick=()=>stopKernel(current(),'Stopped · kernel cleared');$('restart-kernel').onclick=()=>stopKernel(current());
+$('save-notebook').onclick=()=>{const d=current();download(d.name.endsWith('.ipynb')?d.name:d.name+'.ipynb',JSON.stringify(exportNotebook(d),null,1));};
+for(const type of ['code','markdown'])$('add-'+type).onclick=()=>{const d=current();if(d.cells.length>=MAX_CELLS||runtime(d).busy||runtime(d).all)return;d.cells.push(newCell(type));destroyDocView(d);render();saveSoon();};
+$('checkpoint').onclick=async()=>{const d=current(),name=await ask('Name this checkpoint',true);if(name===null)return;try{checkpoint(d,name.trim()||'Checkpoint');saveSoon();if(!$('history-panel').hidden)history();}catch(e){status(d,String(e),true);}};
+function showDiff(before,after){
+ const target=$('diff');target.replaceChildren();const a=before.split('\n'),b=after.split('\n');let start=0,end=0;
+ while(start<Math.min(a.length,b.length)&&a[start]===b[start])start++;
+ while(end<Math.min(a.length-start,b.length-start)&&a[a.length-1-end]===b[b.length-1-end])end++;
+ const line=(text,cls='')=>{const el=document.createElement('div');el.textContent=text;el.className=cls;target.append(el);};
+ if(before===after){line('No source changes.');return;}
+ if(start>3)line('… '+(start-3)+' unchanged lines');
+ a.slice(Math.max(0,start-3),start).forEach(x=>line('  '+x));
+ a.slice(start,a.length-end).slice(0,500).forEach(x=>line('- '+x,'diff-remove'));
+ b.slice(start,b.length-end).slice(0,500).forEach(x=>line('+ '+x,'diff-add'));
+ a.slice(a.length-end,a.length-end+3).forEach(x=>line('  '+x));
+ if(a.length-start-end>500||b.length-start-end>500)line('… comparison truncated');
+ if(end>3)line('… '+(end-3)+' unchanged lines');
+}
+function history(){
+ const d=current(),target=$('versions');$('history-panel').hidden=false;$('diff').hidden=true;target.replaceChildren();
+ if(!d.versions.length){target.textContent='Run a script or save a checkpoint to start history.';return;}
+ for(const v of [...d.versions].reverse()){
+  const row=document.createElement('div');row.className='version-row';const label=document.createElement('span');label.className='version-label';label.textContent=(v.name||'Automatic')+' · '+new Date(v.at).toLocaleString();
+  row.append(label,button('Compare',()=>{const before=d.kind==='script'?v.snap.code:v.snap.cells.map(c=>c.code).join('\n\n'),after=d.kind==='script'?d.code:d.cells.map(c=>c.code).join('\n\n');showDiff(before,after);$('diff').hidden=false;}),button('Open copy',()=>{const copy=makeDoc(d.kind,'copy-'+d.name);copy.code=v.snap.code;copy.packages=v.snap.packages;copy.cells=v.snap.cells.map(c=>({...newCell(c.type,c.code)}));addDoc(copy);}),button('Restore',async()=>{if(runtime(d).busy||runtime(d).all)return;if(!await ask('Restore this version? Current source will be checkpointed.'))return;stopKernel(d);runtime(d).outputs.clear();d.output='';restore(d,v);destroyDocView(d);render();saveSoon();}),button('Delete',async()=>{if(!await ask('Delete this checkpoint?'))return;d.versions=d.versions.filter(x=>x!==v);history();saveSoon();}));target.append(row);
+ }
+}
+$('history').onclick=history;$('close-history').onclick=()=>$('history-panel').hidden=true;
+$('backup').onclick=async()=>{try{download('littletools-python-workspace.json',JSON.stringify(await exportWorkspace(ws)));}catch(e){status(current(),String(e),true);}};
+$('import-doc').onchange=async()=>{const f=$('import-doc').files[0];$('import-doc').value='';if(!f)return;try{
+ if(f.size>(f.name.endsWith('.json')?100:20)*1024*1024)throw Error('Import too large.');
+ const text=await f.text();
+ if(f.name.endsWith('.py')){if(text.length>MAX_CODE)throw Error('Python file too large.');addDoc(makeDoc('script',f.name,text));}
+ else if(f.name.endsWith('.ipynb'))addDoc(importNotebook(JSON.parse(text),f.name));
+ else{const next=importWorkspace(JSON.parse(text));if(!await ask('Replace current workspace with this backup?'))return;if(running())throw Error('Stop current executions first.');for(const d of ws.docs){stopKernel(d);revoke(runtime(d));destroyDocView(d);}runtimes.clear();ws=next;render();saveSoon();}
+ }catch(e){status(current(),String(e).slice(0,200),true);}};
+const resize=()=>{if(parent!==window)parent.postMessage({type:'littletools:height',height:Math.ceil(document.querySelector('main').getBoundingClientRect().height)+8},'https://tools.chriscyanya.com');};
+new ResizeObserver(resize).observe(document.querySelector('main'));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')persist();});
+try{ws=(await loadWorkspace())||ws;$('save-status').textContent='Saved locally';}catch(e){$('save-status').textContent='Storage unavailable · back up manually';}
+ready=true;render();resize();
+function previewFile(f,target,urls){
   if(/\.png$/i.test(f.name)&&f.bytes.length>=24&&[137,80,78,71,13,10,26,10].every((b,i)=>f.bytes[i]===b)){
     const dimensions=new DataView(f.bytes.buffer,f.bytes.byteOffset,f.bytes.byteLength);
     const w=dimensions.getUint32(16),h=dimensions.getUint32(20);
     if(!w||!h||w*h>16000000)return;
     const url=URL.createObjectURL(new Blob([f.bytes],{type:'image/png'}));urls.push(url);
-    const img=document.createElement('img');img.className='preview';img.alt=f.name;img.src=url;$('downloads').append(img);
+    const img=document.createElement('img');img.className='preview';img.alt=f.name;img.src=url;target.append(img);
   }else if(/\.csv$/i.test(f.name)){
     const raw=new TextDecoder().decode(f.bytes.slice(0,32768)),rows=[];let row=[],cell='',quoted=false;
     for(let i=0;i<raw.length&&rows.length<10;i++){
@@ -58,96 +277,6 @@ function previewFile(f){
     const title=document.createElement('p');title.className='muted';title.textContent=f.name+' · preview (up to 10 rows, 12 columns)';wrap.append(title);
     const table=document.createElement('table');
     for(const values of rows){const tr=table.insertRow();for(const value of values.slice(0,12))tr.insertCell().textContent=value.slice(0,500);}
-    wrap.append(table);$('downloads').append(wrap);
+    wrap.append(table);target.append(wrap);
   }
 }
-const status = (message, error = false) => { $('status').textContent = message; $('status').dataset.error = String(error); };
-function clearDownloads() {
-  urls.forEach(URL.revokeObjectURL); urls = [];
-  $('downloads').replaceChildren(); $('exports').hidden = true;
-}
-function setBusy(value) {
-  busy = value; $('run').disabled = value; $('stop').disabled = !value;
-  $('reset').disabled = value; $('format').disabled=value; $('open-code').disabled=value; $('files').disabled = value; $('clear-files').disabled = value || !files.length;
-}
-function finish(message, error = false) {
-  runId++; clearTimeout(timer); worker?.terminate(); worker = null; setBusy(false); status(message,error);
-}
-function output(text) {
-  $('output').textContent = text || '(No output)';
-  $('copy').disabled = !text;
-}
-function fileName(name) { return typeof name === 'string' && name.length > 0 && name.length <= 200 && !/[\/\\\x00-\x1f]/.test(name) && !['.','..'].includes(name); }
-function fileList() {
-  $('file-list').textContent = files.length ? files.map(f => f.name).join(', ') : 'No files';
-  $('clear-files').disabled = busy || !files.length;
-}
-$('files').addEventListener('change', () => {
-  const selected = [...$('files').files]; $('files').value = '';
-  const next = [...files.filter(f => !selected.some(s => s.name === f.name)), ...selected];
-  if (next.length > MAX_FILES || next.reduce((n,f) => n + f.size,0) > LIMIT || next.some(f => !fileName(f.name))) {
-    status('Use up to 20 files, 5 MiB total, with ordinary file names.',true); return;
-  }
-  files = next; fileList();
-});
-$('clear-files').onclick = () => { files=[]; fileList(); };
-$('reset').onclick = () => { editor.value=initial; markError(0); $('packages').value=''; files=[]; fileList(); clearDownloads(); output(''); status('Reset · ready'); };
-for (const b of document.querySelectorAll('[data-example]')) b.onclick = () => {
-  if (busy) return;
-  editor.value = examples[b.dataset.example]; markError(0);
-  $('packages').value = b.dataset.example === 'package' ? 'humanize==4.12.3' : '';
-  editor.focus();
-};
-$('stop').onclick = () => { if (busy) { output('Stopped. Run again to start clean.'); finish('Stopped'); } };
-$('copy').onclick = async () => {
-  try { await navigator.clipboard.writeText($('output').textContent); status('Copied output'); }
-  catch { status('Clipboard unavailable; select the output and copy it.',true); }
-};
-async function run(selected = false) {
-  if (busy) return;
-  const selection=editor.selection(); const useSelection=selected===true&&!!selection.text.trim(); const source=editor.value; const code=useSelection?selection.text:source;
-  const packages = $('packages').value.split(',').map(s=>s.trim()).filter(Boolean);
-  if (!code.trim() || code.length > MAX_CODE || packages.length > 10 || packages.some(p => !/^[a-zA-Z0-9][a-zA-Z0-9_.-]*(?:==[a-zA-Z0-9][a-zA-Z0-9_.+-]*)?$/.test(p))) {
-    status('Enter Python (up to 100,000 characters) and up to 10 package names or name==version.',true); return;
-  }
-  clearDownloads(); output(''); markError(0); setBusy(true); status('Loading Python and packages…');
-  const id = ++runId;
-  let executing = false;
-  try {
-    const input = await Promise.all(files.map(async f=>({name:f.name,bytes:await f.arrayBuffer()})));
-    if (runId !== id) return;
-    worker = new Worker('/runner.js');
-    timer = setTimeout(()=>finish('Runtime or package load timed out. Try again.',true),120000);
-    worker.onerror = () => finish('Python runtime failed to load. Check your network and try again.',true);
-    worker.onmessage = ({data:r}) => {
-      if (runId !== id || !r || typeof r !== 'object') return;
-      if (r.type === 'executing' && !executing) {
-        executing = true; started=performance.now();
-        clearTimeout(timer); status('Running…');
-        timer = setTimeout(()=>{output('Execution stopped after 30 seconds.');finish('Timed out',true);},30000);
-      } else if (r.type === 'output') {
-        output(typeof r.output==='string'?r.output.slice(0,64000):'');
-      } else if (r.type === 'done') {
-        const error = typeof r.error === 'string' ? r.error.slice(0,12000) : '';
-        output((typeof r.output === 'string' ? r.output.slice(0,64000) : '') + (r.truncated ? '\n[Output truncated]\n' : '') + (error ? '\n' + error : ''));
-        if(error&&editor.value===source){const matches=[...error.matchAll(/File "<(?:exec|string)>", line (\d+)/g)];if(matches.length)markError(Number(matches.at(-1)[1])+(useSelection?selection.line-1:0));}
-        let size=0, count=0;
-        for (const f of Array.isArray(r.exports) ? r.exports.slice(0,MAX_FILES) : []) {
-          if (!f || !fileName(f.name) || !(f.bytes instanceof Uint8Array) || size+f.bytes.byteLength>LIMIT) continue;
-          size+=f.bytes.byteLength; count++;
-          const url=URL.createObjectURL(new Blob([f.bytes],{type:'application/octet-stream'}));urls.push(url);
-          const b=document.createElement('button'); b.className='secondary';b.textContent='Download '+f.name;
-          b.onclick=()=>{const a=document.createElement('a');a.href=url;a.download=f.name;a.click();};
-          $('downloads').append(b); previewFile(f);
-        }
-        $('exports').hidden=!count;
-        finish((error ? 'Python error' : 'Finished') + (executing?' · '+((performance.now()-started)/1000).toFixed(2)+'s':'') + (r.skipped ? ' · some files exceeded export limits' : ''),!!error);
-      }
-    };
-    worker.postMessage({code,packages,files:input},input.map(f=>f.bytes));
-  } catch(e) { if (runId === id) finish(String(e).slice(0,200),true); }
-}
-$('run').onclick=()=>run(false);
-const resize = () => parent.postMessage({type:'littletools:height',height:Math.ceil(document.querySelector('main').getBoundingClientRect().height)+8},'https://tools.chriscyanya.com');
-new ResizeObserver(resize).observe(document.querySelector('main'));
-resize();

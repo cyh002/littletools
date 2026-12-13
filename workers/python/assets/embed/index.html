@@ -9,6 +9,10 @@
 </head>
 <body>
 <main>
+<div class="toolbar workspace-bar"><div id="tabs" role="tablist" aria-label="Python documents"></div><button id="new-script" class="secondary">+ Script</button><button id="new-notebook" class="secondary">+ Notebook</button></div>
+<div class="toolbar workspace-actions"><input id="doc-name" aria-label="Document name" type="text" maxlength="100"><button id="checkpoint" class="secondary">Checkpoint</button><button id="history" class="secondary">History</button><label class="file-picker">Import <input id="import-doc" type="file" accept=".py,.ipynb,.json"></label><button id="backup" class="secondary">Backup workspace</button><span id="save-status" class="muted">Loading local workspace…</span></div>
+<section id="history-panel" hidden><div class="toolbar"><h2>Version history</h2><button id="close-history" class="secondary">Close</button></div><div id="versions"></div><pre id="diff" hidden></pre></section>
+<div id="script-panel">
 <div class="toolbar">
 <button id="run" title="Ctrl / Cmd + Enter">Run <kbd>Ctrl + Enter</kbd></button><button id="stop" disabled>Stop</button>
 <button id="format" class="secondary" title="Shift + Alt + F">Format</button>
@@ -18,6 +22,8 @@
 </div>
 <div id="editor-shell"><div id="code"></div></div>
 <div class="editor-meta"><span>Python 3 · 4 spaces · Shift + Enter runs selection</span><span id="cursor">Ln 1, Col 1</span></div>
+</div>
+<section id="notebook-panel" hidden><div class="toolbar"><button id="run-all">Run all</button><button id="stop-notebook" class="secondary" disabled>Stop</button><button id="restart-kernel" class="secondary">Restart kernel</button><button id="save-notebook" class="secondary">Save .ipynb</button><span id="kernel-status" class="muted">Kernel not started</span></div><div id="cells"></div><div class="toolbar"><button id="add-code" class="secondary">+ Code</button><button id="add-markdown" class="secondary">+ Markdown</button></div></section>
 <div class="toolbar files"><label class="file-picker">Add files <input type="file" id="files" multiple></label><span id="file-list" class="muted">No files</span><button class="secondary" id="clear-files" disabled>Clear files</button></div>
 <details><summary>Packages and examples</summary>
 <label for="packages">Additional PyPI packages (comma separated, optional)</label>
@@ -25,9 +31,10 @@
 <p class="muted">Supported imports are loaded automatically. Compatible PyPI wheels only. Packages run code; use trusted packages and synthetic data. First run downloads the runtime.</p>
 <div class="toolbar"><button class="secondary" data-example="data">Pandas</button><button class="secondary" data-example="file">Create CSV</button><button class="secondary" data-example="package">PyPI package</button></div>
 </details>
-<div class="toolbar output-head"><h2>Console</h2><div class="toolbar"><button id="jump-error" class="secondary" hidden>Go to error</button><button id="clear-output" class="secondary">Clear</button><button id="copy" class="secondary" disabled>Copy output</button></div></div>
+<section id="script-output"><div class="toolbar output-head"><h2>Console</h2><div class="toolbar"><button id="jump-error" class="secondary" hidden>Go to error</button><button id="clear-output" class="secondary">Clear</button><button id="copy" class="secondary" disabled>Copy output</button></div></div>
 <pre id="output" tabindex="0" aria-live="polite">Run the script to see output.</pre>
 <section id="exports" hidden><h2>Generated files</h2><div id="downloads"></div></section>
-<p class="muted">Each run starts clean. Files are temporary; save any generated files before running again. No server-side Python. Network access is limited to runtime and package hosts. Do not run untrusted code or upload secrets.</p>
+</section><p class="muted">Scripts run fresh; notebook variables persist until kernel restart or reload. Files and documents are saved locally in this browser; back up important work. Files are temporary; save any generated files before running again. No server-side Python. Network access is limited to runtime and package hosts. Do not run untrusted code or upload secrets.</p>
+<dialog id="decision"><div class="dialog-content"><h2 id="decision-text"></h2><input id="decision-input" aria-label="Checkpoint name" type="text" maxlength="80" hidden><div class="toolbar"><button id="decision-cancel" class="secondary">Cancel</button><button id="decision-ok">Confirm</button></div></div></dialog>
 </main>
 </body></html>

@@ -11,7 +11,7 @@ const csp = path => headers.split('\n').find((line,i,all)=>line.includes('Conten
 const server = createServer(async (req,res)=>{
   try {
     const path = new URL(req.url,'http://localhost').pathname;
-    if (!['/embed/','/embed/app.js','/embed/style.css','/runner.js','/embed/vendor/editor.js','/embed/vendor/ruff/ruff_fmt_web.js','/embed/vendor/ruff/ruff_fmt_bg.js','/embed/vendor/ruff/ruff_fmt_bg.wasm'].includes(path)) {res.writeHead(404);res.end();return;}
+    if (!['/embed/','/embed/app.js','/embed/workspace.js','/embed/style.css','/runner.js','/embed/vendor/editor.js','/embed/vendor/ruff/ruff_fmt_web.js','/embed/vendor/ruff/ruff_fmt_bg.js','/embed/vendor/ruff/ruff_fmt_bg.wasm'].includes(path)) {res.writeHead(404);res.end();return;}
     const file=resolve(root,'.'+(path.endsWith('/')?path+'index.html':path));
     const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.wasm':'application/wasm'}[extname(file)];
     const policy=path==='/runner.js'?csp('/runner.js'):csp('/embed/*');
@@ -56,5 +56,59 @@ try {
   await code.fill('print("recovered")');await run.click();await wait('Finished');assert.match(await output.textContent(),/recovered/);
   await page.setViewportSize({width:1280,height:900});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  // Tabs, local persistence, notebook kernel and notebook round-trip.
+  await page.locator('#new-notebook').click();
+  const cells=page.locator('#cells .cm-content');
+  await cells.first().fill('x = 41');
+  await cells.first().press('Control+Enter');
+  await page.waitForFunction(()=>document.querySelector('#kernel-status').textContent.startsWith('Finished'),null,{timeout:145000});
+  await page.locator('#add-code').click();
+  await cells.nth(1).fill('print(x + 1)');
+  await cells.nth(1).press('Shift+Enter');
+  await page.waitForFunction(()=>document.querySelectorAll('.cell-output')[1]?.textContent.includes('42'),null,{timeout:145000});
+  assert.ok(await page.locator('#cells .cm-lineNumbers').count()===2);
+  await page.locator('#add-markdown').click();
+  await page.getByLabel('Markdown source').fill('# Notes');
+  await page.locator('.notebook-cell').last().getByRole('button',{name:'Preview'}).click();
+  assert.equal(await page.locator('.cell-markdown h1').textContent(),'Notes');
+  const nb=page.waitForEvent('download');await page.locator('#save-notebook').click();
+  const notebook=JSON.parse(await readFile(await (await nb).path(),'utf8'));
+  assert.equal(notebook.nbformat,4);assert.equal(notebook.cells[1].source,'print(x + 1)');
+  assert.match(notebook.cells[1].outputs[0].text,/42/);
+  await page.locator('#tabs [role=tab]').first().click();assert.match(await code.innerText(),/recovered/);
+  await page.locator('#history').click();assert.ok(await page.locator('.version-row').count()>0);
+  await page.locator('#tabs [role=tab]').nth(1).click();
+  await page.waitForFunction(()=>document.querySelector('#save-status').textContent==='Saved locally');
+  await page.reload();await page.waitForSelector('#cells .cm-content');assert.match(await page.locator('#cells .cm-content').nth(1).innerText(),/print\(x \+ 1\)/);
+  assert.match(await page.locator('.cell-output').nth(1).textContent(),/42/);
+  await page.locator('#restart-kernel').click();
+  await page.locator('#cells .cm-content').nth(1).press('Control+Enter');
+  await page.waitForFunction(()=>document.querySelector('#kernel-status').textContent.startsWith('Python error'),null,{timeout:145000});
+  assert.match(await page.locator('.cell-output').nth(1).textContent(),/NameError/);
+  await page.locator('#run-all').click();
+  await page.waitForFunction(()=>document.querySelector('#kernel-status').textContent.startsWith('Finished')&&document.querySelectorAll('.cell-output')[1]?.textContent.includes('42')&&!document.querySelector('#run-all').disabled,null,{timeout:145000});
+  await page.locator('#add-code').click();
+  await page.locator('#cells .cm-content').nth(2).fill('import matplotlib.pyplot as plt\nplt.plot([1, 3, 2])');
+  await page.locator('#cells .cm-content').nth(2).press('Control+Enter');
+  await page.waitForSelector('.cell-files img',{timeout:145000});
+  await page.waitForFunction(()=>!document.querySelector('#run-all').disabled);
+  const plotNotebook=page.waitForEvent('download');await page.locator('#save-notebook').click();
+  const withPlot=JSON.parse(await readFile(await (await plotNotebook).path(),'utf8'));
+  assert.ok(withPlot.cells.at(-1).outputs.some(o=>o.data?.['image/png']));
+  await page.locator('#tabs [role=tab]').first().click();
+  await page.locator('#checkpoint').click();await page.getByLabel('Checkpoint name').fill('Known working');await page.locator('#decision-ok').click();
+  await code.fill('print("changed")');await page.locator('#history').click();
+  const version=page.locator('.version-row').filter({hasText:'Known working'});
+  await version.getByRole('button',{name:'Compare'}).click();assert.match(await page.locator('#diff').textContent(),/changed/);
+  await version.getByRole('button',{name:'Restore'}).click();await page.locator('#decision-ok').click();
+  assert.match(await code.innerText(),/recovered/);
+  await page.locator('#new-script').click();
+  await code.fill('import time\ntime.sleep(2)\nprint("first independent run")');await run.click();
+  await page.locator('#new-script').click();await code.fill('print("second independent run")');await run.click();await wait('Finished');assert.match(await output.textContent(),/second independent run/);
+  await page.locator('#tabs [role=tab]').nth(2).click();await wait('Finished');assert.match(await output.textContent(),/first independent run/);
+  await page.locator('#new-notebook').click();assert.equal(await page.locator('#tabs [role=tab]').count(),5);assert.equal(await page.locator('#new-script').isDisabled(),true);
+  await page.locator('#tabs [role=tab]').nth(1).click();await page.waitForFunction(()=>document.querySelector('#save-status').textContent==='Saved locally');
+  await page.reload();await page.waitForSelector('.cell-files img');assert.equal(await page.locator('#tabs [role=tab]').count(),5);
+  console.log('Notebook persistence, kernel, plot, export, history and independent executions passed');
   console.log('Python browser tests passed: '+browserType.name());
 } finally {await browser.close();await new Promise(r=>server.close(r));}

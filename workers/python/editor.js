@@ -1,3 +1,4 @@
+import {marked} from 'marked';
 import {basicSetup} from 'codemirror';
 import {EditorView, keymap, Decoration} from '@codemirror/view';
 import {EditorState, StateEffect, StateField, Prec} from '@codemirror/state';
@@ -30,7 +31,7 @@ const colors = HighlightStyle.define([
 ]);
 export function createEditor(parent, initial, actions) {
   const view = new EditorView({parent,state:EditorState.create({doc:initial,extensions:[
-    basicSetup, python(), indentUnit.of('    '), EditorState.tabSize.of(4),
+    basicSetup, EditorState.changeFilter.of(tr=>tr.newDoc.length<=100000&&(actions.allowChange?.(tr.newDoc.length)??true)), python(), indentUnit.of('    '), EditorState.tabSize.of(4),
     syntaxHighlighting(colors), errorLine,
     EditorView.contentAttributes.of({'aria-label':'Python code','spellcheck':'false','autocapitalize':'off','autocomplete':'off'}),
     Prec.highest(keymap.of([
@@ -53,11 +54,15 @@ export function createEditor(parent, initial, actions) {
     EditorView.updateListener.of(u=>{
       if(u.docChanged||u.selectionSet){
         const pos=u.state.selection.main.head, line=u.state.doc.lineAt(pos);
-        actions.cursor(line.number,pos-line.from+1);
+        actions.cursor?.(line.number,pos-line.from+1);
+        if(u.docChanged)actions.change?.(u.state.doc.toString());
       }
     })
   ]})});
   return {
+    get state(){return view.state;},
+    set state(state){view.setState(state);},
+    destroy(){view.destroy();},
     get value(){return view.state.doc.toString();},
     set value(text){view.dispatch({changes:{from:0,to:view.state.doc.length,insert:text}});},
     selection(){const s=view.state.selection.main;return {text:view.state.sliceDoc(s.from,s.to),line:view.state.doc.lineAt(s.from).number};},
@@ -65,4 +70,23 @@ export function createEditor(parent, initial, actions) {
     error(line){view.dispatch({effects:markError.of(line)});},
     goto(line){if(line<1||line>view.state.doc.lines)return;view.dispatch({selection:{anchor:view.state.doc.line(line).from},scrollIntoView:true});view.focus();}
   };
+}
+
+// Token-based Markdown rendering. Never attach HTML, remote media or clickable untrusted URLs.
+export function renderMarkdown(target,source){
+ target.replaceChildren();
+ const render=(parent,tokens,depth=0)=>{
+  if(depth>12)return;
+  for(const t of tokens||[]){
+   let el,tag={heading:'h'+Math.min(6,Math.max(1,t.depth||1)),paragraph:'p',strong:'strong',em:'em',del:'s',blockquote:'blockquote',codespan:'code',code:'pre',hr:'hr',br:'br'}[t.type];
+   if(t.type==='space')continue;
+   if(t.type==='list'){el=document.createElement(t.ordered?'ol':'ul');for(const item of t.items||[]){const li=document.createElement('li');render(li,item.tokens,depth+1);el.append(li);}parent.append(el);continue;}
+   if(t.type==='table'){el=document.createElement('table');for(const row of [t.header,...t.rows]){const tr=el.insertRow();for(const item of row){const td=tr.insertCell();render(td,item.tokens,depth+1);}}parent.append(el);continue;}
+   if(t.type==='image'){parent.append(document.createTextNode(t.text||'[image]'));continue;}
+   if(t.type==='link'){render(parent,t.tokens||[{type:'text',text:t.text}],depth+1);continue;}
+   if(!tag){if(t.tokens)render(parent,t.tokens,depth+1);else parent.append(document.createTextNode(t.text||t.raw||''));continue;}
+   el=document.createElement(tag);if(t.tokens)render(el,t.tokens,depth+1);else if(t.text)el.textContent=t.text;parent.append(el);
+  }
+ };
+ try{render(target,marked.lexer(source.slice(0,100000)));}catch{target.textContent=source;}
 }
