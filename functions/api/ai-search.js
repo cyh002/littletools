@@ -37,7 +37,7 @@ export async function onRequest({request}){
   if(!response.ok)return json({error:'Search provider rejected request'},[400,401,403,429].includes(response.status)?response.status:502);
   const results=normalize(provider,await readJSON(response,500000));
   // Never echo the submitted key, even if an upstream response contains it.
-  const safe=JSON.stringify({results}).split(key).join('[credential omitted]');
+  const safe=JSON.stringify({results:results.map(item=>Object.fromEntries(Object.entries(item).map(([name,value])=>[name,value.split(key).join('[credential omitted]')])))});
   return new Response(safe,{headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
  }catch{return json({error:'Search provider unavailable'},502);}
 }
