@@ -8,6 +8,8 @@ execFileSync(process.execPath,['scripts/build-python.mjs'],{stdio:'inherit'});
 const root = resolve('workers/python/assets');
 const headers = await readFile(resolve(root,'_headers'),'utf8');
 const csp = path => headers.split('\n').find((line,i,all)=>line.includes('Content-Security-Policy:')&&all[i-1]===path).trim().split(': ').slice(1).join(': ');
+const runnerConnect = csp('/runner.js').split(';').find(x=>x.trim().startsWith('connect-src ')).trim().split(/\s+/).slice(1);
+assert.deepEqual(runnerConnect,['https://cdn.jsdelivr.net/pyodide/v0.27.7/full/','https://pypi.org','https://files.pythonhosted.org','https://mock.chriscyanya.com/m/','https://hooks.chriscyanya.com/w/','https://mcp.chriscyanya.com/s/']);
 const server = createServer(async (req,res)=>{
   try {
     const path = new URL(req.url,'http://localhost').pathname;
