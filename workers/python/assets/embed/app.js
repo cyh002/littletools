@@ -48,12 +48,51 @@ function addDoc(d){
  if(ws.docs.length>=MAX_TABS){status(current(),'Five-tab limit reached.',true);return false;}
  ws.docs.push(d);ws.active=d.id;render();saveSoon();return true;
 }
+function renameTab(d,wrap,tab){
+ if(wrap.querySelector('.tab-name-input'))return;
+ const input=document.createElement('input');input.type='text';input.className='tab-name-input';input.maxLength=100;
+ input.setAttribute('aria-label','Rename '+d.name);input.value=d.name;input.size=Math.max(12,Math.min(24,d.name.length+2));
+ const extension=d.kind==='notebook'?'.ipynb':'.py';
+ let finished=false;
+ function finish(commit,focus=false){
+  if(finished)return;
+  let name=input.value.trim();
+  if(name&&!name.toLowerCase().endsWith(extension))name+=extension;
+  if(commit&&!validName(name)){
+   if(focus){input.setCustomValidity('Enter a valid filename.');input.reportValidity();return;}
+   commit=false;
+  }
+  finished=true;input.remove();tab.hidden=false;
+  if(commit&&name!==d.name){d.name=name;saveSoon();}
+  tabs();if(focus)tab.focus();
+ }
+ input.oninput=()=>{input.setCustomValidity('');input.size=Math.max(12,Math.min(24,input.value.length+2));};
+ input.onkeydown=e=>{
+  if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();e.stopPropagation();finish(e.key==='Enter',true);}
+ };
+ input.onblur=()=>finish(true);
+ tab.hidden=true;wrap.insertBefore(input,tab);input.focus();input.setSelectionRange(0,d.name.toLowerCase().endsWith(extension)?d.name.length-extension.length:d.name.length);
+}
 function tabs(){
- const box=$('tabs');box.replaceChildren();
+ const box=$('tabs');
+ // Keep tab nodes stable so double-click and inline editing survive tab activation and runtime updates.
+ for(const wrap of [...box.children])if(!ws.docs.includes(wrap.doc))wrap.remove();
  for(const d of ws.docs){
-  const r=runtime(d),wrap=document.createElement('div');wrap.className='doc-tab'+(d===current()?' active':'');
-  const tab=button((r.busy||r.all?'● ':'')+d.name,()=>{ws.active=d.id;render();saveSoon();});tab.setAttribute('role','tab');tab.setAttribute('aria-selected',String(d===current()));tab.title=d.name;
-  const close=button('×',()=>closeDoc(d));close.className='close-tab';close.setAttribute('aria-label','Close '+d.name);wrap.append(tab,close);box.append(wrap);
+  const r=runtime(d);
+  let wrap=[...box.children].find(el=>el.doc===d);
+  if(!wrap){
+   wrap=document.createElement('div');wrap.doc=d;
+   const tab=button('',()=>{if(ws.active!==d.id){ws.active=d.id;render();saveSoon();}});
+   tab.setAttribute('role','tab');
+   tab.ondblclick=e=>{e.preventDefault();renameTab(d,wrap,tab);};
+   tab.onkeydown=e=>{if(e.key==='F2'){e.preventDefault();renameTab(d,wrap,tab);}};
+   const close=button('×',()=>closeDoc(d));close.className='close-tab';
+   wrap.append(tab,close);box.append(wrap);
+  }
+  wrap.className='doc-tab'+(d===current()?' active':'');
+  const tab=wrap.querySelector('[role=tab]'),close=wrap.querySelector('.close-tab');
+  tab.textContent=(r.busy||r.all?'● ':'')+d.name;tab.setAttribute('aria-selected',String(d===current()));
+  tab.title=d.name+' · Double-click or F2 to rename';close.setAttribute('aria-label','Close '+d.name);
  }
  $('new-script').disabled=$('new-notebook').disabled=ws.docs.length>=MAX_TABS;
 }
@@ -97,7 +136,7 @@ function notebookView(d){
 }
 function view(d){if(!views.has(d.id))views.set(d.id,d.kind==='script'?scriptView(d):notebookView(d));return views.get(d.id);}
 function render(){
- const d=current();$('doc-name').value=d.name;$('packages').value=d.packages;$('history-panel').hidden=true;
+ const d=current();$('packages').value=d.packages;$('history-panel').hidden=true;
  $('script-panel').hidden=$('script-output').hidden=d.kind!=='script';$('notebook-panel').hidden=d.kind!=='notebook';
  const v=view(d);
  if(d.kind==='script'){$('code').replaceChildren(v.host);$('cursor').textContent='Python 3 · 4 spaces';}
@@ -202,7 +241,6 @@ async function runAll(d){
 function changeFiles(d,files){if(runtime(d).worker&&d.kind==='notebook')stopKernel(d,'Files changed · kernel restarted');d.files=files;refresh();saveSoon();}
 $('new-script').onclick=()=>addDoc(makeDoc('script','script-'+(ws.docs.length+1)+'.py'));
 $('new-notebook').onclick=()=>addDoc(makeDoc('notebook','notebook-'+(ws.docs.length+1)+'.ipynb'));
-$('doc-name').onchange=()=>{const d=current(),name=$('doc-name').value.trim();if(validName(name)){d.name=name;tabs();saveSoon();}else $('doc-name').value=d.name;};
 $('packages').oninput=()=>{current().packages=$('packages').value;saveSoon();};
 $('files').onchange=()=>{const d=current(),selected=[...$('files').files];$('files').value='';const next=[...d.files.filter(f=>!selected.some(s=>s.name===f.name)),...selected];if(next.length>MAX_FILES||next.reduce((n,f)=>n+f.size,0)>LIMIT||next.some(f=>!validName(f.name))){status(d,'Use up to 20 files, 5 MiB total.',true);return;}changeFiles(d,next);};
 $('clear-files').onclick=()=>changeFiles(current(),[]);

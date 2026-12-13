@@ -109,6 +109,23 @@ try {
   await page.locator('#new-notebook').click();assert.equal(await page.locator('#tabs [role=tab]').count(),5);assert.equal(await page.locator('#new-script').isDisabled(),true);
   await page.locator('#tabs [role=tab]').nth(1).click();await page.waitForFunction(()=>document.querySelector('#save-status').textContent==='Saved locally');
   await page.reload();await page.waitForSelector('.cell-files img');assert.equal(await page.locator('#tabs [role=tab]').count(),5);
+  // Rename inactive and active tabs in place; no second filename field.
+  assert.equal(await page.locator('#doc-name').count(),0);
+  await page.locator('#tabs [role=tab]').first().dblclick();
+  await page.getByRole('textbox',{name:'Rename script.py'}).fill('analysis');
+  await page.getByRole('textbox',{name:'Rename script.py'}).press('Enter');
+  assert.equal(await page.locator('#tabs [role=tab]').first().textContent(),'analysis.py');
+  await page.locator('#tabs [role=tab]').nth(1).dblclick();
+  await page.locator('.tab-name-input').fill('cancelled');await page.locator('.tab-name-input').press('Escape');
+  assert.equal(await page.locator('#tabs [role=tab]').nth(1).textContent(),'notebook-2.ipynb');
+  await page.locator('#tabs [role=tab]').nth(1).press('F2');
+  await page.locator('.tab-name-input').fill('research');await page.locator('.tab-name-input').press('Enter');
+  assert.equal(await page.locator('#tabs [role=tab]').nth(1).textContent(),'research.ipynb');
+  await page.waitForFunction(()=>document.querySelector('#save-status').textContent==='Saved locally');
+  await page.reload();await page.waitForSelector('#tabs [role=tab]');
+  assert.equal(await page.locator('#tabs [role=tab]').first().textContent(),'analysis.py');
+  assert.equal(await page.locator('#tabs [role=tab]').nth(1).textContent(),'research.ipynb');
+  console.log('Inline tab rename passed');
   console.log('Notebook persistence, kernel, plot, export, history and independent executions passed');
   console.log('Python browser tests passed: '+browserType.name());
 } finally {await browser.close();await new Promise(r=>server.close(r));}
