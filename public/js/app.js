@@ -29,7 +29,7 @@ import * as quick from './labs/quick.js?v=11';
 import * as algorithms from './labs/algorithms.js?v=8';
 import * as instagram from './labs/instagram.js?v=2';
 import * as scratchpad from './scratchpad.js?v=6';
-import * as aiHelp from './ai-help.js?v=5';
+import * as aiHelp from './ai-help.js?v=6';
 import * as files from './labs/files.js?v=8';
 import {jsonEditor} from './pretty-json.js?v=3';
 
