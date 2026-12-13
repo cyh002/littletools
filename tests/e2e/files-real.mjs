@@ -41,7 +41,7 @@ async function largeRoundtrip(page,mb){
 }
 const asFile=(name,text,mimeType='text/plain')=>({name,mimeType,buffer:Buffer.from(text)});
 // Copy history must hear Copy in every tool, not only Data: one real press each in JSON, Regex, Generate and SQL.
-// Generated passwords must stay out.
+// Generated passwords and private Regex copies must stay out.
 async function copyHistoryAcrossTools(page){
   await page.click('#scratch-toggle');await page.click('#scratch-history-button');
   if(!(await page.locator('#scratch-history-clear').isDisabled()))await page.click('#scratch-history-clear');
@@ -53,10 +53,10 @@ async function copyHistoryAcrossTools(page){
   await page.goto(origin+'/#sql');await page.click('#sql-run');await page.locator('#sql-markdown:not([disabled])').click({timeout:60000});
   await page.click('#scratch-toggle');await page.click('#scratch-history-button');
   const sources=await page.locator('.scratch-hist-meta strong').allInnerTexts();
-  assert.deepEqual(sources,['SQL · Copy as Markdown','Generate · Copy all','Regex · Copy share link','JSON · Copy'],JSON.stringify(sources));
+  assert.deepEqual(sources,['SQL · Copy as Markdown','Generate · Copy all','JSON · Copy'],JSON.stringify(sources));
   assert.match(await page.locator('.scratch-hist-text').nth(1).textContent(),/^[0-9a-f]{8}-[0-9a-f]{4}-4/);
   await page.click('#scratch-close');
-  console.log('Copy history: JSON, Regex, Generate (UUIDs; passwords excluded) and SQL copies recorded');
+  console.log('Copy history: JSON, Generate and SQL recorded; private Regex and passwords excluded');
 }
 
 // Data Profile at the advertised limit (10,000 rows × 20 columns = 200,000 cells): file load, missing-value
@@ -76,9 +76,10 @@ async function dataProfile(page){
   await page.click('[data-p-mode="fill"]');await page.locator('#dx-p-summary',{hasText:'Missing cells0'}).waitFor();
   const filled=await download();assert.equal(filled.length,10001);assert.ok(filled.slice(1).every(r=>r.every(v=>v&&!['NA','null','-'].includes(v))));
   await page.click('#dx-p-copy');
+  await page.locator('#dx-p-copy',{hasText:'Copied'}).waitFor();
   await page.fill('#dx-input','name,plan,spend\nAlice,pro,10\nBob,NA,20\nCara,free,\nDan,free,40');await page.click('#dx-load');
   await page.click('[data-p-mode="drop"]');await page.click('#dx-p-copy');
-  await page.goto(origin+'/#algorithms');await page.locator('#al-from').focus();
+  await page.goto(origin+'/#algorithms');await page.locator('#al-gallery [data-mode="split"]').click();await page.locator('#al-from').focus();
   const pick=await page.$eval('#al-from',s=>[...s.options].find(o=>o.text.includes('Copy result CSV'))?.value);assert.ok(pick,'copied result listed');
   await page.selectOption('#al-from',pick);await page.locator('#al-status',{hasText:'2 input rows'}).waitFor();
   assert.equal(await page.inputValue('#al-input'),'name,plan,spend\nAlice,pro,10\nDan,free,40');

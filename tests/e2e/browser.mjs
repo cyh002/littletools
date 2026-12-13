@@ -260,8 +260,8 @@ try {
     assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/^\x60\x60\x60/);
     await page.click('#scratch-toggle');
     await page.click('#scratch-history-button');
-    assert.match(await page.locator('#scratch-history-list').innerText(),/Tree · Copy tree/);
-    assert.match(await page.locator('#scratch-history-list').innerText(),/Tree · Copy Markdown/);
+    assert.match(await page.locator('#scratch-history-list').innerText(),/Git · Copy tree/);
+    assert.match(await page.locator('#scratch-history-list').innerText(),/Git · Copy Markdown/);
     await page.click('#scratch-close');
     await page.evaluate(()=>{navigator.clipboard.writeText=async()=>{throw Error('denied');};document.execCommand=()=>false;});
     await page.click('#rt-copy');
@@ -272,7 +272,7 @@ try {
 
   await check('Scratchpad: non-modal navigation, tasks, clipboard and opt-in persistence', async () => {
     await page.goto(TOOLS+'#generate');
-    await page.click('#scratch-toggle');await page.fill('#scratch-notes','Synthetic endpoint note');
+    await page.click('#scratch-toggle');await page.locator('#scratch-note-tabs [data-note-index="0"]').click();await page.fill('#scratch-notes','Synthetic endpoint note');
     await page.locator('[data-scratch-view="todo"]').click();
     await page.fill('#scratch-new','Verify sample');await page.click('#scratch-add');
     await openTool(page, 'json');await page.waitForURL('**/#json');
@@ -360,7 +360,7 @@ try {
     assert.equal(new URL(page.url()).hash, '#regex');
     await page.locator('#regex-clear').click();
     assert.equal(await page.locator('#sample').inputValue(), '');
-    await page.locator('#regex-secret-catalogue summary').click();
+    await page.locator('#regex-secret-catalogue > summary').click();
     await page.locator('#regex-credential-search').fill('GitHub classic');
     await page.getByRole('button',{name:'GitHub classic PAT',exact:true}).click();
     await page.locator('#sample').fill('ghp_'+'A'.repeat(36)+'\nAKIA'+'A'.repeat(16));
@@ -692,11 +692,11 @@ try {
   });
 
   await check('HAR: key H, sample, status filter, route, expired-token hint', async () => {
-    await page.evaluate(() => { location.hash = 'generate'; });
+    await page.goto(TOOLS + '#generate');
     await openTool(page, 'har', 'har');
     await page.waitForURL('**/#har');
     assert.equal(await page.locator('nav.keys').count(), 0);
-    assert.equal(await page.locator('#json-heading').isVisible(), true);
+    await page.locator('#json-heading').waitFor({state:'visible'});
     await page.click('#hr-sample');
     await page.locator('#hr-summary', { hasText: '6errors' }).waitFor();
     assert.match(await page.textContent('.hr-hint'), /Not found/);
@@ -922,6 +922,7 @@ try {
         : route.fulfill({ json: { target: '203.0.113.8', rows: [{ port: 22, result: 'Timed out' }] } });
     });
     await page.goto(TOOLS + '#ip-ports');
+    await page.click('#hl-public');
     await page.locator('#ip-address', { hasText: '203.0.113.8' }).waitFor();
     await page.locator('[data-ip-preset="ai"]').click();assert.equal(await page.inputValue('#ip-ports-list'),'11434, 8000, 1234');
     await page.fill('#ip-ports-list', '22');
@@ -949,7 +950,7 @@ try {
     await page.route(endpoint,route=>{requests++;return route.fulfill({json:{ip,request:{edge:{colo:'SIN'}}}});});
     await page.route('https://cloudflare-dns.com/dns-query?**',route=>{const q=new URL(route.request().url()).searchParams;assert.equal(route.request().headers().accept,'application/dns-json');return route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:{Status:0,Answer:[{name:q.get('name'),type:q.get('type')==='PTR'?12:1,TTL:60,data:q.get('type')==='PTR'?'host.example.':'192.0.2.1'}]}});});
     // Force a new document: the previous check is already on #ip-ports.
-    await page.goto(TOOLS+'?network-test=1#ip-ports');await page.locator('#ip-address',{hasText:ip}).waitFor({timeout:10000});
+    await page.goto(TOOLS+'?network-test=1#ip-ports');await page.click('#hl-public');await page.locator('#ip-address',{hasText:ip}).waitFor({timeout:10000});
     await page.click('#ip-latency-run');await page.locator('#ip-latency-status',{hasText:'HTTPS timing'}).waitFor();assert.equal(requests,6);assert.match(await page.textContent('#ip-latency-result'),/5\/5/);
     await page.click('#ex-baseline');ip='198.51.100.7';await page.click('#ip-refresh');await page.locator('#ip-address',{hasText:ip}).waitFor();await page.click('#ip-latency-run');await page.locator('#ip-latency-result .ip-compare').waitFor();assert.equal(requests,12);
     await page.fill('#ip-dns-name','example.com');await page.click('#ip-dns-run');await page.locator('#ip-dns-results',{hasText:'192.0.2.1'}).waitFor();
