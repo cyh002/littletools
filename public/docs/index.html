@@ -281,7 +281,7 @@ ORDER BY revenue DESC;</pre><button class="secondary small" type="button" data-c
       <span>Anything that calls it gets your JSON</span>
     </div>
     <ol class="steps">
-      <li><h3>Create from text</h3><p>Open <b>Paste routes</b>, paste the route definitions and click <b>Replace endpoint rows</b>. Review the rows, complete the check, and click <b>Create mock API</b>. Use <b>Copy AI prompt</b> to generate fixtures in the right format.</p>
+      <li><h3>Create from text</h3><p>Open <b>Paste routes</b>, paste the route definitions and click <b>Replace endpoint rows</b>. Hover the information icon beside Endpoints or click to pin and search status codes; review the rows, complete the check, and click <b>Create mock API</b>. Use <b>Copy AI prompt</b> to generate fixtures in the right format.</p>
         <div class="code"><pre id="mock-route-example">GET,/customers,200,{"customers":[{"id":1,"name":"Sample Co","status":"active"}]}
 POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="secondary small" type="button" data-copy="mock-route-example">Copy</button></div>
         <p>The response JSON can span lines. If you omit the status, POST uses 201 and other methods use 200. You can also paste a JSON array with <code>method</code>, <code>path</code>, <code>status</code>, and <code>body</code> fields.</p>
@@ -296,7 +296,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
   <!-- Webhooks -->
   <section id="webhook" class="doc">
     <div class="doc-head"><h2><kbd>7</kbd> Webhooks</h2><span class="tag remote">live only</span></div>
-    <p><a class="try" href="/#webhook">Open Webhooks →</a> Under HTTP → Receive → Webhooks, get a throwaway URL and watch what arrives at it. Useful when a system "sends a webhook" and you need to see that it actually did.</p>
+    <p><a class="try" href="/#webhook">Open Webhooks →</a> Under HTTP → Receive → Webhooks, get a throwaway URL and watch what arrives at it. Useful when a system "sends a webhook" and you need to see that it actually did. Hover or click the information icon by Return HTTP status or the sample response code for diagnostic guidance.</p>
     <div class="flow">
       <span>New URL → <code>/w/&lt;random id&gt;</code></span>
       <span>A system POSTs to it</span>
@@ -313,7 +313,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
 
   <section id="endpoint" class="doc">
     <div class="doc-head"><h2><kbd>8</kbd> Endpoint Lab</h2><span class="tag local">direct requests</span></div>
-    <p><a class="try" href="/#endpoint">Open Endpoint Lab →</a> Under HTTP → Request, use only approved test endpoints and synthetic inputs. No requests run on page load. For visual reference, see <a href="https://dumps.chriscyanya.com/explorables/http-status.html">HTTP status codes</a>, <a href="https://dumps.chriscyanya.com/explorables/http-methods.html">HTTP methods</a> and <a href="https://dumps.chriscyanya.com/explorables/authentication.html">authentication</a> in LittleDumps. Expand an endpoint result to open its status explainer.</p>
+    <p><a class="try" href="/#endpoint">Open Endpoint Lab →</a> Under HTTP → Request, use only approved test endpoints and synthetic inputs. No requests run on page load. For visual reference, see <a href="https://dumps.chriscyanya.com/explorables/http-status.html">HTTP status codes</a>, <a href="https://dumps.chriscyanya.com/explorables/http-methods.html">HTTP methods</a> and <a href="https://dumps.chriscyanya.com/explorables/authentication.html">authentication</a> in LittleDumps. Hover or click a result status or the information icon beside the status area for color-coded diagnostic guidance. Click to pin, search or switch categories; Escape closes it. Expand a result for the longer status explainer.</p>
     <ol class="steps">
       <li><h3>Model endpoint</h3><p>Enter the OpenAI-compatible base URL (for example https://gateway.example.com/v1), choose authentication. Bearer and API key modes reveal a credential field; API key mode also reveals its header name. Open <b>Additional headers</b> for optional JSON headers. Discover models or type an ID, then select the inference tests. JSON mode is not strict schema validation. Use an embedding model for embeddings. Charges may apply.</p></li>
       <li><h3>MCP</h3><p>Enter the exact Streamable HTTP endpoint, select its protocol revision, and Discover MCP. Inspect advertised tools, resources and prompts. Tool execution requires a separate confirmation. Some servers require session headers exposed through CORS. Discovery is first-page only; OAuth, legacy SSE and stdio are not supported.</p></li>

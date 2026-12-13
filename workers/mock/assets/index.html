@@ -5,8 +5,9 @@
 <meta name="color-scheme" content="dark">
 <title>Mock API · littletools</title>
 <link rel="stylesheet" href="/style.css?v=2">
+<link rel="stylesheet" href="/http-status.css?v=1">
 <script defer src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></script>
-<script type="module" src="/app.js?v=2"></script>
+<script type="module" src="/app.js?v=3"></script>
 <script type="module" src="/embed.js?v=1"></script>
 </head>
 <body><main>
@@ -14,7 +15,7 @@
 <h1>Mock API</h1>
 
 <section id="editor">
-  <div class="head"><h2 id="editor-title">Endpoints</h2><span class="muted" id="bytes"></span></div>
+  <div class="head"><div class="hs-heading"><h2 id="editor-title">Endpoints</h2><span id="http-help"></span></div><span class="muted" id="bytes"></span></div>
   <details id="route-editor">
     <summary>Paste routes</summary>
     <label for="routes-text">Route definitions</label>
@@ -44,7 +45,7 @@
   <div class="head"><h2>Base URL</h2><span class="muted" id="meta"></span></div>
   <div class="url-row"><input id="base" readonly aria-label="Base URL"><button id="copy-base" type="button">Copy</button></div>
   <div id="list"></div>
-  <h3>Last response</h3>
+  <h3 class="hs-heading">Last response <span id="response-help"></span></h3>
   <pre id="preview" class="preview">Press Try on an endpoint.</pre>
   <div class="actions">
     <button id="edit" class="secondary" type="button">Edit endpoints</button>
