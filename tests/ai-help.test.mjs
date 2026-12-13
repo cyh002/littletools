@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {sanitizeContextText,sanitizeQuestion,restrictFields} from '../public/js/page-context.js';
-import {describeError,readProviderError,ProviderError} from '../public/js/ai-help-errors.js';
+import {describeError,readProviderError,ProviderError} from '../public/js/ai-help-errors.js?v=1';
 import {completionURL,readStream,DEFAULT_ENDPOINT,DEFAULT_MODEL} from '../public/js/ai-help.js';
 test('default and safe URL normalization',()=>{
  assert.equal(DEFAULT_MODEL,'openrouter/free');
