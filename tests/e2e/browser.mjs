@@ -63,6 +63,35 @@ try {
     await page.waitForFunction(s => document.getElementById('version').textContent === s, sha.slice(0, 7));
   });
 
+  await check('Navigation: switch search and buttons, grouped routes and remembered layout', async () => {
+    await page.goto(TOOLS + '#generate');
+    await page.evaluate(() => localStorage.removeItem('littletools.navigation-view'));
+    await page.reload();
+    await page.locator('#tool-query').waitFor();
+    await page.click('#tool-view-toggle');
+    assert.equal(await page.locator('#tool-search').isVisible(),false);
+    await page.locator('#tool-buttons').waitFor();
+    assert.equal(await page.locator('#tool-buttons a[aria-current="page"]').textContent(),'Generate');
+    assert.equal(await page.locator('#tool-buttons [data-nav-route="http"]').count(),1);
+    await page.locator('#tool-buttons [data-nav-route="json"]').click();
+    await page.fill('#json-in','{"keep":true}');
+    await page.locator('[data-json-mode="xml"]').click();
+    assert.equal(await page.locator('#tool-buttons a[aria-current="page"]').textContent(),'JSON');
+    await page.click('#tool-view-toggle');
+    await page.locator('#tool-query').waitFor();
+    assert.equal(await page.locator('#tool-buttons').isVisible(),false);
+    await openTool(page,'json');
+    assert.equal(await page.inputValue('#json-in'),'{"keep":true}');
+    await page.click('#tool-view-toggle');
+    await page.reload();
+    await page.locator('#tool-buttons').waitFor();
+    assert.equal(await page.locator('#tool-search').isVisible(),false);
+    await page.click('#tool-view-toggle');
+    await page.locator('#tool-query').waitFor();
+    await page.evaluate(() => localStorage.removeItem('littletools.navigation-view'));
+    await page.goto(TOOLS + '#generate');
+  });
+
   await check('Generate: password counts, validation and clipboard', async () => {
     await page.locator('#generate').waitFor();
     await page.keyboard.press('2');
@@ -695,7 +724,7 @@ try {
     await page.goto(TOOLS + '#generate');
     await openTool(page, 'har', 'har');
     await page.waitForURL('**/#har');
-    assert.equal(await page.locator('nav.keys').count(), 0);
+    assert.equal(await page.locator('#tool-buttons').isVisible(), false);
     await page.locator('#json-heading').waitFor({state:'visible'});
     await page.click('#hr-sample');
     await page.locator('#hr-summary', { hasText: '6errors' }).waitFor();
