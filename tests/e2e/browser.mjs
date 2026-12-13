@@ -628,6 +628,9 @@ try {
     assert.match(await f.locator('.hs-context').innerText(),/200 OK/);
     await f.getByRole('button',{name:'Close HTTP status reference'}).click();
     assert.match(await f.locator('#preview').textContent(), /"tier": "fixture"/);
+    assert.equal(await f.locator('#preview .console-structured').count(),1);
+    await f.locator('#preview').getByRole('button',{name:'Raw output'}).click();
+    assert.match(await f.locator('#preview .console-raw').textContent(),/"tier":\s*"fixture"/);
     await f.locator('#edit').click();
     await f.locator('.endpoint').first().locator('select').nth(1).selectOption('503');
     await f.locator('.endpoint').first().locator('textarea').fill('{"error":"maintenance"}');
@@ -680,9 +683,9 @@ try {
     await tree.locator('.json-number', { hasText: '1' }).waitFor();
     await bodyPanel.getByRole('button', { name: 'Collapse all' }).click();
     assert.equal(await tree.locator('details[open]').count(), 0);
-    await bodyPanel.getByRole('button', { name: 'Show raw' }).click();
-    assert.match(await bodyPanel.locator('pre').innerText(), /"password": "\[redacted\]"/);
-    await bodyPanel.getByRole('button', { name: 'Show tree' }).click();
+    await bodyPanel.getByRole('button', { name: 'Raw output' }).click();
+    assert.match(await bodyPanel.locator('.console-raw').innerText(), /"password":\s*"\[redacted\]"/);
+    await bodyPanel.getByRole('button', { name: 'Formatted output' }).click();
     await bodyPanel.getByRole('button', { name: 'Expand all' }).click();
     await tree.locator('.json-number', { hasText: '1' }).waitFor();
     await f.locator('summary', { hasText: 'Edit sample JSON' }).click();

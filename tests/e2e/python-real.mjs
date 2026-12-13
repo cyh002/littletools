@@ -13,7 +13,7 @@ assert.deepEqual(runnerConnect,['https://cdn.jsdelivr.net/pyodide/v0.27.7/full/'
 const server = createServer(async (req,res)=>{
   try {
     const path = new URL(req.url,'http://localhost').pathname;
-    if (!['/embed/','/embed/app.js','/embed/workspace.js','/embed/style.css','/runner.js','/embed/vendor/editor.js','/embed/vendor/ruff/ruff_fmt_web.js','/embed/vendor/ruff/ruff_fmt_bg.js','/embed/vendor/ruff/ruff_fmt_bg.wasm'].includes(path)) {res.writeHead(404);res.end();return;}
+    if (!['/embed/','/embed/app.js','/embed/workspace.js','/embed/console.js','/embed/style.css','/runner.js','/embed/vendor/editor.js','/embed/vendor/ruff/ruff_fmt_web.js','/embed/vendor/ruff/ruff_fmt_bg.js','/embed/vendor/ruff/ruff_fmt_bg.wasm'].includes(path)) {res.writeHead(404);res.end();return;}
     const file=resolve(root,'.'+(path.endsWith('/')?path+'index.html':path));
     const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.wasm':'application/wasm'}[extname(file)];
     const policy=path==='/runner.js'?csp('/runner.js'):csp('/embed/*');
@@ -38,6 +38,24 @@ try {
   assert.match(await code.innerText(),/if True:/);
   await code.fill('x=1'); await page.locator('#format').click(); await page.waitForFunction(()=>document.querySelector('#status').textContent==='Formatted');assert.match(await code.innerText(),/x = 1/);
   console.log('sample OK');
+
+  // Structured output is presentation-only, with mixed logs and literal markup.
+  const fixture='start\n{"large":9007199254740993,"items":[{"name":"<img src=x onerror=alert(1)>"}]}\nResponse: <root id="7"><item>hello &amp; goodbye</item></root>\nend\n';
+  await code.fill('print('+JSON.stringify(fixture)+', end="")');await run.click();await wait('Finished');
+  assert.equal(await output.locator('.console-structured').count(),2);
+  assert.match(await output.textContent(),/9007199254740993/);
+  assert.equal(await output.locator('img').count(),0);
+  const fold=output.locator('details').first();await fold.locator(':scope > summary').click();assert.equal(await fold.evaluate(e=>e.open),false);
+  await output.getByRole('button',{name:'Raw output'}).click();assert.equal(await output.locator('.console-raw').textContent(),fixture);
+  await output.getByRole('button',{name:'Formatted output'}).click();assert.equal(await fold.evaluate(e=>e.open),false);
+  await code.fill('print("{invalid json}")\nprint("<broken>")');await run.click();await wait('Finished');assert.equal(await output.locator('.console-structured').count(),0);
+  assert.match(await output.textContent(),/\{invalid json\}/);
+  await page.setViewportSize({width:390,height:844});
+  await code.fill('print(\'{"nested":{"long":"'+ 'x'.repeat(100)+'"}}\')');await run.click();await wait('Finished');
+  assert.equal(await output.locator('.console-structured').count(),1);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+  await page.setViewportSize({width:1280,height:900});
+
   await code.fill('import pandas as pd\nprint(pd.Series([1,2,3]).sum())'); await run.click(); await wait('Finished');assert.match(await output.textContent(),/6/);
   console.log('pandas OK');
   await page.locator('summary').click();await page.locator('#packages').fill('humanize==4.12.3');
@@ -61,9 +79,12 @@ try {
   // Tabs, local persistence, notebook kernel and notebook round-trip.
   await page.locator('#new-notebook').click();
   const cells=page.locator('#cells .cm-content');
-  await cells.first().fill('x = 41');
+  await cells.first().fill('x = 41\nprint(\'{"value":[41]}\')');
   await cells.first().press('Control+Enter');
   await page.waitForFunction(()=>document.querySelector('#kernel-status').textContent.startsWith('Finished'),null,{timeout:145000});
+  assert.equal(await page.locator('.cell-output').first().locator('.console-structured').count(),1);
+  await page.locator('.cell-output').first().getByRole('button',{name:'Raw output'}).click();
+  assert.equal(await page.locator('.cell-output').first().locator('.console-raw').textContent(),'{"value":[41]}\n');
   await page.locator('#add-code').click();
   await cells.nth(1).fill('print(x + 1)');
   await cells.nth(1).press('Shift+Enter');
@@ -77,6 +98,7 @@ try {
   const notebook=JSON.parse(await readFile(await (await nb).path(),'utf8'));
   assert.equal(notebook.nbformat,4);assert.equal(notebook.cells[1].source,'print(x + 1)');
   assert.match(notebook.cells[1].outputs[0].text,/42/);
+  assert.equal(notebook.cells[0].outputs[0].text,'{"value":[41]}\n');
   await page.locator('#tabs [role=tab]').first().click();assert.match(await code.innerText(),/recovered/);
   await page.locator('#history').click();assert.ok(await page.locator('.version-row').count()>0);
   await page.locator('#tabs [role=tab]').nth(1).click();
@@ -99,6 +121,7 @@ try {
   assert.ok(withPlot.cells.at(-1).outputs.some(o=>o.data?.['image/png']));
   await page.locator('#tabs [role=tab]').first().click();
   await page.locator('#checkpoint').click();await page.getByLabel('Checkpoint name').fill('Known working');await page.locator('#decision-ok').click();
+  await page.locator('#decision').waitFor({state:'hidden'});
   await code.fill('print("changed")');await page.locator('#history').click();
   const version=page.locator('.version-row').filter({hasText:'Known working'});
   await version.getByRole('button',{name:'Compare'}).click();assert.match(await page.locator('#diff').textContent(),/changed/);

@@ -1,0 +1,17 @@
+/* Shared structured output presentation. Scoped to rendered output; never styles editable fields. */
+.structured-output{min-width:0;max-width:100%;max-height:380px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.55 ui-monospace,monospace}
+.structured-output .console-view-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;margin-bottom:5px}
+.structured-output .console-view-actions button{font:12px system-ui;min-height:30px;padding:4px 8px}
+.structured-output .console-structured{white-space:normal;border-left:2px solid #8190a466;padding-left:8px;margin:5px 0}
+.structured-output .console-format-label{font:600 11px system-ui;opacity:.8;margin-bottom:3px}
+.structured-output .console-row,.structured-output .console-fold summary{white-space:pre-wrap;overflow-wrap:anywhere}
+.structured-output .console-fold{display:block;border:0;border-radius:0;padding:0;margin:0;background:transparent}
+.structured-output .console-fold summary{display:list-item;margin:0;cursor:pointer;min-height:25px;list-style-position:inside;color:inherit;padding:0}
+.structured-output .console-fold[open]>summary>.console-fold-hint{display:none}
+.structured-output .console-fold-hint{opacity:.8}.structured-output .console-children{padding-left:1em;border-left:1px solid #8190a466;margin-left:.3em}
+.structured-output .console-key,.structured-output .console-tag{color:light-dark(#1859a4,#8cc8ff)}
+.structured-output .console-string{color:light-dark(#226e32,#a9d99b)}
+.structured-output .console-number{color:light-dark(#a43e14,#f3c17d)}
+.structured-output .console-literal{color:light-dark(#7030a0,#d9adf5)}
+.structured-output .console-comment{opacity:.8}
+.structured-output [hidden]{display:none!important}

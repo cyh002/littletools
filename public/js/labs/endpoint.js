@@ -1,5 +1,6 @@
+import {renderConsole} from '../console.js?v=2';
 import {$,el,status,copyWithFeedback,download,table} from '../ui.js?v=4';
-import {jsonPre,jsonEditor,refreshJsonEditor} from '../pretty-json.js?v=3';
+import {jsonEditor,refreshJsonEditor} from '../pretty-json.js?v=3';
 import {endpoint,modelPlan,mcpRequest,request,evaluate,classify,LEGACY,MODERN} from './endpoint-core.js?v=1';
 import {LIMITS,ladder,chatPlan,sendOnce,runRamp,runProbes,makeReport,readReport,analyze} from '../loadcheck.mjs?v=1';
 import {renderLoad} from './load-view.js?v=2';
@@ -41,7 +42,7 @@ function render(){
       const a=el('a','Understand HTTP '+r.status+' ↗','muted');
       a.href='https://dumps.chriscyanya.com/explorables/http-status.html#'+r.status;a.target='_blank';a.rel='noopener noreferrer';d.append(a);
     }
-    if(r.raw!==undefined)d.append(r.raw?jsonPre(r.raw):el('pre','(empty response)','preview'));
+    if(r.raw!==undefined){const out=el('div',undefined,'preview structured-output');out.tabIndex=0;renderConsole(out,r.raw||'(empty response)');d.append(out);}
     root.append(d);
   }
   const compare=$('ep-compare');compare.replaceChildren();

@@ -7,7 +7,8 @@
 <link rel="stylesheet" href="/style.css?v=2">
 <link rel="stylesheet" href="/http-status.css?v=1">
 <script defer src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></script>
-<script type="module" src="/app.js?v=4"></script>
+<link rel="stylesheet" href="/console.css?v=1">
+<script type="module" src="/app.js?v=5"></script>
 <script type="module" src="/embed.js?v=1"></script>
 </head>
 <body><main>
@@ -46,7 +47,7 @@
   <div class="url-row"><input id="base" readonly aria-label="Base URL"><button id="copy-base" type="button">Copy</button></div>
   <div id="list"></div>
   <h3 class="hs-heading">Last response <span id="response-help"></span></h3>
-  <pre id="preview" class="preview">Press Try on an endpoint.</pre>
+  <div id="preview" class="preview structured-output" tabindex="0">Press Try on an endpoint.</div>
   <div class="actions">
     <button id="edit" class="secondary" type="button">Edit endpoints</button>
     <button id="delete" class="secondary" type="button">Delete now</button>

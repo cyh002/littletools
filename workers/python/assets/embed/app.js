@@ -1,3 +1,4 @@
+import {renderConsole} from './console.js';
 import {createEditor,renderMarkdown} from './vendor/editor.js';
 import {MAX_TABS,MAX_CODE,MAX_CELLS,MAX_NOTEBOOK_SOURCE,MAX_FILES,LIMIT,INITIAL,validName,newCell,makeDoc,checkpoint,restore,importNotebook,exportNotebook,loadWorkspace,saveWorkspace,exportWorkspace,importWorkspace,bytesToBase64,isPNG} from './workspace.js';
 const $=id=>document.getElementById(id);
@@ -114,7 +115,7 @@ function notebookView(d){
   const node=document.createElement('article');node.className='notebook-cell';const head=document.createElement('div');head.className='cell-head';
   const label=document.createElement('span');label.className='cell-title';head.append(label);
   const editorHost=document.createElement('div');editorHost.className='cell-editor';
-  const output=document.createElement('pre');output.className='cell-output';output.tabIndex=0;
+  const output=document.createElement('div');output.className='console-output cell-output';output.tabIndex=0;
   const files=document.createElement('div');files.className='cell-files';
   let editor=null;
   if(c.type==='code'){
@@ -153,21 +154,21 @@ function refresh(){
  $('add-code').disabled=$('add-markdown').disabled=busy||d.cells.length>=MAX_CELLS;
  $('kernel-status').textContent=d.status+(!busy?(r.worker?' · kernel retained':' · kernel not started'):'');
  if(d.kind==='script'){
-  $('output').textContent=d.output||'(No output)';$('copy').disabled=!d.output;$('jump-error').hidden=!r.errorAt;
+  renderConsole($('output'),d.output||'(No output)');$('copy').disabled=!d.output;$('jump-error').hidden=!r.errorAt;
   const target=$('downloads');target.replaceChildren();showFiles(r.outputs.get('script')||[],target,r);$('exports').hidden=!target.childElementCount;
  }else {
   const v=view(d);for(const c of d.cells){const item=v.cells.get(c.id);if(!item)continue;
    item.label.textContent=c.type==='markdown'?'Markdown':'['+(c.count??' ')+'] Code';
    item.node.querySelectorAll('button').forEach(b=>b.disabled=busy);
-   if(c.type==='code'){item.output.textContent=c.output;item.output.hidden=!c.output;item.output.classList.toggle('error',c.error);item.files.replaceChildren();const generated=r.outputs.get(c.id)||[];showFiles(generated,item.files,r);for(const image of c.images||[]){if(!generated.some(f=>f.name===image.name)){const bytes=Uint8Array.from(atob(image.data),x=>x.charCodeAt(0));previewFile({name:image.name,bytes},item.files,r.urls);}}}
+   if(c.type==='code'){renderConsole(item.output,c.output);item.output.hidden=!c.output;item.output.classList.toggle('error',c.error);item.files.replaceChildren();const generated=r.outputs.get(c.id)||[];showFiles(generated,item.files,r);for(const image of c.images||[]){if(!generated.some(f=>f.name===image.name)){const bytes=Uint8Array.from(atob(image.data),x=>x.charCodeAt(0));previewFile({name:image.name,bytes},item.files,r.urls);}}}
   }
  }
  tabs();
 }
 function refreshOutput(d,c){
  if(current()!==d)return;
- if(c){const item=view(d).cells.get(c.id);if(item){item.output.textContent=c.output;item.output.hidden=!c.output;}}
- else {$('output').textContent=d.output||'(No output)';$('copy').disabled=!d.output;}
+ if(c){const item=view(d).cells.get(c.id);if(item){renderConsole(item.output,c.output,true);item.output.hidden=!c.output;}}
+ else {renderConsole($('output'),d.output||'(No output)',true);$('copy').disabled=!d.output;}
 }
 function packagesFor(d){const p=d.packages.split(',').map(s=>s.trim()).filter(Boolean);if(p.length>10||p.some(s=>!/^[a-zA-Z0-9][a-zA-Z0-9_.-]*(?:==[a-zA-Z0-9][a-zA-Z0-9_.+-]*)?$/.test(s)))throw Error('Use up to 10 package names or name==version.');return p;}
 function outputFiles(list){
