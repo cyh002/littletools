@@ -40,7 +40,7 @@ The #inspect, #web and #algo hashes open JSON, Color and Algorithms respectively
 
 The standalone HTTP reference moved to [LittleDumps Explorables](https://dumps.chriscyanya.com/explorables/http-status.html). Endpoint Lab retains diagnostic guidance and links directly to status explanations. The #http hash opens HTTP → Request (Endpoint Lab); no user data is sent to the reference.
 
-Python is isolated at python.chriscyanya.com; the static origin executes no server-side Python. See [deployment and security](workers/python/README.md). Deploy the Python origin before Pages. No MCP tool or existing Worker changes are needed.
+Python is isolated at python.chriscyanya.com; the static origin executes no server-side Python. See [deployment and security](workers/python/README.md). Deploy the Python origin before Pages. The Python runner permits the synthetic mock, webhook and MCP request paths only (in addition to runtime/package downloads); arbitrary destinations and management routes remain blocked. Use synthetic data. After updating this integration, deploy Python, hooks and MCP and verify live calls.
 
 How to use each tool: https://tools.chriscyanya.com/docs (source: `public/docs/`).
 
