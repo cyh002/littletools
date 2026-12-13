@@ -1,7 +1,7 @@
 {
  "js/app.js": {
-  "v": 116,
-  "sha": "4d814454aee10a91"
+  "v": 117,
+  "sha": "603243afedeea3e9"
  },
  "js/credential-patterns.js": {
   "v": 1,
@@ -294,6 +294,10 @@
  "js/labs/sql.js": {
   "v": 11,
   "sha": "804d8b78a15af079"
+ },
+ "js/labs/units.js": {
+  "v": 1,
+  "sha": "2b1bc21faa6e0a99"
  },
  "js/labs/vram.js": {
   "v": 12,
