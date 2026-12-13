@@ -157,7 +157,7 @@ async function formatEditor(d,editor){
  catch(e){status(d,'Unable to format: '+String(e).slice(0,150),true);}
 }
 function scriptView(d){
- const host=document.createElement('div');host.style.height='100%';
+ const host=document.createElement('div');host.className='script-editor-host';
  const editor=createEditor(host,d.code,{run:selected=>runScript(d,selected),format:()=>formatEditor(d,editor),cursor:(l,c)=>{if(current()===d)$('cursor').textContent='Ln '+l+', Col '+c;},change:code=>{d.code=code;saveSoon();}});
  return {host,editor};
 }

@@ -98,3 +98,8 @@ main{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);gap:0;paddin
  #workspace-header .workspace-actions #save-status{margin-left:0}
  #workspace-header #notebook-run-toolbar{gap:4px}
 }
+
+/* Scripts use the same natural-height editor as notebook cells. */
+#script-panel #editor-shell{height:auto;min-height:180px;resize:none;overflow:visible;background:var(--panel)}
+#code,#code>div,#code .cm-editor{height:auto;min-height:178px;min-width:0}
+#code .cm-scroller{overflow-x:auto}

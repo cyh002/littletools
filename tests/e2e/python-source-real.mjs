@@ -27,6 +27,21 @@ try{
  if(browserType===chromium)await ctx.grantPermissions(['clipboard-read','clipboard-write']);
  const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:'+server.address().port+'/embed/');
+ // The script editor grows/shrinks naturally and its Run button stays pinned.
+ const scriptCode=page.locator('#code .cm-content');
+ const shortHeight=await page.locator('#editor-shell').evaluate(el=>el.clientHeight);
+ const largeScript=Array.from({length:85},(_,i)=>'# line '+i).join('\n')+'\nprint("script-tail")';
+ await scriptCode.fill(largeScript);
+ await page.waitForFunction(()=>{const el=document.querySelector('#code .cm-scroller');return el.clientHeight>1400&&el.scrollHeight-el.clientHeight<=2;});
+ assert.ok(await page.locator('#editor-shell').evaluate(el=>el.clientHeight)>shortHeight);
+ await page.locator('#workspace-scroll').evaluate(el=>el.scrollTop=el.scrollHeight);
+ assert.ok(await page.locator('#workspace-scroll').evaluate(el=>el.scrollTop>500));
+ const runBounds=await page.locator('#run').boundingBox();assert.ok(runBounds&&runBounds.y>=0&&runBounds.y+runBounds.height<900);
+ await page.locator('#run').click();
+ await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Finished'),null,{timeout:145000});
+ assert.match(await page.locator('#output').textContent(),/script-tail/);
+ await scriptCode.fill('print("short")');
+ await page.waitForFunction(()=>document.querySelector('#editor-shell').clientHeight<250);
  await page.locator('#new-notebook').click();
  const cells=page.locator('#cells .cm-content'),source=page.locator('#source-editor .cm-content');
  const btn=id=>page.locator('#'+id);
@@ -158,6 +173,6 @@ try{
  const largeNb=JSON.parse((await getDownload('save-notebook')).text);assert.deepEqual(largeNb.cells.map(c=>({type:c.cell_type,code:c.source})),big);
  await btn('view-source').click();assert.equal((await getDownload('source-save')).text,large);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(errors,[]);
- console.log('PASS '+browserType.name()+': source copy/download, paste/import, drafts, invalid input, roundtrip, real execution, kernel restart, output retention, 500k source, auto-fit, visibility, drag and keyboard reordering, insertion, pinned workspace, reload and phone/desktop widths');
+ console.log('PASS '+browserType.name()+': source copy/download, paste/import, drafts, invalid input, roundtrip, real execution, kernel restart, output retention, 500k source, auto-fit, visibility, drag and keyboard reordering, insertion, pinned workspace, script auto-fit, reload and phone/desktop widths');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
 
