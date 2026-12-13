@@ -32,6 +32,21 @@ try {
   await page.goto(base+'/embed/');
   const code=page.locator('#code .cm-content'), run=page.locator('#run'), status=page.locator('#status'), output=page.locator('#output');
   const wait = async expected => {await page.waitForFunction(x=>document.querySelector('#status').textContent.startsWith(x),expected,{timeout:145000});};
+  // drawSelection hides the native caret and renders a separate visible cursor.
+  const checkCaret = async editor => {
+    await editor.click();
+    const drawn=editor.locator('..').locator('.cm-cursor').first();
+    await drawn.waitFor({state:'attached'});
+    for (const [colorScheme, expected] of [['dark','rgb(255, 255, 255)'],['light','rgb(17, 24, 39)']]) {
+      await page.emulateMedia({colorScheme});
+      const actual=await drawn.evaluate(e=>{
+        const style=getComputedStyle(e);
+        return {color:style.borderLeftColor,width:style.borderLeftWidth};
+      });
+      assert.deepEqual(actual,{color:expected,width:'2px'},colorScheme+' drawn caret');
+    }
+  };
+  await checkCaret(code);
   await code.press('Control+Enter'); await wait('Finished'); assert.match(await output.textContent(),/Sum: 60/);
   assert.ok(await page.locator('.cm-lineNumbers').count());
   await code.fill('if True:'); await code.press('End'); await code.press('Enter'); await code.press('Tab');
@@ -86,6 +101,7 @@ try {
   await page.locator('.cell-output').first().getByRole('button',{name:'Raw output'}).click();
   assert.equal(await page.locator('.cell-output').first().locator('.console-raw').textContent(),'{"value":[41]}\n');
   await page.locator('#add-code').click();
+  await checkCaret(page.locator('#cells .cm-content').last());
   await cells.nth(1).fill('print(x + 1)');
   await cells.nth(1).press('Shift+Enter');
   await page.waitForFunction(()=>document.querySelectorAll('.cell-output')[1]?.textContent.includes('42'),null,{timeout:145000});
