@@ -11,8 +11,8 @@
   <link rel="stylesheet" href="/style.css?v=77">
   <link rel="stylesheet" href="/http-status.css?v=2">
   <link rel="stylesheet" href="/console.css?v=1">
-  <link rel="stylesheet" href="/ai-help.css?v=2">
-  <script type="module" src="/js/app.js?v=125"></script>
+  <link rel="stylesheet" href="/ai-help.css?v=3">
+  <script type="module" src="/js/app.js?v=128"></script>
 </head>
 <body>
 <header class="top">
@@ -1635,19 +1635,24 @@ ORDER BY total_spend DESC;</textarea>
     <div id="ai-help-chat">
       <p id="ai-help-context" class="muted"></p>
       <div id="ai-help-messages" class="ai-help-messages" role="log" aria-label="Conversation"></div>
-      <form id="ai-help-form"><label class="sr-only" for="ai-help-prompt">Your question</label><textarea id="ai-help-prompt" rows="3" maxlength="12000" placeholder="Ask about this page… (Enter to send, Shift+Enter for newline)" required></textarea><div class="actions"><button id="ai-help-send" type="submit">Send</button></div></form>
+      <form id="ai-help-form"><label class="sr-only" for="ai-help-prompt">Your question</label><textarea id="ai-help-prompt" rows="3" maxlength="12000" placeholder="Ask about this page… (Enter to send, Shift+Enter for newline, /clear for new chat)" required></textarea><div class="actions"><button id="ai-help-send" type="submit">Send</button></div></form>
       <p id="ai-help-status" class="status" role="status"></p>
       <p class="muted ai-help-disclaimer">Questions and permitted page context go directly to your AI provider. Synthetic data only: secret filtering is best effort. No Scratchpad, repository or backend access. LittleTools provides no web search or internet browsing; capabilities depend on your AI endpoint.</p>
     </div>
     <div id="ai-help-config" hidden>
       <form id="ai-help-config-form">
+        <label for="ai-help-provider">Provider</label><select id="ai-help-provider"><option value="gemini">Gemini</option><option value="openai">OpenAI</option><option value="openrouter">OpenRouter</option><option value="groq">Groq</option><option value="deepseek">DeepSeek</option><option value="custom">Custom (OpenAI-compatible)</option></select>
+        <p id="ai-help-protocol" class="muted"></p>
         <label for="ai-help-endpoint">API endpoint</label><input id="ai-help-endpoint" type="url" autocomplete="off" required>
-        <label for="ai-help-key">API key (memory only)</label><input id="ai-help-key" type="password" autocomplete="off" required>
+        <label for="ai-help-key">API key</label><input id="ai-help-key" type="password" autocomplete="off" required>
+        <label class="check" for="ai-help-remember-key"><input id="ai-help-remember-key" type="checkbox"> Remember API key on this browser</label>
+        <p class="muted">Optional: persists across refreshes and restarts in this browser profile. Stored locally, not encrypted by LittleTools. Use a restricted key; avoid shared devices.</p>
+        <button id="ai-help-forget-key" type="button" class="secondary small" hidden>Forget saved key</button>
         <label for="ai-help-model">Model ID</label><input id="ai-help-model" autocomplete="off" required>
         <div class="actions"><button type="submit">Save configuration</button></div>
       </form>
       <p id="ai-help-config-status" class="status" role="status"></p>
-      <p class="muted">OpenAI-compatible HTTPS endpoints with browser CORS support. Endpoint and model are saved locally; key and chat stay in this tab. <a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer">Get an OpenRouter API key</a>.</p>
+      <p class="muted">Provider presets fill the editable API endpoint and model. Requires browser CORS support; provider charges or quotas may apply. Provider, endpoint and model are saved locally; chat stays in this tab. Keys are memory-only unless Remember is enabled, and saved keys are scoped to provider and exact endpoint. <a id="ai-help-key-link" target="_blank" rel="noopener noreferrer">Get an API key</a>.</p>
     </div>
   </aside>
   <aside id="scratch-panel" class="panel scratch-panel" aria-labelledby="scratch-title" data-capture-keys hidden>

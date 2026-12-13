@@ -331,10 +331,13 @@ try {
 
 
   await check('AI Help: defaults, streamed chat, active context only, and no credentials or Scratchpad content', async () => {
-    const calls=[];
+    const calls=[];let rateLimited=false;
     await page.route('https://openrouter.ai/api/v1/chat/completions',async route=>{
       if(route.request().method()==='OPTIONS'){await route.fulfill({status:204,headers:{'access-control-allow-origin':'https://tools.chriscyanya.com','access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'authorization, content-type'}});return;}
       calls.push({body:route.request().postDataJSON(),auth:(await route.request().allHeaders()).authorization});
+      if(rateLimited){
+       await route.fulfill({status:429,headers:{'access-control-allow-origin':'https://tools.chriscyanya.com','content-type':'application/json'},body:JSON.stringify({error:{code:429,message:'Free provider is busy',metadata:{limit_source:'upstream_provider_shared_pool',provider_name:'Example Provider',raw:'RAW_SECRET_SENTINEL'}}})});return;
+      }
       await route.fulfill({status:200,headers:{'access-control-allow-origin':'https://tools.chriscyanya.com','content-type':'text/event-stream'},body:'data: {"choices":[{"delta":{"content":"Hello from test"}}]}\n\ndata: [DONE]\n\n'});
     });
     await page.goto(TOOLS+'#endpoint');await page.fill('#ep-url','https://private.example.com/v1');await page.selectOption('#ep-auth','bearer');await page.fill('#ep-secret','ENDPOINT_CREDENTIAL_SENTINEL');
@@ -352,7 +355,8 @@ try {
     await page.keyboard.press('Alt+Shift+A');assert.equal(await aiPanel.isVisible(),false);assert.equal(await page.evaluate(()=>document.activeElement.id),'tool-query');
     await page.keyboard.press('Alt+Shift+A');await aiPanel.waitFor();assert.ok((await aiPanel.boundingBox()).width>expanded.width);
     await grip.dblclick();assert.ok(Math.abs((await aiPanel.boundingBox()).width-original.width)<2);
-    assert.equal(await page.inputValue('#ai-help-endpoint'),'https://openrouter.ai/api/v1');assert.equal(await page.inputValue('#ai-help-model'),'openrouter/free');
+    assert.equal(await page.inputValue('#ai-help-provider'),'gemini');assert.equal(await page.inputValue('#ai-help-endpoint'),'https://generativelanguage.googleapis.com/v1beta');assert.equal(await page.inputValue('#ai-help-model'),'gemini-4-hydrogen');
+    await page.selectOption('#ai-help-provider','openrouter');assert.equal(await page.inputValue('#ai-help-endpoint'),'https://openrouter.ai/api/v1');assert.equal(await page.inputValue('#ai-help-model'),'openrouter/free');
     await page.fill('#ai-help-key','synthetic-test-key');await page.locator('#ai-help-config-form button[type=submit]').click();
     await page.fill('#ai-help-prompt','Explain the diagnostics');await page.locator('#ai-help-prompt').press('End');await page.locator('#ai-help-prompt').press('Shift+Enter');
     assert.match(await page.inputValue('#ai-help-prompt'),/\n$/);assert.equal(calls.length,0);
@@ -366,6 +370,47 @@ try {
     await page.fill('#json-in','{"sample":42,"link":"https://internal.example.com/v1"}');
     await page.fill('#ai-help-prompt','What is the sample?');await page.locator('#ai-help-prompt').press('Enter');await page.waitForFunction(()=>!document.querySelector('#ai-help-send').disabled);
     assert.equal(calls.length,2);const second=JSON.stringify(calls[1].body);assert.match(second,/sample/);assert.doesNotMatch(second,/internal\.example|Explain the diagnostics|SCRATCH_SENTINEL/);
+    rateLimited=true;
+    await page.fill('#ai-help-prompt','Try a rate-limited request');await page.locator('#ai-help-prompt').press('Enter');
+    const err=page.locator('.ai-help-error').last();await err.waitFor();assert.match(await err.innerText(),/HTTP 429.*Upstream provider/);
+    assert.match(await err.innerText(),/Free provider is busy/);assert.match(await err.innerText(),/Example Provider/);
+    assert.doesNotMatch(await err.innerText(),/RAW_SECRET_SENTINEL/);assert.equal(calls.length,3);
+    rateLimited=false;await err.getByRole('button',{name:'Retry'}).click();await page.waitForFunction(()=>!document.querySelector('#ai-help-send').disabled);
+    assert.equal(calls.length,4);assert.match(await page.locator('#ai-help-messages .assistant').last().innerText(),/Hello from test/);
+    await page.fill('#ai-help-prompt','/clear');await page.locator('#ai-help-prompt').press('Enter');
+    assert.equal(await page.locator('#ai-help-messages article').count(),0);assert.equal(calls.length,4);
+    assert.match(await page.locator('#ai-help-status').textContent(),/New chat started/);
+    await page.click('#ai-help-tab-config');await page.selectOption('#ai-help-provider','gemini');
+    assert.equal(await page.inputValue('#ai-help-key'),'');assert.equal(await page.inputValue('#ai-help-model'),'gemini-4-hydrogen');
+    const geminiURL='https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:streamGenerateContent?alt=sse';
+    const googleCalls=[];
+    await page.route(geminiURL,async route=>{
+      if(route.request().method()==='OPTIONS'){await route.fulfill({status:204,headers:{'access-control-allow-origin':'https://tools.chriscyanya.com','access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'x-goog-api-key, content-type'}});return;}
+      googleCalls.push({body:route.request().postDataJSON(),headers:await route.request().allHeaders()});
+      await route.fulfill({status:200,headers:{'access-control-allow-origin':'https://tools.chriscyanya.com','content-type':'text/event-stream'},body:'data: {"candidates":[{"content":{"parts":[{"thought":true,"text":"HIDDEN_THOUGHT"},{"text":"Gemini test answer"}]}}]}\n\n'});
+    });
+    await page.fill('#ai-help-key','google-test-key');await page.locator('#ai-help-config-form button[type=submit]').click();
+    await page.fill('#ai-help-prompt','New question');await page.locator('#ai-help-prompt').press('Enter');await page.waitForFunction(()=>!document.querySelector('#ai-help-send').disabled);
+    assert.equal(googleCalls.length,1);assert.equal(googleCalls[0].headers['x-goog-api-key'],'google-test-key');assert.equal(googleCalls[0].headers.authorization,undefined);
+    assert.equal(googleCalls[0].body.contents.length,1);assert.match(await page.locator('#ai-help-messages .assistant').last().innerText(),/Gemini test answer/);
+    assert.doesNotMatch(await page.locator('#ai-help-messages').innerText(),/HIDDEN_THOUGHT/);
+    // Remember is opt-in; verify reload, destination isolation, and explicit forgetting.
+    await page.click('#ai-help-tab-config');assert.equal(await page.isChecked('#ai-help-remember-key'),false);
+    await page.check('#ai-help-remember-key');await page.locator('#ai-help-config-form button[type=submit]').click();
+    await page.reload();await page.click('#ai-help-toggle');assert.equal(await page.locator('#ai-help-chat').isVisible(),true);
+    await page.fill('#ai-help-prompt','After reload');await page.locator('#ai-help-prompt').press('Enter');await page.waitForFunction(()=>!document.querySelector('#ai-help-send').disabled);
+    assert.equal(googleCalls.length,2);assert.equal(googleCalls[1].headers['x-goog-api-key'],'google-test-key');
+    assert.doesNotMatch(JSON.stringify(googleCalls[1].body),/google-test-key|synthetic-test-key/);
+    await page.click('#ai-help-tab-config');
+    assert.equal(await page.inputValue('#ai-help-key'),'google-test-key');assert.equal(await page.isChecked('#ai-help-remember-key'),true);
+    await page.fill('#ai-help-endpoint','https://other.example.com/v1beta');assert.equal(await page.inputValue('#ai-help-key'),'');
+    await page.selectOption('#ai-help-provider','openrouter');assert.equal(await page.inputValue('#ai-help-key'),'');
+    await page.selectOption('#ai-help-provider','gemini');assert.equal(await page.inputValue('#ai-help-key'),'google-test-key');
+    await page.click('#ai-help-forget-key');assert.equal(await page.inputValue('#ai-help-key'),'');
+    assert.doesNotMatch(await page.evaluate(()=>JSON.stringify(localStorage)),/google-test-key/);
+    await page.reload();await page.click('#ai-help-toggle');assert.equal(await page.locator('#ai-help-config').isVisible(),true);
+    assert.equal(await page.inputValue('#ai-help-key'),'');
+    await page.unroute(geminiURL);
     await page.click('#ai-help-close');
     // Check a real isolated mock frame: only fixed metadata may cross the parent boundary.
     await page.evaluate(()=>location.hash='mock');await page.locator('#mock').waitFor();
