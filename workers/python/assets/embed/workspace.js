@@ -49,6 +49,64 @@ export function exportNotebook(doc){
   ...(c.type==='code'?{execution_count:c.count,outputs:[...(c.output?[c.error?{output_type:'error',ename:'PythonError',evalue:'',traceback:[c.output]}:{output_type:'stream',name:'stdout',text:c.output}]:[]),...(c.images||[]).map(i=>({output_type:'display_data',metadata:{},data:{'image/png':i.data}}))]}: {})
  }))};
 }
+// Jupytext-style percent source: literal marker-like comments have a reversible escape.
+export const MAX_SOURCE_TEXT=MAX_NOTEBOOK_SOURCE*3+MAX_CELLS*32+64;
+const marker=/^# %%(?:[ \t]+(.*))?$/;
+const escaped=/^# %(\\+)%(?=$|[ \t])/;
+const escapeLine=line=>/^# %(\\*)%(?=$|[ \t])/.test(line)?line.replace(/^# %/,'# %\\'):line;
+const unescapeLine=line=>escaped.test(line)?line.replace(/^# %\\/,'# %'):line;
+const normalizeText=text=>text.replace(/\r\n?/g,'\n');
+export function exportPercent(cells){
+ return cells.map(c=>{
+  const code=normalizeText(c.code);
+  const body=c.type==='markdown'?code.split('\n').map(line=>escapeLine('# '+line)).join('\n'):code.split('\n').map(escapeLine).join('\n');
+  return '# %%'+(c.type==='markdown'?' [markdown]':'')+'\n'+body;
+ }).join('\n');
+}
+export function parsePercent(text){
+ if(typeof text!=='string'||text.length>MAX_SOURCE_TEXT)throw Error('Notebook source text exceeds the size limit.');
+ let input=normalizeText(text);
+ if(input.charCodeAt(0)===0xfeff)input=input.slice(1);
+ const fence=/^\s*```(?:python|py|text)?[ \t]*\n([\s\S]*?)\n```[ \t]*\s*$/i.exec(input);
+ if(fence)input=fence[1];
+ const cells=[];let lines=[],type='code',started=false,total=0;
+ function flush(){
+  const code=lines.join('\n');
+  if(code.length>MAX_CODE)throw Error('Cell '+(cells.length+1)+' exceeds 100,000 characters.');
+  total+=code.length;if(total>MAX_NOTEBOOK_SOURCE)throw Error('Notebook exceeds 500,000 source characters.');
+  if(cells.length>=MAX_CELLS)throw Error('Notebook exceeds 60 cells.');
+  cells.push({type,code});lines=[];
+ }
+ for(const [i,line] of input.split('\n').entries()){
+  const m=marker.exec(line);
+  if(m){
+   if(started||lines.some(l=>l.trim()))flush();else lines=[];
+   const tail=(m[1]||'').trim();
+   const bracket=/^\[([^\]]+)\]/.exec(tail);
+   if(bracket&&!['markdown','code'].includes(bracket[1]))throw Error('Line '+(i+1)+': unsupported cell type '+bracket[1]+'. Use code or markdown.');
+   type=bracket?.[1]==='markdown'?'markdown':'code';started=true;continue;
+  }
+  const literal=unescapeLine(line);
+  if(type==='markdown'){
+   if(!literal.trim())lines.push(literal);
+   else if(literal.startsWith('#'))lines.push(literal.replace(/^# ?/,''));
+   else throw Error('Line '+(i+1)+': Markdown cell lines must start with #.');
+  }else lines.push(literal);
+ }
+ flush();return cells;
+}
+// Keep IDs and historical outputs for identical cells, even after reordering.
+export function applyPercent(doc,text){
+ const next=parsePercent(text);
+ const same=next.length===doc.cells.length&&next.every((c,i)=>c.type===doc.cells[i].type&&c.code===doc.cells[i].code);
+ if(same)return false;
+ const pools=new Map();
+ for(const c of doc.cells){const key=c.type+'\u0000'+c.code;if(!pools.has(key))pools.set(key,[]);pools.get(key).push(c);}
+ checkpoint(doc,'',true);
+ doc.cells=next.map(c=>pools.get(c.type+'\u0000'+c.code)?.shift()||newCell(c.type,c.code));
+ return true;
+}
+export const PERCENT_PROMPT='Generate a Python notebook as a single fenced python block, using # %% on its own line for each code cell and # %% [markdown] for each Markdown cell. Prefix EVERY Markdown line with # and a space (including blank lines as # ). Do not output .ipynb JSON, cell IDs, outputs, metadata, raw cells, or prose outside the block. Include no more than 60 cells, 100,000 characters per cell, and 500,000 total source characters. Avoid literal cell-marker comments within code. Use runnable Python with independent code cells and concise Markdown explanations.';
 function cleanSnap(s){
  if(!s||!Array.isArray(s.cells)||s.cells.length>MAX_CELLS||s.cells.reduce((a,c)=>a+str(c?.code,MAX_CODE).length,0)>MAX_NOTEBOOK_SOURCE)throw Error('Invalid version snapshot.');
  return {code:str(s.code,MAX_CODE),packages:str(s.packages,300),cells:s.cells.map(c=>({id:cellId(c.id),type:c.type==='markdown'?'markdown':'code',code:str(c.code,MAX_CODE)}))};
@@ -61,6 +119,7 @@ export function validateWorkspace(raw){
   n.packages=str(d.packages,300);n.output=str(d.output,64000);n.status='Ready · restored';n.error=!!d.error;
   if(d.kind==='notebook'){
    if(!Array.isArray(d.cells)||d.cells.length>MAX_CELLS)throw Error('Invalid notebook cells.');
+   if(typeof d.sourceDraft==='string'&&d.sourceDraft.length<=MAX_SOURCE_TEXT)n.sourceDraft=d.sourceDraft;
    n.cells=d.cells.map(c=>({...newCell(c.type==='markdown'?'markdown':'code',str(c.code,MAX_CODE)),id:cellId(c.id),images:cleanImages(c.images),output:str(c.output,64000),error:!!c.error,count:Number.isSafeInteger(c.count)?c.count:null}));
    if(!n.cells.length)n.cells.push(newCell());if(n.cells.reduce((a,c)=>a+c.code.length,0)>MAX_NOTEBOOK_SOURCE)throw Error('Notebook source limit exceeded.');if(new Set(n.cells.map(c=>c.id)).size!==n.cells.length)throw Error('Duplicate cell IDs.');capImages(n);
   }

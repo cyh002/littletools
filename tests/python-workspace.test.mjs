@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {makeDoc,newCell,checkpoint,restore,exportNotebook,importNotebook,exportWorkspace,importWorkspace,validateWorkspace} from '../workers/python/assets/embed/workspace.js';
+import {makeDoc,newCell,checkpoint,restore,exportNotebook,importNotebook,exportWorkspace,importWorkspace,validateWorkspace,exportPercent,parsePercent,applyPercent,MAX_SOURCE_TEXT,MAX_NOTEBOOK_SOURCE,MAX_CODE} from '../workers/python/assets/embed/workspace.js';
 test('checkpoint deduplication, pruning and non-destructive restore',()=>{
  const d=makeDoc('script','test.py','a=1');
  checkpoint(d,'Starting point');checkpoint(d);assert.equal(d.versions.length,1);
@@ -21,4 +21,33 @@ test('workspace backup roundtrip includes attachment bytes and separate document
  a.files.push(new File(['hello'],'input.txt'));checkpoint(a,'first');const raw=await exportWorkspace({docs:[a,b],active:b.id});
  const restored=importWorkspace(raw);assert.equal(restored.active,b.id);assert.equal(restored.docs[0].versions[0].name,'first');assert.equal(await restored.docs[0].files[0].text(),'hello');assert.equal(restored.docs[1].cells[0].id,b.cells[0].id);
  assert.throws(()=>validateWorkspace({docs:[a,a],active:a.id}));
+});
+
+test('percent source roundtrip preserves cell type, whitespace, markers and Unicode',()=>{
+ const cells=[{type:'code',code:'x = "你好"\n\n# %% literal comment\n# %\\% literal escape\n'},{type:'markdown',code:'# Title\n\n  indented\n%% [markdown]\n# heading\n'},{type:'code',code:''},{type:'markdown',code:''}];
+ const text=exportPercent(cells);
+ assert.deepEqual(parsePercent(text),cells);
+ assert.deepEqual(parsePercent(text.replaceAll('\n','\r\n')),cells);
+ assert.deepEqual(parsePercent('print(1)'),[{type:'code',code:'print(1)'}]);
+ assert.deepEqual(parsePercent('```python\n# %% [markdown]\n# # Title\n# %%\nprint(42)\n```'),[{type:'markdown',code:'# Title'},{type:'code',code:'print(42)'}]);
+ assert.throws(()=>parsePercent('# %% [raw]\nanything'),/unsupported cell type/);
+ assert.throws(()=>parsePercent('# %% [markdown]\nuncommented'),/Markdown cell lines/);
+});
+test('source apply checkpoints, retains identical outputs and never mutates on invalid input',()=>{
+ const d=makeDoc('notebook','test.ipynb','x=41');const first=d.cells[0];first.output='old';first.count=1;
+ const old=newCell('code','print(x)');old.output='41';d.cells.push(old);
+ assert.equal(applyPercent(d,exportPercent(d.cells)),false);assert.equal(d.versions.length,0);
+ assert.throws(()=>applyPercent(d,'# %% [raw]\nx'));assert.equal(d.cells[0],first);
+ assert.equal(applyPercent(d,'# %%\nx=41\n# %% [markdown]\n# Notes\n# %%\nprint(x+1)'),true);
+ assert.equal(d.cells[0],first);assert.equal(d.cells[0].output,'old');assert.equal(d.cells[2].output,'');assert.notEqual(d.cells[2].id,old.id);
+ assert.equal(d.versions.length,1);restore(d,d.versions[0]);assert.equal(d.cells[1].code,'print(x)');
+});
+test('percent source limits and source drafts survive workspace backup',async()=>{
+ const d=makeDoc('notebook','large.ipynb');d.cells=Array.from({length:5},()=>newCell('markdown','\n'.repeat(MAX_CODE)));
+ const text=exportPercent(d.cells);assert.ok(text.length<=MAX_SOURCE_TEXT);assert.equal(parsePercent(text).reduce((n,c)=>n+c.code.length,0),MAX_NOTEBOOK_SOURCE);
+ assert.throws(()=>parsePercent('x'.repeat(MAX_CODE+1)),/100,000/);
+ assert.throws(()=>parsePercent(Array.from({length:61},()=> '# %%\nx').join('\n')),/60 cells/);
+ assert.throws(()=>parsePercent(exportPercent([...d.cells,newCell('code','x')])),/500,000/);
+ d.sourceDraft='# %%\nprint("unapplied")';
+ const again=importWorkspace(await exportWorkspace({docs:[d],active:d.id}));assert.equal(again.docs[0].sourceDraft,d.sourceDraft);
 });

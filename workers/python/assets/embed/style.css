@@ -40,3 +40,13 @@
 .cm-editor .cm-selectionLayer .cm-selectionBackground{background-color:light-dark(#c9def8,#344f76)!important}
 .cm-editor:has(.cm-selectionLayer .cm-selectionBackground) .cm-activeLine,
 .cm-editor:has(.cm-selectionLayer .cm-selectionBackground) .cm-activeLineGutter{background-color:transparent!important}
+
+.notebook-views{margin-bottom:8px}
+.notebook-views button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 -2px var(--accent);color:var(--accent)}
+#notebook-source-panel{display:grid;gap:8px;min-width:0}
+#source-editor-shell{height:440px;min-height:180px;resize:vertical;overflow:hidden;border:1px solid var(--border);border-radius:7px;min-width:0}
+#source-editor-shell:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+#source-editor{height:100%;min-width:0}
+.source-help{margin:0;overflow-wrap:anywhere}
+#source-status{flex:1;min-width:120px;overflow-wrap:anywhere}
+#source-status[data-error="true"]{color:light-dark(#b42318,#ff9d93)}
