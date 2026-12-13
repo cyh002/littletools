@@ -31,13 +31,13 @@ const colors = HighlightStyle.define([
 ]);
 export function createEditor(parent, initial, actions) {
   const view = new EditorView({parent,state:EditorState.create({doc:initial,extensions:[
-    basicSetup, EditorState.changeFilter.of(tr=>tr.newDoc.length<=100000&&(actions.allowChange?.(tr.newDoc.length)??true)), python(), indentUnit.of('    '), EditorState.tabSize.of(4),
+    basicSetup, EditorState.changeFilter.of(tr=>{const ok=tr.newDoc.length<=(actions.maxLength??100000)&&(actions.allowChange?.(tr.newDoc.length)??true);if(!ok)actions.rejected?.();return ok;}), python(), indentUnit.of('    '), EditorState.tabSize.of(4),
     syntaxHighlighting(colors), errorLine,
-    EditorView.contentAttributes.of({'aria-label':'Python code','spellcheck':'false','autocapitalize':'off','autocomplete':'off'}),
+    EditorView.contentAttributes.of({'aria-label':actions.label??'Python code','spellcheck':'false','autocapitalize':'off','autocomplete':'off'}),
     Prec.highest(keymap.of([
-      {key:'Mod-Enter',run:()=>{actions.run(false);return true;}},
-      {key:'Shift-Enter',run:()=>{actions.run(true);return true;}},
-      {key:'Shift-Alt-f',run:()=>{actions.format();return true;}},
+      ...(actions.run?[{key:'Mod-Enter',run:()=>{actions.run(false);return true;}}]:[]),
+      ...(!actions.sourceMode&&actions.run?[{key:'Shift-Enter',run:()=>{actions.run(true);return true;}}]:[]),
+      ...(actions.format?[{key:'Shift-Alt-f',run:()=>{actions.format();return true;}}]:[]),
       indentWithTab
     ])),
     EditorView.theme({

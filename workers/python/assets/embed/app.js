@@ -1,11 +1,12 @@
 import {renderConsole,splitOutput} from './console.js';
 import {createEditor,renderMarkdown} from './vendor/editor.js';
-import {MAX_TABS,MAX_CODE,MAX_CELLS,MAX_NOTEBOOK_SOURCE,MAX_FILES,LIMIT,INITIAL,validName,newCell,makeDoc,checkpoint,restore,importNotebook,exportNotebook,loadWorkspace,saveWorkspace,exportWorkspace,importWorkspace,bytesToBase64,isPNG} from './workspace.js';
+import {MAX_TABS,MAX_CODE,MAX_CELLS,MAX_NOTEBOOK_SOURCE,MAX_FILES,LIMIT,INITIAL,validName,newCell,makeDoc,checkpoint,restore,importNotebook,exportNotebook,loadWorkspace,saveWorkspace,exportWorkspace,importWorkspace,bytesToBase64,isPNG,MAX_SOURCE_TEXT,exportPercent,parsePercent,applyPercent,PERCENT_PROMPT} from './workspace.js';
 const $=id=>document.getElementById(id);
 const examples={data:'import pandas as pd\n\ndf = pd.DataFrame({"name": ["Alice", "Bob", "Charlie"], "score": [82, 67, 94]})\nprint(df.sort_values("score", ascending=False).to_string(index=False))',file:'import csv\n\nwith open("result.csv", "w", newline="") as f:\n    writer = csv.writer(f)\n    writer.writerows([["name", "score"], ["Alice", 82], ["Bob", 67]])\nprint("Created result.csv")',package:'import humanize\n\nprint(humanize.intcomma(1234567))'};
 const first=makeDoc('script','script.py',INITIAL);
 let ws={docs:[first],active:first.id},ready=false,saveTimer,formatter;
-const runtimes=new Map(),views=new Map();
+const runtimes=new Map(),views=new Map(),sourceModes=new Set();
+let sourceView=null,sourceTimer;
 function ask(message,name=false){
  const dialog=$('decision'),input=$('decision-input');if(dialog.open)return Promise.resolve(null);
  $('decision-text').textContent=message;input.hidden=!name;input.value='';
@@ -94,7 +95,7 @@ function destroyDocView(d){
 }
 async function closeDoc(d){
  if(!await ask('Close '+d.name+'? Back up or export it first if you want to keep it.'))return;
- stopKernel(d,'Closed');revoke(runtime(d));runtimes.delete(d.id);destroyDocView(d);ws.docs=ws.docs.filter(x=>x!==d);
+ sourceModes.delete(d.id);if(sourceView?.doc===d)destroySource();stopKernel(d,'Closed');revoke(runtime(d));runtimes.delete(d.id);destroyDocView(d);ws.docs=ws.docs.filter(x=>x!==d);
  if(!ws.docs.length)ws.docs.push(makeDoc('script','script.py',INITIAL));
  if(ws.active===d.id)ws.active=ws.docs[0].id;render();saveSoon();
 }
@@ -190,13 +191,99 @@ function notebookView(d){
  return {host,cells};
 }
 function view(d){if(!views.has(d.id))views.set(d.id,d.kind==='script'?scriptView(d):notebookView(d));return views.get(d.id);}
+function sourceMessage(message,error=false){
+ $('source-status').textContent=message;$('source-status').dataset.error=String(error);
+}
+function sourceControls(d){
+ const dirty=typeof d.sourceDraft==='string',busy=runtime(d).busy||runtime(d).all;
+ $('source-draft-indicator').hidden=!dirty;
+ $('source-apply').disabled=busy||!dirty;$('source-discard').disabled=!dirty;
+ $('source-open').disabled=busy;
+}
+function inspectSource(d){
+ if(sourceView?.doc!==d)return;
+ try{
+  const cells=parsePercent(sourceView.editor.value);
+  sourceMessage(cells.length+' cells · '+(typeof d.sourceDraft==='string'?'Draft — not applied':'In sync'));
+ }catch(e){sourceMessage(e.message,true);}
+ sourceControls(d);
+}
+function destroySource(){
+ clearTimeout(sourceTimer);
+ if(sourceView){sourceView.editor.destroy();sourceView=null;}
+}
+function showNotebookMode(d){
+ const isSource=d.kind==='notebook'&&sourceModes.has(d.id);
+ $('notebook-cells-panel').hidden=isSource;$('notebook-source-panel').hidden=!isSource;
+ $('view-notebook').setAttribute('aria-pressed',String(!isSource));
+ $('view-source').setAttribute('aria-pressed',String(isSource));
+ if(!isSource){destroySource();if(d.kind==='notebook')sourceControls(d);return;}
+ if(sourceView?.doc!==d){
+  destroySource();const baseline=exportPercent(d.cells);
+  const editor=createEditor($('source-editor'),d.sourceDraft??baseline,{
+   maxLength:MAX_SOURCE_TEXT,label:'Notebook source',sourceMode:true,
+   run:()=>applySource(d),
+   rejected:()=>sourceMessage('Source text exceeds the size limit.',true),
+   change:text=>{
+    if(text===baseline)delete d.sourceDraft;else d.sourceDraft=text;
+    saveSoon();sourceControls(d);clearTimeout(sourceTimer);sourceTimer=setTimeout(()=>inspectSource(d),200);
+   }
+  });
+  sourceView={doc:d,editor};
+ }
+ sourceControls(d);inspectSource(d);
+}
+function switchNotebookMode(d,source){
+ if(d.kind!=='notebook')return;
+ if(source)sourceModes.add(d.id);else sourceModes.delete(d.id);
+ showNotebookMode(d);refresh();
+}
+function applySource(d){
+ if(current()!==d||sourceView?.doc!==d||runtime(d).busy||runtime(d).all)return;
+ try{
+  const changed=applyPercent(d,sourceView.editor.value);
+  delete d.sourceDraft;
+  if(changed){
+   stopKernel(d,'Source applied · kernel restarted; rerun cells');
+   const keep=new Set(d.cells.map(c=>c.id));for(const id of runtime(d).outputs.keys())if(!keep.has(id))runtime(d).outputs.delete(id);
+   destroyDocView(d);
+  }
+  sourceModes.delete(d.id);render();saveSoon();
+ }catch(e){sourceMessage(e.message,true);}
+}
+function discardSource(d){
+ if(sourceView?.doc!==d)return;
+ delete d.sourceDraft;sourceView.editor.value=exportPercent(d.cells);inspectSource(d);saveSoon();
+}
+async function copySource(text,label,d){
+ try{await navigator.clipboard.writeText(text);if(sourceView?.doc===d)sourceMessage(label+' copied.');}
+ catch{if(sourceView?.doc===d)sourceMessage('Clipboard unavailable; select and copy manually.',true);}
+}
+$('view-notebook').onclick=()=>switchNotebookMode(current(),false);
+$('view-source').onclick=()=>switchNotebookMode(current(),true);
+$('source-apply').onclick=()=>applySource(current());
+$('source-discard').onclick=()=>discardSource(current());
+$('source-copy').onclick=()=>{if(sourceView)copySource(sourceView.editor.value,'Source',sourceView.doc);};
+$('source-prompt').onclick=()=>copySource(PERCENT_PROMPT,'AI prompt',current());
+$('source-save').onclick=()=>{if(sourceView)download(sourceView.doc.name.replace(/\.ipynb$/i,'')+'.py',sourceView.editor.value,'text/x-python');};
+$('source-open').onchange=async()=>{
+ const d=current(),f=$('source-open').files[0];$('source-open').value='';if(!f)return;
+ try{
+  if(f.size>MAX_SOURCE_TEXT*4)throw Error('Source file exceeds the size limit.');
+  const text=await f.text();if(text.length>MAX_SOURCE_TEXT)throw Error('Source file exceeds the size limit.');
+  if(sourceView?.doc!==d||runtime(d).busy||runtime(d).all)return;
+  if(typeof d.sourceDraft==='string'&&!await ask('Replace your unapplied source draft?'))return;
+  if(sourceView?.doc!==d||runtime(d).busy||runtime(d).all)return;
+  sourceView.editor.value=text;inspectSource(d);
+ }catch(e){if(sourceView?.doc===d)sourceMessage(e.message,true);}
+};
 function render(){
  const d=current();$('packages').value=d.packages;$('history-panel').hidden=true;
  $('script-panel').hidden=$('script-output').hidden=d.kind!=='script';$('notebook-panel').hidden=d.kind!=='notebook';
  const v=view(d);
  if(d.kind==='script'){$('code').replaceChildren(v.host);$('cursor').textContent='Python 3 · 4 spaces';}
  else $('cells').replaceChildren(v.host);
- tabs();refresh();
+ showNotebookMode(d);tabs();refresh();
 }
 function refresh(){
  const d=current(),r=runtime(d),busy=r.busy||r.all;revoke(r);
@@ -204,8 +291,10 @@ function refresh(){
  $('run').disabled=busy;$('stop').disabled=!busy;$('reset').disabled=busy;$('format').disabled=busy;$('open-code').disabled=busy;
  $('files').disabled=busy;$('clear-files').disabled=busy||!d.files.length;$('file-list').textContent=d.files.length?d.files.map(f=>f.name).join(', '):'No files';
  $('packages').disabled=busy;$('checkpoint').disabled=busy;
+ for(const b of document.querySelectorAll('[data-example]'))b.disabled=busy||sourceModes.has(d.id);
  $('run-all').disabled=busy;$('stop-notebook').disabled=!busy;$('restart-kernel').disabled=busy;
  $('add-code').disabled=$('add-markdown').disabled=busy||d.cells.length>=MAX_CELLS;
+ if(d.kind==='notebook')sourceControls(d);
  $('kernel-status').textContent=d.status+(!busy?(r.worker?' · kernel retained':' · kernel not started'):'');
  if(d.kind==='script'){
   pythonOutput($('output'),d.output||'(No output)',r.busy);$('copy').disabled=!d.output;$('jump-error').hidden=!r.errorAt;
@@ -307,7 +396,7 @@ $('save-code').onclick=()=>{const d=current();download(d.name.endsWith('.py')?d.
 $('copy').onclick=async()=>{const d=current();try{await navigator.clipboard.writeText(d.output);status(d,'Copied output');}catch{status(d,'Clipboard unavailable; select and copy output.',true);}};
 $('clear-output').onclick=()=>{current().output='';refresh();saveSoon();};
 $('jump-error').onclick=()=>view(current()).editor.goto(runtime(current()).errorAt);
-for(const b of document.querySelectorAll('[data-example]'))b.onclick=()=>{const d=current();if(runtime(d).busy||runtime(d).all)return;if(d.kind==='script'){checkpoint(d);view(d).editor.value=examples[b.dataset.example];}else {if(d.cells.length>=MAX_CELLS||d.cells.reduce((n,c)=>n+c.code.length,0)+examples[b.dataset.example].length>MAX_NOTEBOOK_SOURCE)return;d.cells.push(newCell('code',examples[b.dataset.example]));destroyDocView(d);render();}d.packages=b.dataset.example==='package'?'humanize==4.12.3':'';$('packages').value=d.packages;saveSoon();};
+for(const b of document.querySelectorAll('[data-example]'))b.onclick=()=>{const d=current();if(runtime(d).busy||runtime(d).all||sourceModes.has(d.id))return;if(d.kind==='script'){checkpoint(d);view(d).editor.value=examples[b.dataset.example];}else {if(d.cells.length>=MAX_CELLS||d.cells.reduce((n,c)=>n+c.code.length,0)+examples[b.dataset.example].length>MAX_NOTEBOOK_SOURCE)return;d.cells.push(newCell('code',examples[b.dataset.example]));destroyDocView(d);render();}d.packages=b.dataset.example==='package'?'humanize==4.12.3':'';$('packages').value=d.packages;saveSoon();};
 $('run-all').onclick=()=>runAll(current());$('stop-notebook').onclick=()=>stopKernel(current(),'Stopped · kernel cleared');$('restart-kernel').onclick=()=>stopKernel(current());
 $('save-notebook').onclick=()=>{const d=current();download(d.name.endsWith('.ipynb')?d.name:d.name+'.ipynb',JSON.stringify(exportNotebook(d),null,1));};
 for(const type of ['code','markdown'])$('add-'+type).onclick=()=>{const d=current();if(d.cells.length>=MAX_CELLS||runtime(d).busy||runtime(d).all)return;d.cells.push(newCell(type));destroyDocView(d);render();saveSoon();};
@@ -331,7 +420,7 @@ function history(){
  if(!d.versions.length){target.textContent='Run a script or save a checkpoint to start history.';return;}
  for(const v of [...d.versions].reverse()){
   const row=document.createElement('div');row.className='version-row';const label=document.createElement('span');label.className='version-label';label.textContent=(v.name||'Automatic')+' · '+new Date(v.at).toLocaleString();
-  row.append(label,button('Compare',()=>{const before=d.kind==='script'?v.snap.code:v.snap.cells.map(c=>c.code).join('\n\n'),after=d.kind==='script'?d.code:d.cells.map(c=>c.code).join('\n\n');showDiff(before,after);$('diff').hidden=false;}),button('Open copy',()=>{const copy=makeDoc(d.kind,'copy-'+d.name);copy.code=v.snap.code;copy.packages=v.snap.packages;copy.cells=v.snap.cells.map(c=>({...newCell(c.type,c.code)}));addDoc(copy);}),button('Restore',async()=>{if(runtime(d).busy||runtime(d).all)return;if(!await ask('Restore this version? Current source will be checkpointed.'))return;stopKernel(d);runtime(d).outputs.clear();d.output='';restore(d,v);destroyDocView(d);render();saveSoon();}),button('Delete',async()=>{if(!await ask('Delete this checkpoint?'))return;d.versions=d.versions.filter(x=>x!==v);history();saveSoon();}));target.append(row);
+  row.append(label,button('Compare',()=>{const before=d.kind==='script'?v.snap.code:v.snap.cells.map(c=>c.code).join('\n\n'),after=d.kind==='script'?d.code:d.cells.map(c=>c.code).join('\n\n');showDiff(before,after);$('diff').hidden=false;}),button('Open copy',()=>{const copy=makeDoc(d.kind,'copy-'+d.name);copy.code=v.snap.code;copy.packages=v.snap.packages;copy.cells=v.snap.cells.map(c=>({...newCell(c.type,c.code)}));addDoc(copy);}),button('Restore',async()=>{if(runtime(d).busy||runtime(d).all)return;if(!await ask('Restore this version? Current source will be checkpointed.'))return;stopKernel(d);runtime(d).outputs.clear();d.output='';restore(d,v);if(sourceView?.doc===d)destroySource();destroyDocView(d);render();saveSoon();}),button('Delete',async()=>{if(!await ask('Delete this checkpoint?'))return;d.versions=d.versions.filter(x=>x!==v);history();saveSoon();}));target.append(row);
  }
 }
 $('history').onclick=history;$('close-history').onclick=()=>$('history-panel').hidden=true;
@@ -341,7 +430,7 @@ $('import-doc').onchange=async()=>{const f=$('import-doc').files[0];$('import-do
  const text=await f.text();
  if(f.name.endsWith('.py')){if(text.length>MAX_CODE)throw Error('Python file too large.');addDoc(makeDoc('script',f.name,text));}
  else if(f.name.endsWith('.ipynb'))addDoc(importNotebook(JSON.parse(text),f.name));
- else{const next=importWorkspace(JSON.parse(text));if(!await ask('Replace current workspace with this backup?'))return;if(running())throw Error('Stop current executions first.');for(const d of ws.docs){stopKernel(d);revoke(runtime(d));destroyDocView(d);}runtimes.clear();ws=next;render();saveSoon();}
+ else{const next=importWorkspace(JSON.parse(text));if(!await ask('Replace current workspace with this backup?'))return;if(running())throw Error('Stop current executions first.');for(const d of ws.docs){stopKernel(d);revoke(runtime(d));destroyDocView(d);}runtimes.clear();sourceModes.clear();destroySource();ws=next;render();saveSoon();}
  }catch(e){status(current(),String(e).slice(0,200),true);}};
 const resize=()=>{if(parent!==window)parent.postMessage({type:'littletools:height',height:Math.ceil(document.querySelector('main').getBoundingClientRect().height)+8},'https://tools.chriscyanya.com');};
 new ResizeObserver(resize).observe(document.querySelector('main'));

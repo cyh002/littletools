@@ -10,6 +10,49 @@ Script Run/Ctrl+Enter executes the entire script, Shift+Enter runs the selection
 
 Script and notebook outputs default to Console (unchanged terminal text). Select Formatted beside Console to view well-formed JSON objects/arrays and XML documents printed on their own lines or after a label as separate, numbered, syntax-colored cards. Expand/collapse branches, or Copy a single payload exactly as printed. The last selected view is remembered locally for new output views and across runs. Script Copy output and notebook export always use the original text. Streaming output, malformed or over-complex blocks and ordinary logs remain text. XML is parsed without DTDs and never rendered as active markup.
 
+## Notebook Source
+
+Select **Source** in a notebook to edit its entire code/Markdown content with the same
+Python syntax-highlighted editor. Copy all, Save .py, Open .py, and Copy AI prompt
+support a local round trip without running code or installing Jupytext. The normal
+workspace .py import still opens a script; use the notebook's Source import to split cells.
+
+```python
+# %% [markdown]
+# # Factory integration
+# %%
+import httpx
+# %%
+print("Ready")
+```
+
+The supported percent-format subset uses column-zero `# %%` and
+`# %% [markdown]` markers. Markdown lines are prefixed with `# `, including blank
+lines. Unmarked Python becomes one code cell, and a single enclosing Python/text
+fence is accepted. Line endings normalize to LF. Cell marker titles/metadata are
+not retained; unsupported bracketed cell types are rejected. For literal marker
+comments, LittleTools uses a reversible percent escape (one backslash before the
+second percent sign). That rare extension is for LittleTools round trips, not a
+promise of identical behavior in third-party Jupytext tools or direct Python execution
+when such a marker occurs within a multiline string.
+
+Drafts remain separate from applied cells and are stored with the local workspace
+and backup. Apply validates the whole source, creates an automatic checkpoint if
+changed, reuses identical cells and their historical text/PNG output, clears outputs
+of changed cells, and restarts the kernel. Apply always replaces the current notebook;
+switching views alone never modifies cells. Discard restores current applied source.
+Source files do not include outputs, packages, execution state or arbitrary notebook
+metadata. Save .ipynb for supported outputs and workspace backup for packages/files.
+
+The existing 60-cell, 100,000 characters/cell and 500,000 source characters/notebook
+limits apply. The source editor allows extra space for Markdown comment prefixes.
+Clipboard copy requires browser permission; downloads and file import work without it.
+Browser regression: `node tests/e2e/python-source-real.mjs` and
+`PYTHON_BROWSER=firefox node tests/e2e/python-source-real.mjs` cover real notebook
+execution, draft reload, invalid source recovery, .py/.ipynb bytes, historical output
+retention, kernel restart, and a 500,000-character notebook. Clipboard API verification
+is in Chromium only.
+
 ## Limits and safety
 
 Five documents, 60 notebook cells, 100,000 source characters per cell/script, 500,000 per notebook, 10 explicit package requirements, 20 attached files / 5 MiB per document, 20 new regular output files / 5 MiB per execution, 10 MiB retained generated files per document, 64,000 characters per console/cell. Up to 30 automatic versions and 30 named checkpoints (source-size budgets apply; named versions are not auto-pruned). Notebook PNG outputs are bounded to 1 MiB each and 7 MiB of base64 per notebook. Runtime/package loading timeout 120 s; execution timeout 30 s. Do not run untrusted code, upload secrets or rely on browser isolation to protect against malicious packages, data exfiltration to allowed hosts or resource exhaustion. YouTube transcripts and arbitrary networking are not supported. For HTTPX practice, use an active Mock API URL; webhook and MCP sessions require a connected listener and MCP auth if configured. Browser CORS still applies. Public Mock API error responses (including malformed session IDs) expose their actual HTTP status to browser clients; genuine network and browser security failures remain transport errors.
