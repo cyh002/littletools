@@ -15,6 +15,7 @@ import * as decode from './labs/decode.js?v=6';
 import * as endpoint from './labs/endpoint.js?v=9';
 import * as generate from './labs/generate.js?v=8';
 import * as calc from './labs/calc.js?v=4';
+import * as units from './labs/units.js?v=1';
 import * as vram from './labs/vram.js?v=12';
 import * as cost from './labs/cost.js?v=3';
 import * as devices from './labs/devices.js?v=3';
@@ -31,7 +32,7 @@ import * as files from './labs/files.js?v=8';
 import {jsonEditor} from './pretty-json.js?v=3';
 
 const DIFF_MODES = ['words', 'lines', 'json'];
-const LABS = ['generate', 'regex', 'sql', 'python', 'json', 'decode', 'mock', 'webhook', 'endpoint', 'paste', 'calc', 'vram', 'cost', 'devices', 'convert', 'prompts', 'har', 'mcp', 'diff', 'cron', 'hash', 'data', 'algorithms', 'instagram', 'ip-ports', 'security', 'files', 'tree', 'color', 'raid', 'word', 'characters', 'xml'];
+const LABS = ['generate', 'regex', 'sql', 'python', 'json', 'decode', 'mock', 'webhook', 'endpoint', 'paste', 'calc', 'units', 'vram', 'cost', 'devices', 'convert', 'prompts', 'har', 'mcp', 'diff', 'cron', 'hash', 'data', 'algorithms', 'instagram', 'ip-ports', 'security', 'files', 'tree', 'color', 'raid', 'word', 'characters', 'xml'];
 
 // Mock API, Webhooks and Transfer run on their own isolated origins and are embedded here.
 // A frame may only tell us its height; anything else is ignored.
@@ -58,11 +59,22 @@ function show() {
   let id = location.hash.slice(1).split('?')[0];
   if (id === 'repotree' || id === 'git') id = 'tree'; // Legacy bookmark.
   if (id === 'http') id = 'endpoint'; // HTTP defaults to Request.
+  if (id === 'inspect') id = 'json';
+  if (id === 'web') id = 'color';
+  if (id === 'algo') id = 'algorithms';
   if (id === 'ai') id = 'vram'; // AI defaults to Vram.
   if (!LABS.includes(id)) id = LABS[0];
   const diffMode = document.getElementById('qd-mode');
   const diffGroup = ['diff', 'instagram', 'prompts'].includes(id);
   const jsonGroup = ['json', 'xml', 'har'].includes(id);
+  const calcGroup = ['calc','units'].includes(id);
+  const calcHeader = document.getElementById('calc-heading');
+  calcHeader.hidden = !calcGroup;
+  if (calcGroup) document.getElementById(id).before(calcHeader);
+  for (const link of calcHeader.querySelectorAll('[data-calc-mode]')) {
+    if (link.dataset.calcMode === id) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
   const aiGroup = ['vram', 'cost'].includes(id);
   const aiHeader = document.getElementById('ai-heading');
   aiHeader.hidden = !aiGroup;
@@ -118,17 +130,18 @@ const tools = [
   ['Generate','generate','Passwords, PINs, UUIDs, random numbers and characters','token secrets openssl random'],
   ['Regex','regex','Match, extract or replace text; credential patterns','regular expression secrets aws github ssh'],
   ['SQL','sql','Query tables and CSV data with SQLite','database spreadsheet query'],
-  ['Python','python','Run Python, import packages and process local files','pyodide pandas numpy script console interpreter playground'],
-  ['JSON','json','Format, minify, inspect and validate JSON','beautify tree parse'],
-  ['XML','xml','Format, minify, validate and query XML','xpath markup soap tree'],
-  ['HAR','har','Inspect browser network requests and waterfalls','http capture network latency'],
+  ['Python','python','Run scripts and Jupyter notebooks in one workspace','pyodide pandas numpy script console interpreter playground ipynb notebook jupyter'],
+  ['Inspect · JSON','json','Format, minify, inspect and validate JSON','beautify tree parse'],
+  ['Inspect · XML','xml','Format, minify, validate and query XML','xpath markup soap tree'],
+  ['Inspect · HAR','har','Inspect browser network requests and waterfalls','http capture network latency'],
   ['Decode','decode','Decode JWT, Base64, URLs and timestamps','encode percent unix'],
   ['HTTP · Request','endpoint','Test REST, MCP and model endpoints','api curl load test latency'],
   ['HTTP · Receive · API','mock','Serve a temporary mock API','fake rest server'],
   ['HTTP · Receive · MCP','mcp','Mock an MCP server and inspect tool calls','model context protocol'],
   ['HTTP · Receive · Webhooks','webhook','Capture incoming webhook requests','callback listener'],
   ['Transfer','paste','Share encrypted text or files','paste send upload'],
-  ['Calc','calc','Calculate expressions and totals','calculator math budget'],
+  ['Calc · Math','calc','Calculate expressions and totals','calculator math budget'],
+  ['Calc · Units','units','Convert physical units and data sizes','unit conversion length mass volume temperature speed area time bytes metric imperial'],
   ['AI · Vram','vram','Estimate GPU memory for model serving','llm inference kv cache vram'],
   ['AI · Cost','cost','Estimate LLM and embedding costs','tokens pricing batch'],
   ['Devices','devices','Test keyboard, camera, microphone and speakers','webcam mic audio'],
@@ -139,12 +152,12 @@ const tools = [
   ['Cron','cron','Build and visualize recurring schedules','calendar timeline crontab'],
   ['Hash','hash','Hash text and files','checksum digest sha md5'],
   ['Data','data','Explore structured data and statistics','csv table chart'],
-  ['Algorithms','algorithms','Split, sample, rank and allocate groups','random weighted decision'],
+  ['Algo','algorithms','Split, sample, rank and allocate groups','algorithms random weighted decision'],
   ['Network','ip-ports','Inspect IP addresses, ports and network policies','tcp dns firewall connection ufw tailscale acl ssh scp rsync homelab'],
   ['Security','security','Inspect and work with security-related data','certificate crypto'],
   ['Files','files','Split, combine and work with files','zip pdf encrypt decrypt'],
   ['Git','git','Visualize Git operations and repository trees','commit branch merge revert'],
-  ['Color','color','Pick colors and explore palettes','hex rgb hsl contrast'],
+  ['Web · Color','color','Pick colors and explore palettes','hex rgb hsl contrast'],
   ['Raid','raid','Plan and simulate storage arrays','nas disk truenas unraid vdev'],
   ['Chars','characters','Copy emoji, rare Unicode symbols, kaomoji, ASCII art and terminal banners','emoji glyph ascii figlet ansi text art unicode border spinner kaomoji'],
   ['Words','word','Count words and inspect text frequency','writing characters sentences filler word counter']
@@ -155,7 +168,7 @@ const results = document.getElementById('tool-results');
 const buttonNav = document.getElementById('tool-buttons');
 const viewToggle = document.getElementById('tool-view-toggle');
 const viewKey = 'littletools.navigation-view';
-const groups = {vram:'ai',cost:'ai',xml:'json',har:'json',logs:'json',endpoint:'http',mock:'http',mcp:'http',webhook:'http',instagram:'diff',prompts:'diff',tree:'git'};
+const groups = {vram:'ai',cost:'ai',json:'inspect',xml:'inspect',har:'inspect',logs:'inspect',color:'web',algorithms:'algo',units:'calc',endpoint:'http',mock:'http',mcp:'http',webhook:'http',instagram:'diff',prompts:'diff',tree:'git'};
 const topRoute = id => groups[id] || id;
 const seen = new Set();
 for (const [name, route] of tools) {
@@ -165,7 +178,7 @@ for (const [name, route] of tools) {
   const link = document.createElement('a');
   link.href = '#' + group;
   link.dataset.navRoute = group;
-  link.textContent = group === 'http' ? 'HTTP' : group === 'ai' ? 'AI' : name;
+  link.textContent = ({http:'HTTP',ai:'AI',inspect:'Inspect',web:'Web',calc:'Calc',algo:'Algo'})[group] || name;
   buttonNav.append(link);
 }
 function updateActiveTool(id) {
@@ -235,7 +248,8 @@ results.addEventListener('click', e => {
   // Move focus to the chosen workspace instead of a disappearing result.
   setTimeout(() => {
     const id = link.dataset.toolRoute === 'git' ? 'tree' : link.dataset.toolRoute;
-    const heading = document.querySelector('#' + (['vram','cost'].includes(id) ? 'ai-heading' : id) + ' h2');
+    const headerId = ({vram:'ai-heading',cost:'ai-heading',json:'json-heading',xml:'json-heading',har:'json-heading',calc:'calc-heading',units:'calc-heading'})[id] || id;
+    const heading = document.querySelector('#' + headerId + ' h2');
     if (heading) { heading.tabIndex = -1; heading.focus({preventScroll:true}); }
     else query.blur();
   }, 0);
@@ -255,7 +269,7 @@ search.addEventListener('keydown', e => {
   }
 });
 
-for (const lab of [ipPorts, regex, sql, json, xml, decode, endpoint, generate, calc, vram, cost, devices, convert, prompts, har, quick, cronPlan, algorithms, instagram, security, scratchpad, files, repotree, gitGraph, color, raid, word, characters]) lab.init();
+for (const lab of [ipPorts, regex, sql, json, xml, decode, endpoint, generate, calc, units, vram, cost, devices, convert, prompts, har, quick, cronPlan, algorithms, instagram, security, scratchpad, files, repotree, gitGraph, color, raid, word, characters]) lab.init();
 for (const id of ['vr-ai-json','vr-config','co-ai-json']) jsonEditor(document.getElementById(id));
 document.getElementById('qd-mode').addEventListener('change', e => {
   const mode = e.target.value;
