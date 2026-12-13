@@ -128,3 +128,17 @@ test('raw mode shows every value unredacted, but still hides the sender IP and s
   assert.equal(ctx.sent.at(-1).event.headers.authorization,'Bearer very-secret');
   assert.equal(JSON.stringify([...ctx.map]).includes('hunter2')||JSON.stringify([...ctx.map]).includes('very-secret'),false);
 });
+
+test('Python workbench CORS allows preflight without consuming a request and exposes relay responses',async()=>{
+  const ctx=fakeContext(),hook=new Hook(ctx);
+  const id='a'.repeat(32),url='https://hooks.chriscyanya.com/w/'+id+'/practice';
+  const env={PUBLIC_HOST:'hooks.chriscyanya.com',PUBLIC_ENABLED:'true',TURNSTILE_SECRET:'s',TURNSTILE_SITE_KEY:'k',HOOKS:{idFromName:x=>x,get:()=>({fetch:r=>hook.fetch(r)})}};
+  const origin='https://python.chriscyanya.com';
+  await hook.fetch(new Request('https://internal/init',{method:'POST',body:JSON.stringify({mode:'shape',status:202,response:{ok:true},hash:'hash',expires:Date.now()+TTL,count:0})}));
+  const preflight=o=>worker.fetch(new Request(url,{method:'OPTIONS',headers:{Origin:o,'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'content-type, authorization'}}),env);
+  const pre=await preflight(origin);assert.equal(pre.status,204);assert.equal(pre.headers.get('Access-Control-Allow-Origin'),origin);assert.match(pre.headers.get('Access-Control-Allow-Headers'),/Authorization/);
+  assert.equal((await preflight('https://unrelated.example')).status,403);assert.equal(ctx.sent.length,0);
+  const post=()=>worker.fetch(new Request(url,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:'{"test":true}'}),env);
+  const res=await post();assert.equal(res.status,202);assert.equal(res.headers.get('Access-Control-Allow-Origin'),origin);assert.deepEqual(await res.json(),{ok:true});assert.equal(ctx.sent.length,1);
+  ctx.ws.readyState=3;const error=await post();assert.equal(error.status,409);assert.equal(error.headers.get('Access-Control-Allow-Origin'),origin);
+});

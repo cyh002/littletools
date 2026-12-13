@@ -91,7 +91,7 @@ export class Session{
   const origin=req.headers.get('Origin');
   const authorization=req.headers.get('Authorization')||'';
   const auth=c.auth==='bearer'?(/^Bearer [a-f0-9]{64}$/.test(authorization)?authorization.slice(7):''):req.headers.get('X-Lab-Token')||'';
-  if(origin&&origin!==u.origin&&origin!=='https://tools.chriscyanya.com')r={status:403,body:{error:'Origin rejected'}};
+  if(origin&&origin!==u.origin&&origin!=='https://tools.chriscyanya.com'&&origin!=='https://python.chriscyanya.com')r={status:403,body:{error:'Origin rejected'}};
   else if(c.auth!=='none'&&(!/^[a-f0-9]{64}$/.test(auth)||!same(await digest(auth),next.client)))r={status:401,body:{error:'Invalid diagnostic credential'}};
   else if(req.method!=='POST')r={status:405,body:{error:'POST only; standalone SSE not supported'}};
   else {

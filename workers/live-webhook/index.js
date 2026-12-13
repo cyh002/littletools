@@ -5,6 +5,9 @@ const err=(status,message,extra)=>json({error:message},status,extra);
 const origin=env=>'https://'+env.PUBLIC_HOST;
 const enabled=env=>env.PUBLIC_ENABLED==='true'&&!!env.TURNSTILE_SECRET&&!!env.TURNSTILE_SITE_KEY;
 const stub=(ns,id)=>ns.get(ns.idFromName(id));
+const PYTHON_ORIGIN='https://python.chriscyanya.com';
+const hookCors=(req,u)=>{const o=req.headers.get('Origin');return o===u.origin||o===PYTHON_ORIGIN?{'Access-Control-Allow-Origin':o,'Vary':'Origin'}:{'Vary':'Origin'};};
+const withHookCors=(res,req,u)=>{const h=new Headers(res.headers);for(const [k,v] of Object.entries(hookCors(req,u)))h.set(k,v);return new Response(res.body,{status:res.status,headers:h});};
 export default {async fetch(req,env){
   const u=new URL(req.url);
   if(u.hostname!==env.PUBLIC_HOST)return err(404,'Not found');
@@ -18,7 +21,7 @@ export default {async fetch(req,env){
   }
   if(u.pathname==='/version')return json({service:'hooks',sha:env.BUILD_SHA||'unknown'});
   if(u.pathname==='/config'&&req.method==='GET')return json({enabled:enabled(env),siteKey:enabled(env)?env.TURNSTILE_SITE_KEY:null});
-  if(!enabled(env))return err(503,'Public inspector is not enabled');
+  if(!enabled(env))return u.pathname.startsWith('/w/')?withHookCors(err(503,'Public inspector is not enabled'),req,u):err(503,'Public inspector is not enabled');
   if(u.pathname==='/create'&&req.method==='POST'){
     if(req.headers.get('Origin')!==origin(env))return err(403,'Origin rejected');
     let input,opts;
@@ -50,9 +53,14 @@ export default {async fetch(req,env){
     if(req.method!=='GET'||req.headers.get('Upgrade')?.toLowerCase()!=='websocket'||req.headers.get('Origin')!==origin(env)||u.search)return err(403,'WebSocket rejected');
     return stub(env.HOOKS,m[2]).fetch(req);
   }
-  if(!METHODS.includes(req.method))return err(405,'Method not supported');
-  if(u.search.length>4096)return err(414,'Query too large');
-  return stub(env.HOOKS,m[2]).fetch(req);
+  if(req.method==='OPTIONS'&&req.headers.has('Access-Control-Request-Method')){
+    const cors=hookCors(req,u);
+    if(!cors['Access-Control-Allow-Origin'])return err(403,'Origin rejected',cors);
+    return new Response(null,{status:204,headers:{...SECURITY,...cors,'Access-Control-Allow-Methods':METHODS.join(', '),'Access-Control-Allow-Headers':'Content-Type, Authorization, Accept, X-API-Key'}});
+  }
+  if(!METHODS.includes(req.method))return withHookCors(err(405,'Method not supported'),req,u);
+  if(u.search.length>4096)return withHookCors(err(414,'Query too large'),req,u);
+  return withHookCors(await stub(env.HOOKS,m[2]).fetch(req),req,u);
 }};
 export class Registry {
   constructor(ctx){this.ctx=ctx;}
