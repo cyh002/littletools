@@ -32,6 +32,23 @@ try {
   await page.goto(base+'/embed/');
   const code=page.locator('#code .cm-content'), run=page.locator('#run'), status=page.locator('#status'), output=page.locator('#output');
   const wait = async expected => {await page.waitForFunction(x=>document.querySelector('#status').textContent.startsWith(x),expected,{timeout:145000});};
+  // CodeMirror draws its own caret; check it as well as the native input caret.
+  const checkCaret = async editor => {
+    await editor.focus();
+    const drawn=editor.locator('..').locator('.cm-cursor').first();
+    await drawn.waitFor({state:'attached'});
+    for (const [colorScheme, expected] of [['dark','rgb(255, 255, 255)'],['light','rgb(17, 24, 39)']]) {
+      await page.emulateMedia({colorScheme});
+      await page.waitForFunction(({expected})=>{
+        const focused=document.querySelector('.cm-editor.cm-focused');
+        const cursor=focused?.querySelector('.cm-cursor');
+        return cursor && getComputedStyle(cursor).borderLeftColor===expected &&
+          getComputedStyle(cursor).borderLeftWidth==='2px' &&
+          getComputedStyle(focused.querySelector('.cm-content')).caretColor===expected;
+      },{expected});
+    }
+  };
+  await checkCaret(code);
   await code.press('Control+Enter'); await wait('Finished'); assert.match(await output.textContent(),/Sum: 60/);
   assert.ok(await page.locator('.cm-lineNumbers').count());
   await code.fill('if True:'); await code.press('End'); await code.press('Enter'); await code.press('Tab');
@@ -86,6 +103,7 @@ try {
   await page.locator('.cell-output').first().getByRole('button',{name:'Raw output'}).click();
   assert.equal(await page.locator('.cell-output').first().locator('.console-raw').textContent(),'{"value":[41]}\n');
   await page.locator('#add-code').click();
+  await checkCaret(page.locator('#cells .cm-content').last());
   await cells.nth(1).fill('print(x + 1)');
   await cells.nth(1).press('Shift+Enter');
   await page.waitForFunction(()=>document.querySelectorAll('.cell-output')[1]?.textContent.includes('42'),null,{timeout:145000});
