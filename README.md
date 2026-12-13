@@ -1,6 +1,6 @@
 # LittleTools
 
-A small developer workbench at **https://tools.chriscyanya.com**, reached from the Tools key on link.chriscyanya.com. A searchable tool directory, no accounts, nothing for visitors to configure, no tracking.
+A small developer workbench at **https://tools.chriscyanya.com**, reached from the Tools key on link.chriscyanya.com. A searchable tool directory with an optional compact button layout, no accounts, nothing for visitors to configure, no tracking. Use Buttons / Search beside the workbench heading to switch layouts; only the navigation preference is stored locally. Grouped JSON, HTTP and Diff tools retain their existing sub-navigation and direct links. Smoke test both layouts on desktop and phone, verify active groups and reload the preference.
 
 | Tool | What it does | Runs on |
 |---|---|---|

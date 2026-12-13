@@ -95,6 +95,7 @@ function show() {
   if (id === 'diff') quick.refreshDiff();
   for (const lab of document.querySelectorAll('.lab')) lab.hidden = lab.id !== id;
 
+  updateActiveTool(id);
   loadFrame(id);
   quick.show(id);cronPlan.show(id);
   if (id === 'ip-ports') ipPorts.show();
@@ -142,6 +143,46 @@ const tools = [
 const search = document.getElementById('tool-search');
 const query = document.getElementById('tool-query');
 const results = document.getElementById('tool-results');
+const buttonNav = document.getElementById('tool-buttons');
+const viewToggle = document.getElementById('tool-view-toggle');
+const viewKey = 'littletools.navigation-view';
+const groups = {xml:'json',har:'json',logs:'json',endpoint:'http',mock:'http',mcp:'http',webhook:'http',instagram:'diff',prompts:'diff',tree:'git'};
+const topRoute = id => groups[id] || id;
+const seen = new Set();
+for (const [name, route] of tools) {
+  const group = topRoute(route);
+  if (seen.has(group)) continue;
+  seen.add(group);
+  const link = document.createElement('a');
+  link.href = '#' + group;
+  link.dataset.navRoute = group;
+  link.textContent = group === 'http' ? 'HTTP' : name;
+  buttonNav.append(link);
+}
+function updateActiveTool(id) {
+  for (const link of buttonNav.children) {
+    if (link.dataset.navRoute === topRoute(id)) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+}
+let navView = 'search';
+try { if (localStorage.getItem(viewKey) === 'buttons') navView = 'buttons'; } catch {}
+function setNavView(view) {
+  navView = view;
+  const buttons = view === 'buttons';
+  closeSearch();
+  search.hidden = buttons;
+  buttonNav.hidden = !buttons;
+  document.getElementById('tool-view-label').textContent = buttons ? 'Search' : 'Buttons';
+  document.getElementById('tool-view-icon').setAttribute('d', buttons ? 'M21 21l-5-5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0z' : 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z');
+  viewToggle.title = buttons ? 'Switch to search navigation' : 'Switch to button navigation';
+  viewToggle.setAttribute('aria-label', viewToggle.title);
+}
+viewToggle.addEventListener('click', () => {
+  setNavView(navView === 'buttons' ? 'search' : 'buttons');
+  try { localStorage.setItem(viewKey, navView); } catch {}
+});
+setNavView(navView);
 function closeSearch() {
   results.hidden = true;
   query.setAttribute('aria-expanded', 'false');

@@ -55,7 +55,17 @@ main { max-width: 1168px; margin: 0 auto; padding: 1.75rem 24px 2rem; }
 h1 { font: 700 clamp(28px, 5vw, 44px)/1.1 var(--mono); letter-spacing: -.03em; color: var(--ink); }
 .hero p:last-child { max-width: 40rem; }
 
-/* 4. Tool search */
+/* 4. Tool navigation */
+.workbench-heading { display:flex; align-items:center; justify-content:space-between; gap:.65rem; }
+.workbench-heading h1 { min-width:0; }
+#tool-view-toggle { display:inline-flex; align-items:center; gap:.4rem; flex:none; min-height:36px; }
+.tool-buttons { display:flex; flex-wrap:wrap; gap:.55rem; padding:0 0 .75rem; }
+.tool-buttons a { display:flex; align-items:center; min-height:40px; padding:.45rem .75rem; background:var(--panel); color:var(--ink); border:1px solid var(--line-hi); border-radius:var(--radius); box-shadow:var(--key-shadow); font:600 14px var(--sans); text-decoration:none; }
+.tool-buttons a:hover, .tool-buttons a:focus-visible { border-color:var(--gold); color:var(--gold-text); }
+.tool-buttons a[aria-current="page"] { background:var(--panel-hi); border-color:var(--gold); color:var(--gold-text); box-shadow:0 2px 0 #0007; }
+@media(pointer:coarse) { #tool-view-toggle, .tool-buttons a { min-height:44px; } }
+
+/* Search mode */
 .tool-search { position: relative; z-index: 8; margin: 0 0 .5rem; }
 .tool-search-field { display: flex; align-items: center; gap: .75rem; padding: 0 .9rem; border: 1px solid var(--line-hi); border-radius: var(--radius); background: var(--field); color: var(--muted); }
 .tool-search-field:focus-within { border-color: var(--gold); }

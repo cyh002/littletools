@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=73">
-  <script type="module" src="/js/app.js?v=112"></script>
+  <link rel="stylesheet" href="/style.css?v=74">
+  <script type="module" src="/js/app.js?v=113"></script>
 </head>
 <body>
 <header class="top">
@@ -22,7 +22,7 @@
 <main>
   <div class="hero">
     
-    <h1>Developer workbench</h1>
+    <div class="workbench-heading"><h1>Developer workbench</h1><button id="tool-view-toggle" class="secondary small" type="button" aria-controls="tool-search tool-buttons" title="Switch to button navigation"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path id="tool-view-icon" d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg><span id="tool-view-label">Buttons</span></button></div>
     
   </div>
 
@@ -33,6 +33,8 @@
     </div>
     <div id="tool-results" class="tool-results" hidden></div>
   </div>
+
+  <nav id="tool-buttons" class="tool-buttons" aria-label="Tools" hidden></nav>
 
   <div id="diff-heading" class="section-head consolidated-head" hidden>
     <h2>Diff</h2><label class="mode-picker">Compare by <select id="qd-mode"><option value="words">Words</option><option value="lines" selected>Lines</option><option value="json">JSON</option><option value="instagram">Instagram</option><option value="versions">Versions</option></select></label>
