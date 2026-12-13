@@ -37,6 +37,9 @@ await mkdir('public/vendor/figlet/fonts',{recursive:true});
 for(const name of ['figlet.mjs','figlet-CP8UBLgW.js'])await copyFile('node_modules/figlet/dist/'+name,'public/vendor/figlet/'+name);
 for(const name of ['Standard','Small','Slant'])await copyFile('node_modules/figlet/fonts/'+name+'.flf','public/vendor/figlet/fonts/'+name+'.flf');
 await copyFile('node_modules/figlet/LICENSE.txt','public/vendor/figlet/LICENSE.txt');
+// Dimensions: lazy, locally bundled GLB geometry loader.
+await (await import('esbuild')).build({entryPoints:['scripts/dimensions-model-entry.mjs'],bundle:true,format:'esm',minify:true,outfile:'public/vendor/dimensions-model.mjs'});
+await copyFile('node_modules/three/LICENSE','public/vendor/three-LICENSE.txt');
 let sha=process.env.CF_PAGES_COMMIT_SHA||process.env.BUILD_SHA||'';
 if(!sha){try{sha=execSync('git rev-parse HEAD',{stdio:['ignore','pipe','ignore']}).toString().trim();}catch{sha='unknown';}}
 await writeFile('public/version.json',JSON.stringify({service:'pages',sha})+'\n');

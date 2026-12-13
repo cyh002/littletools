@@ -1,7 +1,7 @@
 {
  "js/app.js": {
-  "v": 113,
-  "sha": "1c01d85bf9c686a8"
+  "v": 116,
+  "sha": "4d814454aee10a91"
  },
  "js/credential-patterns.js": {
   "v": 1,
@@ -90,6 +90,14 @@
  "js/labs/devices.js": {
   "v": 3,
   "sha": "ea77811906fb66fb"
+ },
+ "js/labs/dimensions-core.js": {
+  "v": 1,
+  "sha": "8156cee7f8da6472"
+ },
+ "js/labs/dimensions.js": {
+  "v": 2,
+  "sha": "60a1a455e60d5f50"
  },
  "js/labs/endpoint-core.js": {
   "v": 1,
@@ -340,7 +348,7 @@
   "sha": "10466b408f7ef68d"
  },
  "style.css": {
-  "v": 74,
-  "sha": "aaf74b15a2fb0d6e"
+  "v": 76,
+  "sha": "e7fce256627b51f0"
  }
 }

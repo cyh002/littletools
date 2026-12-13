@@ -8,8 +8,8 @@
   <title>little tools</title>
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=74">
-  <script type="module" src="/js/app.js?v=114"></script>
+  <link rel="stylesheet" href="/style.css?v=76">
+  <script type="module" src="/js/app.js?v=116"></script>
 </head>
 <body>
 <header class="top">
@@ -775,6 +775,27 @@ ORDER BY total_spend DESC;</textarea>
       <div class="panel">
         <div id="co-out-box" class="results"></div>
       </div>
+    </div>
+  </section>
+
+  <section id="dimensions" class="lab" hidden>
+    <div class="section-head"><div><h2>Dimensions</h2><p class="muted">Compare real-world sizes, check clearances and arrange objects at the same scale.</p></div><span class="tag local">in browser</span></div>
+    <div class="panel dim-panel">
+      <div class="dim-toolbar">
+        <div class="dim-buttons" id="dim-mode" aria-label="Comparison mode"><button type="button" data-mode="compare">Compare</button><button type="button" data-mode="overlay" class="secondary">Overlay</button><button type="button" data-mode="fit" class="secondary">Fit inside</button><button type="button" data-mode="arrange" class="secondary">Arrange</button></div>
+        <div class="dim-buttons" id="dim-view" aria-label="View"><button type="button" data-view="3d">3D</button><button type="button" data-view="front" class="secondary">Front</button><button type="button" data-view="side" class="secondary">Side</button><button type="button" data-view="top" class="secondary">Top</button></div>
+      </div>
+      <canvas id="dim-canvas" tabindex="0" aria-label="Scaled dimension comparison. Drag background to rotate in 3D; select objects in the list. In Arrange mode drag objects in Top view."></canvas>
+      <div class="dim-toolbar"><span id="dim-hint" class="muted"></span><div class="dim-buttons"><button id="dim-zoom-out" class="secondary small" type="button" aria-label="Zoom out">−</button><button id="dim-zoom-in" class="secondary small" type="button" aria-label="Zoom in">+</button><button id="dim-reset-view" class="secondary small" type="button">Reset view</button><button id="dim-png" class="secondary small" type="button">PNG</button></div></div>
+      <div id="dim-fit" hidden class="dim-fit"><label>Container <select id="dim-container"></select></label><label>Object <select id="dim-item"></select></label><label><input type="checkbox" id="dim-auto-rotate" checked> Try 90° rotations</label><p id="dim-fit-result" role="status"></p></div>
+    </div>
+    <div class="panel dim-panel">
+      <div class="dim-toolbar"><h3>Objects</h3><div class="dim-buttons"><button type="button" id="dim-add">+ Box</button><select id="dim-preset" aria-label="Add reference object"><option value="">+ Reference</option></select><label class="dim-import">Import GLB / STL / OBJ <input type="file" id="dim-model" accept=".glb,.stl,.obj"></label><label>Unit <select id="dim-unit"><option>mm</option><option>cm</option><option>m</option><option>in</option><option>ft</option></select></label></div></div>
+      <div class="dim-toolbar"><input id="dim-quick" type="text" aria-label="Quick dimensions, width height length" placeholder="210 × 480 × 450 mm"><button id="dim-quick-add" type="button" class="secondary">Add dimensions</button></div>
+      <p id="dim-status" role="status" class="muted"></p>
+      <div id="dim-objects"></div>
+      <div id="dim-stats" aria-live="polite"></div>
+      <div class="dim-toolbar"><div class="dim-buttons"><button id="dim-undo" class="secondary small" type="button">Undo</button><button id="dim-redo" class="secondary small" type="button">Redo</button><button id="dim-save" class="secondary small" type="button">Export scene</button><label class="dim-import">Open scene <input type="file" id="dim-open" accept=".json,application/json"></label></div><button id="dim-clear" class="secondary small" type="button">Clear scene</button></div>
     </div>
   </section>
 

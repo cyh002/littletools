@@ -7,7 +7,7 @@
   <meta name="color-scheme" content="dark">
   <title>little tools · docs</title>
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=74">
+  <link rel="stylesheet" href="/style.css?v=76">
   <script type="module" src="/js/docs.js?v=4"></script>
 </head>
 <body class="docs">
@@ -40,6 +40,7 @@
     <a href="#calc">Calc</a>
     <a href="#vram">AI · Vram</a>
     <a href="#cost">AI · Cost</a>
+    <a href="#dimensions">Dimensions</a>
     <a href="#devices">Devices</a>
     <a href="#convert">Convert</a>
     <a href="#diff">Diff</a>
@@ -442,6 +443,12 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
     <p class="tip">Exact: prices and arithmetic. Estimated: tokens (±15% unless you enter a real count) and output length. <strong>Feedback</strong> notes stay in your browser; <strong>Copy all for Claude</strong> exports them.</p>
   </section>
 
+  <section id="dimensions" class="doc">
+    <div class="doc-head"><h2>Dimensions</h2><span class="tag local">in browser</span></div>
+    <p>Enter width × height × length, choose a reference object, or import static GLB, OBJ or STL geometry. The same scale is used for every object. Drag the 3D viewport to orbit; use Front, Side or Top for orthographic views. Overlay aligns origins; Fit inside tests rectangular bounding boxes with optional axis-aligned rotation. Arrange switches to Top so you can drag objects into place.</p>
+    <p>Choose the source unit before importing unitless STL or OBJ; GLB uses metres. Imports are geometry-only: no textures, animations or external resources. The preview may sample triangles while the dimensions use all vertices. Fit excludes cable access, ventilation and actual mesh collision. Use Undo/Redo or export and reopen a JSON scene. PNG exports the visible viewport.</p>
+    <p>Objects stay in this browser; storage is best effort, so export important scenes. The model input is capped at 2 MiB and scenes at 20 objects. No files are uploaded.</p>
+  </section>
   <!-- Devices -->
   <section id="devices" class="doc">
     <div class="doc-head"><h2><kbd>D</kbd> Devices</h2><span class="tag local">in browser</span></div>
@@ -609,6 +616,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
       <li><a href="/#webhook">Webhooks</a>: create, then <b>Send sample</b> shows a request.</li>
       <li><a href="/#calc">Calc</a>: the sample's last line shows <b>$1,640.49</b>.</li>
       <li><a href="/#vram">VRAM</a>: the grid shows <b>10/15</b> models on one H100, the default 70B says <b>Doesn't fit</b> and suggests <b>4× H100</b>, and opening AI-assisted setup and pasting <code>{}</code> gives a numbered error list.</li>
+      <li><a href="/#dimensions">Dimensions</a>: add a box, switch to Front/Overlay, verify fit clearance, and export a scene.</li>
       <li><a href="/#devices">Devices</a>: pressing keys turns them green; the camera shows a picture; the mic bar moves.</li>
       <li><a href="/#prompts">Prompts</a>: save two versions; the diff shows <b>v1 → v2</b> with the changed words highlighted.</li>
       <li><a href="/#har">HAR</a>: <b>Load sample</b> shows <b>6 errors</b> and <b>18 secrets</b>; the first selected request is a 404 with a likely cause. Third parties &amp; trackers says no other sites were contacted.</li>

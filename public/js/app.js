@@ -1,3 +1,4 @@
+import * as dimensions from './labs/dimensions.js?v=2';
 // Entry point: wires up every lab and switches between them with the URL hash (#regex, #sql, …).
 import * as characters from './labs/characters.js?v=2';
 import * as word from './labs/word.js?v=5';
@@ -31,7 +32,7 @@ import * as files from './labs/files.js?v=8';
 import {jsonEditor} from './pretty-json.js?v=3';
 
 const DIFF_MODES = ['words', 'lines', 'json'];
-const LABS = ['generate', 'regex', 'sql', 'python', 'json', 'decode', 'mock', 'webhook', 'endpoint', 'paste', 'calc', 'vram', 'cost', 'devices', 'convert', 'prompts', 'har', 'mcp', 'diff', 'cron', 'hash', 'data', 'algorithms', 'instagram', 'ip-ports', 'security', 'files', 'tree', 'color', 'raid', 'word', 'characters', 'xml'];
+const LABS = ['generate', 'regex', 'sql', 'python', 'json', 'decode', 'mock', 'webhook', 'endpoint', 'paste', 'calc', 'vram', 'cost', 'dimensions', 'devices', 'convert', 'prompts', 'har', 'mcp', 'diff', 'cron', 'hash', 'data', 'algorithms', 'instagram', 'ip-ports', 'security', 'files', 'tree', 'color', 'raid', 'word', 'characters', 'xml'];
 
 // Mock API, Webhooks and Transfer run on their own isolated origins and are embedded here.
 // A frame may only tell us its height; anything else is ignored.
@@ -131,6 +132,7 @@ const tools = [
   ['Calc','calc','Calculate expressions and totals','calculator math budget'],
   ['AI · Vram','vram','Estimate GPU memory for model serving','llm inference kv cache vram'],
   ['AI · Cost','cost','Estimate LLM and embedding costs','tokens pricing batch'],
+  ['Dimensions','dimensions','Compare physical sizes, fit and clearance in 3D','width height length volume boxes measure furniture pc case GLB STL OBJ'],
   ['Devices','devices','Test keyboard, camera, microphone and speakers','webcam mic audio'],
   ['Convert','convert','Convert images, spreadsheets and documents','pdf png jpg csv xlsx markdown'],
   ['Diff','diff','Compare words, lines or JSON','difference text compare'],
@@ -255,7 +257,7 @@ search.addEventListener('keydown', e => {
   }
 });
 
-for (const lab of [ipPorts, regex, sql, json, xml, decode, endpoint, generate, calc, vram, cost, devices, convert, prompts, har, quick, cronPlan, algorithms, instagram, security, scratchpad, files, repotree, gitGraph, color, raid, word, characters]) lab.init();
+for (const lab of [ipPorts, regex, sql, json, xml, decode, endpoint, generate, calc, vram, cost, dimensions, devices, convert, prompts, har, quick, cronPlan, algorithms, instagram, security, scratchpad, files, repotree, gitGraph, color, raid, word, characters]) lab.init();
 for (const id of ['vr-ai-json','vr-config','co-ai-json']) jsonEditor(document.getElementById(id));
 document.getElementById('qd-mode').addEventListener('change', e => {
   const mode = e.target.value;
