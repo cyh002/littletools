@@ -163,3 +163,45 @@ test('route importer tolerates a single Markdown hard break after valid JSON onl
   const value={path:'C:'+slash+'temp'+slash};
   assert.deepEqual(parseRoutes('GET,/path,200,'+JSON.stringify(value)+slash)[0].body,value);
 });
+
+test('malformed public mock URLs return readable HTTP errors, never management-origin errors', async () => {
+  const e = env();
+  const headers = { Origin: 'https://python.chriscyanya.com' };
+  for (const path of ['/m', '/m/', '/m/' + 'a'.repeat(31) + '/factories', '/m/' + 'a'.repeat(33) + '/factories', '/m/' + 'z'.repeat(32) + '/factories']) {
+    const r = await call(e, path, { headers });
+    assert.equal(r.status, 404, path);
+    assert.equal(r.headers.get('access-control-allow-origin'), '*', path);
+    assert.deepEqual(await r.json(), { error: 'Invalid mock API URL' });
+  }
+  assert.equal(e.MOCKS.all.size, 0);
+  const disabled = await call(env({ PUBLIC_ENABLED: 'false' }), '/m/bad/factories', { headers });
+  assert.equal(disabled.status, 503);
+  assert.equal(disabled.headers.get('access-control-allow-origin'), '*');
+  const admin = await call(e, '/api/session/' + 'a'.repeat(32), { headers });
+  assert.equal(admin.status, 403);
+  assert.equal(admin.headers.get('access-control-allow-origin'), null);
+});
+
+test('public preflight does not conceal malformed, unknown, disabled or wrong-method HTTP responses', async () => {
+  const headers = { Origin: 'https://python.chriscyanya.com', 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type' };
+  const e = env();
+  const { data } = await create(e);
+  const cases = [
+    [e, '/m/bad/factories', 404],
+    [e, '/m/' + 'a'.repeat(32) + '/factories', 410],
+    [env({ PUBLIC_ENABLED: 'false' }), '/m/bad/factories', 503],
+    [e, '/m/' + data.id + '/customers', 405],
+  ];
+  for (const [service, path, status] of cases) {
+    const pre = await call(service, path, { method: 'OPTIONS', headers });
+    assert.equal(pre.status, 204);
+    assert.equal(pre.headers.get('access-control-allow-origin'), '*');
+    assert.match(pre.headers.get('access-control-allow-methods'), /POST/);
+    const response = await call(service, path, { method: 'POST', headers: { Origin: headers.Origin }, body: {} });
+    assert.equal(response.status, status);
+    assert.equal(response.headers.get('access-control-allow-origin'), '*');
+  }
+  const admin = await call(e, '/api/create', { method: 'OPTIONS', headers });
+  assert.equal(admin.status, 403);
+  assert.equal(admin.headers.get('access-control-allow-origin'), null);
+});
