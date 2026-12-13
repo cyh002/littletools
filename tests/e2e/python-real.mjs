@@ -47,6 +47,54 @@ try {
     }
   };
   await checkCaret(code);
+  // Selection is drawn behind the content: check exact mouse-selected text,
+  // readable theme colors and the absence of an active-row fill during selection.
+  const checkSelection = async editor => {
+    const original=await editor.innerText();
+    await editor.fill('machines.items()\n\nexcept Exception as e:\n    print(e)');
+    const scroller=editor.locator('..');
+    const boxes=scroller.locator('.cm-selectionLayer .cm-selectionBackground');
+    const lines=editor.locator('.cm-line');
+    const point=async (line,offset)=>lines.nth(line).evaluate((el,offset)=>{
+      const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
+      let node,remaining=offset;
+      while((node=walker.nextNode())){
+        if(remaining<=node.length){
+          const range=document.createRange();range.setStart(node,remaining);range.collapse(true);
+          const rect=range.getBoundingClientRect();return {x:rect.left,y:rect.top+rect.height/2};
+        }
+        remaining-=node.length;
+      }
+      throw Error('Selection offset out of range');
+    },offset);
+    const checkDrawn=async (scheme,color)=>{
+      await boxes.first().waitFor({state:'visible'});
+      assert.equal(await boxes.first().evaluate(e=>getComputedStyle(e).backgroundColor),color,scheme+' selection color');
+      const fills=await scroller.locator('.cm-activeLine,.cm-activeLineGutter').evaluateAll(els=>els.map(e=>getComputedStyle(e).backgroundColor));
+      assert.ok(fills.every(c=>c==='rgba(0, 0, 0, 0)'),scheme+' active-line fill during selection');
+    };
+    for(const [scheme,color] of [['dark','rgb(52, 79, 118)'],['light','rgb(201, 222, 248)']]){
+      await page.emulateMedia({colorScheme:scheme});
+      const word=await point(0,3);
+      await page.mouse.dblclick(word.x,word.y);
+      await checkDrawn(scheme,color);
+      assert.equal(await page.evaluate(()=>getSelection().toString()),'machines');
+      const start=await point(0,0),end=await point(0,16);
+      await page.mouse.move(start.x,start.y);await page.mouse.down();
+      await page.mouse.move(end.x,end.y,{steps:10});await page.mouse.up();
+      await checkDrawn(scheme,color);
+      assert.equal(await page.evaluate(()=>getSelection().toString()),'machines.items()');
+      const first=await point(2,0),last=await point(3,12);
+      await page.mouse.move(last.x,last.y);await page.mouse.down();
+      await page.mouse.move(first.x,first.y,{steps:10});await page.mouse.up();
+      await checkDrawn(scheme,color);
+      const blank=await lines.nth(1).boundingBox();
+      assert.ok(await boxes.evaluateAll((els,blank)=>els.every(e=>e.getBoundingClientRect().bottom<=blank.y+1||e.getBoundingClientRect().top>=blank.y+blank.height-1),blank),'blank row must not be selected');
+      assert.equal(await page.evaluate(()=>getSelection().toString()),'except Exception as e:\n    print(e)');
+    }
+    await editor.fill(original);
+  };
+  await checkSelection(code);
   await code.press('Control+Enter'); await wait('Finished'); assert.match(await output.textContent(),/Sum: 60/);
   assert.ok(await page.locator('.cm-lineNumbers').count());
   await code.fill('if True:'); await code.press('End'); await code.press('Enter'); await code.press('Tab');
@@ -113,6 +161,7 @@ try {
   assert.equal(await cellOutput.textContent(),'{"value":[41]}\n');
   await page.locator('#add-code').click();
   await checkCaret(page.locator('#cells .cm-content').last());
+  await checkSelection(page.locator('#cells .cm-content').last());
   await cells.nth(1).fill('print(x + 1)');
   await cells.nth(1).press('Shift+Enter');
   await page.waitForFunction(()=>document.querySelectorAll('.cell-output')[1]?.textContent.includes('42'),null,{timeout:145000});
