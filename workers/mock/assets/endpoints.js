@@ -42,6 +42,11 @@ function readBody(route) {
   try {
     return { method, path, status, body: status === 204 && !text ? null : JSON.parse(text) };
   } catch {
+    // AI Markdown hard breaks can leave one stray backslash after a complete JSON value.
+    // Only recover if removing that exact suffix makes the entire body valid JSON.
+    if (text.endsWith('\\')) {
+      try { return { method, path, status, body: JSON.parse(text.slice(0, -1).trimEnd()) }; } catch { /* keep the original validation error */ }
+    }
     throw Error(`Line ${line}: ${method} ${path} needs a valid JSON response.`);
   }
 }

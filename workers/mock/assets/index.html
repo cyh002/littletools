@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="/style.css?v=2">
 <link rel="stylesheet" href="/http-status.css?v=1">
 <script defer src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></script>
-<script type="module" src="/app.js?v=3"></script>
+<script type="module" src="/app.js?v=4"></script>
 <script type="module" src="/embed.js?v=1"></script>
 </head>
 <body><main>
@@ -19,7 +19,7 @@
   <details id="route-editor">
     <summary>Paste routes</summary>
     <label for="routes-text">Route definitions</label>
-    <p class="muted" id="routes-format">Use <code>METHOD,/path,STATUS,JSON</code> for each route or paste a JSON array of endpoints. JSON responses can span multiple lines.</p>
+    <p class="muted" id="routes-format">Use <code>METHOD,/path,STATUS,JSON</code> for each route or paste a JSON array of endpoints. JSON responses can span multiple lines. AI output should use a plain-text code block with no trailing backslashes.</p>
     <textarea id="routes-text" rows="7" spellcheck="false" autocomplete="off" aria-describedby="routes-format" placeholder='GET,/customers,200,{"customers":[]}&#10;POST,/orders,201,{"id":"ord_demo_001"}'></textarea>
     <div class="actions">
       <button id="routes-apply" type="button">Replace endpoint rows</button>

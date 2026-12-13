@@ -38,6 +38,8 @@ A small developer workbench at **https://tools.chriscyanya.com**, reached from t
 
 The #inspect, #web and #algo hashes open JSON, Color and Algorithms respectively. Previous direct URLs remain valid. File-format conversion remains a separate Convert tool.
 
+Mock API bulk import: Copy AI prompt requests one fenced plain-text block with one complete route per line and no Markdown hard breaks. The importer recovers a single trailing backslash after valid JSON, but still rejects malformed responses.
+
 The standalone HTTP reference moved to [LittleDumps Explorables](https://dumps.chriscyanya.com/explorables/http-status.html). API, Webhooks and Endpoint Lab include a color-coded HTTP status reference: hover the information icon or result code for a preview, click to pin and search, Escape to close. It distinguishes request/authentication, redirects, server errors and no-response diagnostics without assigning blame. Endpoint Lab also links to the longer status explanations. The #http hash opens HTTP → Request (Endpoint Lab); no user data is sent to the reference.
 
 Python is isolated at python.chriscyanya.com; the static origin executes no server-side Python. See [deployment and security](workers/python/README.md). Deploy the Python origin before Pages. The Python runner permits the synthetic mock, webhook and MCP request paths only (in addition to runtime/package downloads); arbitrary destinations and management routes remain blocked. Use synthetic data. After updating this integration, deploy Python, hooks and MCP and verify live calls.

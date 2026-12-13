@@ -1,12 +1,12 @@
 // Mock API page. The owner token lives only in this tab's memory.
-import { METHODS, STATUSES, MAX_BYTES, MAX_ENDPOINTS, parseRoutes, formatRoutes } from './endpoints.js';
+import { METHODS, STATUSES, MAX_BYTES, MAX_ENDPOINTS, parseRoutes, formatRoutes } from './endpoints.js?v=2';
 
 import { statusHelp } from './http-status.js?v=1';
 
 const $ = id => document.getElementById(id);
 const enc = new TextEncoder();
 $('http-help').append(statusHelp());
-const AI_PROMPT = `Generate up to ${MAX_ENDPOINTS} LittleTools mock API routes for [describe the API]. Use synthetic JSON fixtures. Return only routes in METHOD,/path,STATUS,JSON format, one route per line. Supported methods: ${METHODS.join(', ')}. Supported statuses: ${STATUSES.join(', ')}. Each path is literal, starts with / and has at most six segments using letters, digits, hyphens, dots, underscores or tildes. Keep total JSON bodies under 16 KiB. Use an empty body for 204.\n\nExample:\nGET,/customers,200,{"customers":[{"id":1,"name":"Sample Co"}]}\nPOST,/orders,201,{"id":"ord_demo_001"}`;
+const AI_PROMPT = `Generate up to ${MAX_ENDPOINTS} LittleTools mock API routes for [describe the API]. Use synthetic JSON fixtures. Return exactly one fenced plain-text code block (opening fence: three backticks followed by text; closing fence: three backticks), containing ONLY routes in METHOD,/path,STATUS,JSON format. Write one complete route on each physical line, with real newline separators. Each response must be compact, valid JSON, with double-quoted JSON keys and strings. Do not add Markdown hard breaks, trailing backslashes, literal newline escape separators, bullets, numbering, CSV quoting, a header row, comments, or prose. Each non-204 line must end at the final character of its JSON value. Before responding, check each JSON body parses independently and every method/path pair is unique. Supported methods: ${METHODS.join(', ')}. Supported statuses: ${STATUSES.join(', ')}. Each path is literal, starts with / and has at most six segments using letters, digits, hyphens, dots, underscores or tildes. Keep total JSON bodies under 16 KiB. Use an empty body for 204.\n\nExample:\nGET,/customers,200,{"customers":[{"id":1,"name":"Sample Co"}]}\nPOST,/orders,201,{"id":"ord_demo_001"}`;
 const EXAMPLE = [
   { method: 'GET', path: '/customers', status: 200, body: { customers: [{ id: 1, name: 'Sample Co', status: 'active' }] } },
   { method: 'POST', path: '/orders', status: 201, body: { id: 'ord_demo_001', status: 'created' } },
