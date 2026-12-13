@@ -34,3 +34,9 @@
 .python-formatted .console-structured{border:1px solid var(--border);border-radius:7px;padding:10px;margin:10px 0;background:light-dark(#fff,#111722);min-width:0}
 .console-card-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--border);padding-bottom:6px;margin-bottom:7px}
 .console-card-heading .console-format-label{margin:0}.console-card-heading button{font:12px system-ui;min-height:30px;padding:4px 8px}
+
+/* CodeMirror draws selection behind the text layer. The opaque active-line fill
+   must not cover it, and the cursor row must not resemble an extra selected row. */
+.cm-editor .cm-selectionLayer .cm-selectionBackground{background-color:light-dark(#c9def8,#344f76)!important}
+.cm-editor:has(.cm-selectionLayer .cm-selectionBackground) .cm-activeLine,
+.cm-editor:has(.cm-selectionLayer .cm-selectionBackground) .cm-activeLineGutter{background-color:transparent!important}
