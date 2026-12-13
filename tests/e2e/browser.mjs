@@ -73,7 +73,21 @@ try {
     await page.locator('#tool-buttons').waitFor();
     assert.equal(await page.locator('#tool-buttons a[aria-current="page"]').textContent(),'Generate');
     assert.equal(await page.locator('#tool-buttons [data-nav-route="http"]').count(),1);
+    assert.equal(await page.locator('#tool-buttons [data-nav-route="ai"]').count(),1);
+    await page.locator('#tool-buttons [data-nav-route="ai"]').click();
+    await page.locator('#vram').waitFor();
+    assert.equal(await page.locator('#tool-buttons a[aria-current="page"]').textContent(),'AI');
+    await page.locator('[data-ai-mode="cost"]').click();
+    await page.locator('#cost').waitFor();
+    assert.equal(await page.locator('[data-ai-mode="cost"]').getAttribute('aria-current'),'page');
+    assert.equal(await page.locator('#tool-buttons a[aria-current="page"]').textContent(),'AI');
+    await page.locator('[data-ai-mode="vram"]').click();
+    await page.locator('#vram').waitFor();
+    for (const [route, label] of [['raid','Raid'],['characters','Chars'],['word','Words']]) {
+      assert.equal(await page.locator('#tool-buttons [data-nav-route="' + route + '"]').textContent(),label);
+    }
     await page.locator('#tool-buttons [data-nav-route="json"]').click();
+    assert.equal(await page.locator('#ai-heading').isVisible(),false);
     await page.fill('#json-in','{"keep":true}');
     await page.locator('[data-json-mode="xml"]').click();
     assert.equal(await page.locator('#tool-buttons a[aria-current="page"]').textContent(),'JSON');
