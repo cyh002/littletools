@@ -9,7 +9,7 @@
   <meta name="description" content="A small workbench: regex, SQL, JSON, decoders, mock APIs, webhooks, endpoint diagnostics, random generators, a notepad calculator and a GPU memory (VRAM) calculator, an LLM cost estimator, a keyboard, webcam and mic check, file converters, prompt versions and a HAR viewer, diff, cron, hash, data explorer and Instagram follow diff.">
   <link rel="icon" href="/img/wrench.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css?v=74">
-  <script type="module" src="/js/app.js?v=113"></script>
+  <script type="module" src="/js/app.js?v=114"></script>
 </head>
 <body>
 <header class="top">
@@ -45,6 +45,9 @@
   </div>
   <div id="json-heading" class="section-head consolidated-head" hidden>
     <h2>JSON</h2><div class="mock-modes" role="group" aria-label="Structured data format"><a href="#json" data-json-mode="json">JSON</a><a href="#xml" data-json-mode="xml">XML</a><a href="#har" data-json-mode="har">HAR</a></div>
+  </div>
+  <div id="ai-heading" class="section-head consolidated-head" hidden>
+    <h2>AI</h2><div class="mock-modes" role="group" aria-label="AI calculator"><a href="#vram" data-ai-mode="vram">Vram</a><a href="#cost" data-ai-mode="cost">Cost</a></div><span class="tag local">in browser</span>
   </div>
   <!-- 01 Generate -->
   <section id="generate" class="lab">
@@ -609,10 +612,6 @@ ORDER BY total_spend DESC;</textarea>
 
   <!-- 11 VRAM -->
   <section id="vram" class="lab" hidden>
-    <div class="section-head">
-      <div><h2>VRAM</h2></div>
-      <span class="tag local">in browser</span>
-    </div>
     <div class="columns">
       <div class="panel">
         <h3 class="vr-quick-title">Quick settings</h3>
@@ -689,10 +688,6 @@ ORDER BY total_spend DESC;</textarea>
 
   <!-- 12 Cost -->
   <section id="cost" class="lab" hidden>
-    <div class="section-head">
-      <div><h2>Cost</h2></div>
-      <span class="tag local">in browser</span>
-    </div>
     <div class="columns">
       <div class="panel">
         <h3 class="vr-quick-title">Quick settings</h3>
@@ -1432,7 +1427,7 @@ ORDER BY total_spend DESC;</textarea>
   </section>
 
   <section id="characters" class="lab" hidden>
-    <div class="section-head"><h2>Characters</h2><span class="tag local">in browser</span></div>
+    <div class="section-head"><h2>Chars</h2><span class="tag local">in browser</span></div>
     <div class="actions ch-tabs" role="group" aria-label="Character tools">
       <button type="button" class="secondary" data-ch-tab="emoji" aria-pressed="true">Emoji</button>
       <button type="button" class="secondary" data-ch-tab="symbols">Symbols</button>
@@ -1540,7 +1535,7 @@ ORDER BY total_spend DESC;</textarea>
   </section>
 
   <section id="word" class="lab" hidden data-no-history>
-    <div class="section-head"><h2>Word Counter</h2><span class="tag local">in browser</span></div>
+    <div class="section-head"><h2>Words</h2><span class="tag local">in browser</span></div>
     <div class="panel wc-shell">
       <div class="wc-metrics"><button id="wc-words" class="secondary small">0 words</button><span id="wc-chars">0 chars</span><button id="wc-fillers" class="secondary small">0 potential fillers</button><span id="wc-read">0 min read</span></div>
       <div class="wc-toolbar"><div id="wc-lens" class="wc-lenses" role="group" aria-label="Text tools"><button class="secondary small" data-wc-lens="cleanup" aria-pressed="false" aria-controls="wc-panel">Cleanup</button><button class="secondary small" data-wc-lens="speech" aria-pressed="false" aria-controls="wc-panel">Speech</button><button class="secondary small" data-wc-lens="frequency" aria-pressed="false" aria-controls="wc-panel">Frequency</button><button class="secondary small" data-wc-lens="generate" aria-pressed="false" aria-controls="wc-panel">Generate text</button></div><button id="wc-copy" class="secondary small">Copy</button><button id="wc-undo" class="secondary small" disabled>Undo</button><button id="wc-clear" class="secondary small">Clear</button></div>
@@ -1565,7 +1560,7 @@ ORDER BY total_spend DESC;</textarea>
   </section>
 
   <section id="raid" class="lab" hidden data-no-history>
-    <div class="section-head"><h2>RAID</h2><span class="tag local">in browser</span></div>
+    <div class="section-head"><h2>Raid</h2><span class="tag local">in browser</span></div>
     <div class="panel rc-shell">
       <div class="rc-top"><div class="rc-platform"><label for="ra-platform">Platform</label><select id="ra-platform"><option value="">Choose platform…</option><option value="truenas">TrueNAS</option><option value="unraid">Unraid</option></select><div id="ra-speed-controls" class="rc-actions" hidden><button id="ra-media" type="button" value="hdd" class="secondary small">Speed: HDD</button></div><span id="ra-readiness" class="rc-health" hidden></span><p class="muted" id="ra-hint">Choose a NAS platform.</p></div><div class="rc-tools" id="ra-tools" hidden><button id="ra-record" type="button" class="secondary small" aria-pressed="false">● Record</button><button id="ra-multi" class="secondary small" type="button" aria-pressed="false">Multi-select</button><button id="ra-undo" class="secondary small" type="button">↶ Undo</button><button id="ra-reset" class="secondary small" type="button">Reset</button></div></div>
       <div id="ra-bays" class="rc-canvas" aria-label="Storage drive bays"></div>
