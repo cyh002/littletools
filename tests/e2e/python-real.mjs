@@ -57,12 +57,18 @@ try {
   // Structured output is presentation-only, with mixed logs and literal markup.
   const fixture='start\n{"large":9007199254740993,"items":[{"name":"<img src=x onerror=alert(1)>"}]}\nResponse: <root id="7"><item>hello &amp; goodbye</item></root>\nend\n';
   await code.fill('print('+JSON.stringify(fixture)+', end="")');await run.click();await wait('Finished');
+  assert.equal(await output.textContent(),fixture);
+  assert.equal(await output.locator('.console-structured').count(),0);
+  const modes=page.locator('#script-output-views');
+  await modes.getByRole('button',{name:'Formatted',exact:true}).click();
   assert.equal(await output.locator('.console-structured').count(),2);
+  assert.deepEqual(await output.locator('.console-format-label').allTextContents(),['Output 1 · JSON','Output 2 · XML']);
+  assert.equal(await output.getByRole('button',{name:'Copy output 1',exact:true}).count(),1);
   assert.match(await output.textContent(),/9007199254740993/);
   assert.equal(await output.locator('img').count(),0);
   const fold=output.locator('details').first();await fold.locator(':scope > summary').click();assert.equal(await fold.evaluate(e=>e.open),false);
-  await output.getByRole('button',{name:'Raw output'}).click();assert.equal(await output.locator('.console-raw').textContent(),fixture);
-  await output.getByRole('button',{name:'Formatted output'}).click();assert.equal(await fold.evaluate(e=>e.open),false);
+  await modes.getByRole('button',{name:'Console',exact:true}).click();assert.equal(await output.textContent(),fixture);
+  await modes.getByRole('button',{name:'Formatted',exact:true}).click();assert.equal(await fold.evaluate(e=>e.open),false);
   await code.fill('print("{invalid json}")\nprint("<broken>")');await run.click();await wait('Finished');assert.equal(await output.locator('.console-structured').count(),0);
   assert.match(await output.textContent(),/\{invalid json\}/);
   await page.setViewportSize({width:390,height:844});
@@ -70,6 +76,8 @@ try {
   assert.equal(await output.locator('.console-structured').count(),1);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
   await page.setViewportSize({width:1280,height:900});
+  assert.equal(await modes.getByRole('button',{name:'Formatted',exact:true}).getAttribute('aria-pressed'),'true');
+  await modes.getByRole('button',{name:'Console',exact:true}).click();
 
   await code.fill('import pandas as pd\nprint(pd.Series([1,2,3]).sum())'); await run.click(); await wait('Finished');assert.match(await output.textContent(),/6/);
   console.log('pandas OK');
@@ -97,9 +105,12 @@ try {
   await cells.first().fill('x = 41\nprint(\'{"value":[41]}\')');
   await cells.first().press('Control+Enter');
   await page.waitForFunction(()=>document.querySelector('#kernel-status').textContent.startsWith('Finished'),null,{timeout:145000});
-  assert.equal(await page.locator('.cell-output').first().locator('.console-structured').count(),1);
-  await page.locator('.cell-output').first().getByRole('button',{name:'Raw output'}).click();
-  assert.equal(await page.locator('.cell-output').first().locator('.console-raw').textContent(),'{"value":[41]}\n');
+  const cellOutput=page.locator('.cell-output').first(),cellModes=page.locator('.cell-output-views').first();
+  assert.equal(await cellOutput.textContent(),'{"value":[41]}\n');
+  await cellModes.getByRole('button',{name:'Formatted',exact:true}).click();
+  assert.equal(await cellOutput.locator('.console-structured').count(),1);
+  await cellModes.getByRole('button',{name:'Console',exact:true}).click();
+  assert.equal(await cellOutput.textContent(),'{"value":[41]}\n');
   await page.locator('#add-code').click();
   await checkCaret(page.locator('#cells .cm-content').last());
   await cells.nth(1).fill('print(x + 1)');

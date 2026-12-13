@@ -25,3 +25,12 @@
 .console-key,.console-tag{color:var(--syntax-function)}.console-string{color:var(--syntax-string)}.console-number{color:var(--syntax-number)}.console-literal{color:var(--syntax-keyword)}.console-comment{color:var(--syntax-comment)}.console-punctuation{color:var(--fg)}
 
 .console-view-actions{flex-wrap:wrap;gap:5px}
+
+/* Keep the raw terminal intact; formatting has its own view and payload boundaries. */
+.python-output-views{display:inline-flex;align-items:center;gap:2px;padding:2px;border:1px solid var(--border);border-radius:7px;background:var(--panel);max-width:100%}
+.python-output-views button{border:0;border-radius:5px;background:transparent;color:var(--muted);min-height:34px;padding:5px 11px;font:600 13px system-ui,sans-serif}
+.python-output-views button[aria-pressed=true]{background:var(--active-line);color:var(--fg);box-shadow:inset 0 -2px var(--accent)}
+.cell-output-views{margin:6px 8px;width:max-content}.console-output .python-formatted{white-space:pre-wrap;min-width:0}
+.python-formatted .console-structured{border:1px solid var(--border);border-radius:7px;padding:10px;margin:10px 0;background:light-dark(#fff,#111722);min-width:0}
+.console-card-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--border);padding-bottom:6px;margin-bottom:7px}
+.console-card-heading .console-format-label{margin:0}.console-card-heading button{font:12px system-ui;min-height:30px;padding:4px 8px}
