@@ -85,3 +85,7 @@ Twelve documents, 60 notebook cells, 100,000 source characters per cell/script/t
 
 Owner: npm ci, npm run deploy -- python (builds local assets and deploys isolated Worker), then npm run verify. Deploy Pages if the public guide changed. For the integration allowlist, also deploy hooks and mcp; mock already supports cross-origin requests. Direct Wrangler deploy requires npm run build:python first. Check actual production CSP and version; purge stale Cloudflare cache if necessary.
 Browser regression: node tests/e2e/python-real.mjs (Chromium), PYTHON_BROWSER=firefox node tests/e2e/python-real.mjs. Both build editor assets, test real Python and package installation, file downloads, cancellation, network isolation, notebooks and persistence.
+
+## AI Help context
+
+When embedded in LittleTools, AI Help can request only the currently visible active script/notebook source and textual output via an origin-checked read-only browser message. Text/config tabs, other documents, collapsed notebook cells, attachments, files and checkpoints are excluded. Parent context filtering is best effort; use synthetic non-sensitive code and output. No new backend access is added.

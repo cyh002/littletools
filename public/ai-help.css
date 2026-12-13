@@ -1,0 +1,18 @@
+
+.workbench-dock-buttons{order:2;display:flex;gap:.45rem;align-items:center}
+.workbench-dock-buttons .scratch-toggle{order:0}
+.ai-help-panel[hidden]{display:none}
+.ai-help-panel{width:min(460px,calc(100vw - 2rem));max-height:72dvh;overflow:auto;box-shadow:0 10px 30px #000a;padding:.85rem}
+.ai-help-panel h2{font:700 17px var(--mono)}
+.ai-help-tabs{margin:.5rem 0}
+.ai-help-tabs [aria-pressed=true]{border-color:var(--gold);color:var(--gold-text)}
+.ai-help-messages{max-height:36dvh;min-height:5rem;overflow:auto;display:flex;flex-direction:column;gap:.65rem;margin:.5rem 0}
+.ai-help-message{min-width:0;flex-shrink:0;padding:.55rem .65rem;border:1px solid var(--line);border-radius:6px;overflow-wrap:anywhere}
+.ai-help-message.user{align-self:flex-end;background:var(--field);max-width:90%}
+.ai-help-message>strong{font-size:12px;color:var(--gold-text)}
+.ai-help-message-body{white-space:pre-wrap;font-size:13px}
+.ai-help-message-body p{margin:.35rem 0}
+.ai-help-message-body pre{overflow:auto;white-space:pre}
+.ai-help-disclaimer{font-size:11px;margin:.25rem 0}
+#ai-help-config-form label{display:block;margin:.55rem 0 .2rem}
+@media(max-width:480px){.ai-help-panel{width:calc(100vw - 1.2rem);max-height:72dvh}.workbench-dock-buttons{gap:.35rem}.workbench-dock-buttons .scratch-toggle{font-size:11px;padding:.55rem .55rem}}
