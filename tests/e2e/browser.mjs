@@ -715,7 +715,7 @@ try {
     await f.getByRole('button',{name:'Close HTTP status reference'}).click();
     await f.locator('#http-status-reference').waitFor({state:'hidden'});
     await f.locator('#route-editor summary').click();
-    await f.locator('#routes-text').fill('GET,/customers/{\n  "customers":[{"name":"Sample Co","tier":"fixture"}]\n}\nPOST,/orders,201,{"id":"order_fixture"}');
+    await f.locator('#routes-text').fill('GET,/customers/{\n  "customers":[{"name":"Sample Co","tier":"fixture"}]\n}\nPOST,/orders,201,{"id":"order_fixture"},Create fixture order');
     await f.locator('#routes-apply').click();
     await f.locator('#routes-status', { hasText: 'Loaded 2 endpoints' }).waitFor();
     await f.locator('#routes-text').fill('GET,/invalid,{"body":}');
@@ -724,7 +724,9 @@ try {
     assert.equal(await f.locator('.endpoint').count(), 2);
     await f.locator('#routes-load').click();
     assert.match(await f.locator('#routes-text').inputValue(), /POST,\/orders,201,\{"id":"order_fixture"\}/);
+    assert.equal(await f.getByRole('textbox',{name:'Route description'}).nth(1).inputValue(),'Create fixture order');
     const firstTwo = await f.locator('#routes-text').inputValue();
+    assert.match(firstTwo,/Create fixture order/);
     const thirty = [firstTwo, ...Array.from({length:28}, (_,i)=>'GET,/extra'+i+',200,{"ok":true}')].join('\n');
     await f.locator('#routes-text').fill(thirty);
     await f.locator('#routes-apply').click();
@@ -738,6 +740,7 @@ try {
     await f.locator('#create').click();
     await f.locator('#session:not([hidden])').waitFor();
     const base = await f.locator('#base').inputValue();
+    assert.match(await f.locator('.item',{hasText:'/orders'}).innerText(),/Create fixture order/);
     assert.match(base, /^https:\/\/mock\.chriscyanya\.com\/m\/[a-f0-9]{32}$/);
     await f.locator('.item', { hasText: '/customers' }).getByRole('button', { name: 'Try' }).click();
     await f.locator('#preview', { hasText: 'HTTP 200' }).waitFor();
@@ -751,8 +754,10 @@ try {
     await f.locator('#edit').click();
     await f.locator('.endpoint').first().locator('select').nth(1).selectOption('503');
     await f.locator('.endpoint').first().getByRole('textbox',{name:'JSON response',exact:true}).fill('{"error":"maintenance"}');
+    await f.getByRole('textbox',{name:'Route description'}).first().fill('Maintenance fixture');
     await f.locator('#save').click();
     await f.locator('#state', { hasText: 'Saved.' }).waitFor();
+    assert.match(await f.locator('.item',{hasText:'/customers'}).innerText(),/Maintenance fixture/);
     // A visitor's own app (here: the LittleTools page, a different origin) can call it.
     const r = await page.evaluate(async u => { const x = await fetch(u + '/customers'); return { s: x.status, b: await x.json() }; }, base);
     assert.deepEqual(r, { s: 503, b: { error: 'maintenance' } });
