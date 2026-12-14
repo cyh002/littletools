@@ -920,7 +920,8 @@ button.scratch-resize:active { transform:none; box-shadow:none; }
 .scratch-tab-bar { align-items:center; gap:.3rem; min-width:0; }
 .scratch-tab-bar > button { flex:0 0 auto; padding:.3rem .5rem; }
 .scratch-note-strip { display:flex; flex:1 1 auto; min-width:0; gap:.25rem; overflow-x:auto; scrollbar-width:thin; padding:.15rem 0; }
-.scratch-note-strip .scratch-note-tab { flex:0 0 auto; max-width:8.5rem; text-overflow:ellipsis; overflow:hidden; white-space:nowrap; padding:.3rem .55rem; }
+.scratch-note-strip .scratch-note-tab { touch-action:manipulation; flex:0 0 auto; max-width:8.5rem; text-overflow:ellipsis; overflow:hidden; white-space:nowrap; padding:.3rem .55rem; }
+.scratch-note-strip #scratch-name { width:8.5rem; min-width:0; font-size:inherit; }
 .scratch-tab-bar #scratch-todo-button { border-left-color:var(--gold); }
 .scratch-note-toolbar,.scratch-name-row { display:flex; align-items:center; gap:.35rem; flex-wrap:wrap; margin:.4rem 0; }
 .scratch-edit-switch { display:flex; gap:.2rem; margin-right:auto; }
