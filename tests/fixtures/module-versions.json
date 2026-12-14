@@ -32,8 +32,8 @@
   "sha": "70f9681cdfd80e20"
  },
  "js/app.js": {
-  "v": 129,
-  "sha": "f49850c1dac01cf5"
+  "v": 130,
+  "sha": "5ce5ff1bf917ea4b"
  },
  "js/console.js": {
   "v": 2,
@@ -72,8 +72,8 @@
   "sha": "17c214a6030cb95e"
  },
  "js/labs/algorithms.js": {
-  "v": 8,
-  "sha": "7b0bbc0d6d4e9fcd"
+  "v": 9,
+  "sha": "5135025830a6b3f3"
  },
  "js/labs/calc.js": {
   "v": 4,
@@ -276,8 +276,8 @@
   "sha": "74f25cadf0d475f1"
  },
  "js/labs/quick.js": {
-  "v": 11,
-  "sha": "e60cbf6cdb00dd12"
+  "v": 12,
+  "sha": "790e443a9d3f881f"
  },
  "js/labs/raid-core.js": {
   "v": 2,
@@ -380,8 +380,8 @@
   "sha": "b698de6f77560f50"
  },
  "js/scratchpad.js": {
-  "v": 6,
-  "sha": "2c2a2eef76a165f7"
+  "v": 7,
+  "sha": "551d48851dbfd889"
  },
  "js/spec.js": {
   "v": 3,
@@ -396,7 +396,7 @@
   "sha": "10466b408f7ef68d"
  },
  "style.css": {
-  "v": 77,
-  "sha": "ff4368b796df56f1"
+  "v": 78,
+  "sha": "74d5f28679e837b8"
  }
 }
