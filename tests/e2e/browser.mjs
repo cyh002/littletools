@@ -750,7 +750,7 @@ try {
     assert.match(await f.locator('#preview .console-raw').textContent(),/"tier":\s*"fixture"/);
     await f.locator('#edit').click();
     await f.locator('.endpoint').first().locator('select').nth(1).selectOption('503');
-    await f.locator('.endpoint').first().locator('textarea').fill('{"error":"maintenance"}');
+    await f.locator('.endpoint').first().getByRole('textbox',{name:'JSON response',exact:true}).fill('{"error":"maintenance"}');
     await f.locator('#save').click();
     await f.locator('#state', { hasText: 'Saved.' }).waitFor();
     // A visitor's own app (here: the LittleTools page, a different origin) can call it.
