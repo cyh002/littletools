@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomText,randomString,textAlphabets,validateTextBatch,bufferedRandom} from '../public/js/labs/random-text.js';
-import {validateScratch,scratchText} from '../public/js/scratchpad.js';
+import {validateScratch,scratchText,noteIndent} from '../public/js/scratchpad.js';
 import {fencedBlocks,beautifyFences,language} from '../public/js/scratch-code.js';
 const first=()=>0;
 test('sentences have exact whitespace-separated word counts for small lengths and large boundary lengths',()=>{for(const words of [...Array.from({length:100},(_,i)=>i+1),101,1000,9999,10000]){const s=randomText({words},first);assert.equal(s.split(' ').length,words);assert.match(s,/\.$/);}});
@@ -20,4 +20,13 @@ test('beautify only replaces supported closed fences; failed and unclosed blocks
   assert.equal(fencedBlocks(source).length,3);
   const r=await beautifyFences(source,async(raw,lang)=>{if(lang==='json')return '{\n  "x": 1\n}\n';if(lang==='python')throw Error('bad');return null;});
   assert.equal(r.changed,1);assert.equal(r.failed,1);assert.equal(r.skipped,1);assert.ok(r.text.endsWith('sql\nSELECT 1'));assert.ok(r.text.includes('python\nbad\n'));assert.equal(language('yml'),'yaml');
+});
+
+test('Scratchpad Tab inserts four spaces and selected lines indent or outdent without changing other lines',()=>{
+  const apply=(text,r)=>text.slice(0,r.from)+r.value+text.slice(r.to);
+  assert.deepEqual(noteIndent('abc',1,1),{from:1,to:1,value:'    ',start:5,end:5});
+  const text='one\ntwo\nthree',r=noteIndent(text,0,8);assert.equal(apply(text,r),'    one\n    two\nthree');assert.equal(r.end,16);
+  const indented=apply(text,r),back=noteIndent(indented,r.start,r.end,true);assert.equal(apply(indented,back),text);assert.equal(back.end,8);
+  assert.equal(apply('  one',noteIndent('  one',1,1,true)),'one');
+  assert.equal(apply('\tone',noteIndent('\tone',2,2,true)),'one');
 });
