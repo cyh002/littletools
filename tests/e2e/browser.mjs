@@ -724,6 +724,17 @@ try {
     assert.equal(await f.locator('.endpoint').count(), 2);
     await f.locator('#routes-load').click();
     assert.match(await f.locator('#routes-text').inputValue(), /POST,\/orders,201,\{"id":"order_fixture"\}/);
+    const firstTwo = await f.locator('#routes-text').inputValue();
+    const thirty = [firstTwo, ...Array.from({length:28}, (_,i)=>'GET,/extra'+i+',200,{"ok":true}')].join('\n');
+    await f.locator('#routes-text').fill(thirty);
+    await f.locator('#routes-apply').click();
+    await f.locator('#routes-status', {hasText:'Loaded 30 endpoints'}).waitFor();
+    assert.equal(await f.locator('.endpoint').count(),30);
+    assert.equal(await f.locator('#add').isDisabled(),true);
+    await f.locator('#routes-text').fill(thirty+'\nGET,/overflow,200,{}');
+    await f.locator('#routes-apply').click();
+    await f.locator('#routes-status', {hasText:'1 to 30 endpoints'}).waitFor();
+    assert.equal(await f.locator('.endpoint').count(),30);
     await f.locator('#create').click();
     await f.locator('#session:not([hidden])').waitFor();
     const base = await f.locator('#base').inputValue();
@@ -739,7 +750,7 @@ try {
     assert.match(await f.locator('#preview .console-raw').textContent(),/"tier":\s*"fixture"/);
     await f.locator('#edit').click();
     await f.locator('.endpoint').first().locator('select').nth(1).selectOption('503');
-    await f.locator('.endpoint').first().locator('textarea').fill('{"error":"maintenance"}');
+    await f.locator('.endpoint').first().getByRole('textbox',{name:'JSON response',exact:true}).fill('{"error":"maintenance"}');
     await f.locator('#save').click();
     await f.locator('#state', { hasText: 'Saved.' }).waitFor();
     // A visitor's own app (here: the LittleTools page, a different origin) can call it.
@@ -747,6 +758,7 @@ try {
     assert.deepEqual(r, { s: 503, b: { error: 'maintenance' } });
     const post = await page.evaluate(async u => (await fetch(u + '/orders', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test' }, body: '{}' })).status, base);
     assert.equal(post, 201);
+    assert.equal(await page.evaluate(async u => (await fetch(u + '/extra27')).status, base), 200);
     await f.locator('#meta', { hasText: /\d+ \/ 100 requests/ }).waitFor();
     await f.locator('#delete').click();
     await f.locator('#delete').click();
