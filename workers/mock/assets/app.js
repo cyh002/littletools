@@ -1,13 +1,13 @@
 import {renderConsole} from './console.js';
 // Mock API page. The owner token lives only in this tab's memory.
-import { METHODS, STATUSES, MAX_BYTES, MAX_ENDPOINTS, MAX_SEQUENCE, endpoints, responseBytes, parseRoutes, formatRoutes } from './endpoints.js?v=4';
+import { METHODS, STATUSES, MAX_BYTES, MAX_ENDPOINTS, MAX_DESCRIPTION, MAX_SEQUENCE, endpoints, responseBytes, parseRoutes, formatRoutes } from './endpoints.js?v=5';
 
 import { statusHelp } from './http-status.js?v=1';
 
 const $ = id => document.getElementById(id);
 $('http-help').append(statusHelp());
-const BASIC_PROMPT = `Generate up to ${MAX_ENDPOINTS} LittleTools mock API routes for [describe the API]. Use synthetic JSON fixtures. Return exactly one fenced plain-text code block (opening fence: three backticks followed by text; closing fence: three backticks), containing ONLY routes in METHOD,/path,STATUS,JSON format. Write one complete route on each physical line, with real newline separators. Each response must be compact, valid JSON, with double-quoted JSON keys and strings. Do not add Markdown hard breaks, trailing backslashes, literal newline escape separators, bullets, numbering, CSV quoting, a header row, comments, or prose. Each non-204 line must end at the final character of its JSON value. Before responding, check each JSON body parses independently and every method/path pair is unique. Supported methods: ${METHODS.join(', ')}. Supported statuses: ${STATUSES.join(', ')}. Each path is literal, starts with / and has at most six segments using letters, digits, hyphens, dots, underscores or tildes. Keep total JSON bodies under 16 KiB. Use an empty body for 204.\n\nExample:\nGET,/customers,200,{"customers":[{"id":1,"name":"Sample Co"}]}\nPOST,/orders,201,{"id":"ord_demo_001"}`;
-const ADVANCED_PROMPT = 'For advanced failure simulation instead return one fenced JSON array, not route lines. Each endpoint includes method, path, status, body (the first/normal response), optional format (json, text, html; raw bodies must be strings), delay (integer ms 0–30000), headers (object; up to 8 safe response headers including Content-Type, Retry-After, WWW-Authenticate and X-RateLimit-*). Sequential mode: mode:"sequential", sequence:[additional response objects with status/body/format/delay/headers], repeat:false (hold last; true loops); 1–5 additional steps. Intermittent mode: mode:"intermittent", probability:30 (integer 0–100), failure:{status,body,format,delay,headers}. Static is default. Maximum '+MAX_ENDPOINTS+' routes and 16 KiB combined bodies. Example: '+JSON.stringify([{method:'GET',path:'/machines',status:503,body:{error:'unavailable'},mode:'sequential',sequence:[{status:200,body:'{broken',format:'text',headers:{'Content-Type':'application/json'}},{status:200,body:{machines:[]},delay:12000}],repeat:false}]);
+const BASIC_PROMPT = `Generate up to ${MAX_ENDPOINTS} LittleTools mock API routes for [describe the API]. Use synthetic JSON fixtures. Return exactly one fenced plain-text code block (opening fence: three backticks followed by text; closing fence: three backticks), containing ONLY routes in METHOD,/path,STATUS,JSON,DESCRIPTION format (description optional). Write one complete route on each physical line, with real newline separators. Each response must be compact, valid JSON, with double-quoted JSON keys and strings. Do not add Markdown hard breaks, trailing backslashes, literal newline escape separators, bullets, numbering, CSV quoting, a header row, comments, or prose. After the JSON value, optionally append a comma followed by a concise plain-text description (maximum 240 characters, one line; no CSV quoting). For 204 with a description, use METHOD,/path,204,,DESCRIPTION. Before responding, check each JSON body parses independently and every method/path pair is unique. Supported methods: ${METHODS.join(', ')}. Supported statuses: ${STATUSES.join(', ')}. Each path is literal, starts with / and has at most six segments using letters, digits, hyphens, dots, underscores or tildes. Keep total JSON bodies under 16 KiB. Use an empty body for 204.\n\nExample:\nGET,/customers,200,{"customers":[{"id":1,"name":"Sample Co"}]},List customers\nPOST,/orders,201,{"id":"ord_demo_001"},Create order`;
+const ADVANCED_PROMPT = 'For advanced failure simulation instead return one fenced JSON array, not route lines. Each endpoint includes method, path, status, body (the first/normal response), optional description (single-line text up to 240 characters), format (json, text, html; raw bodies must be strings), delay (integer ms 0–30000), headers (object; up to 8 safe response headers including Content-Type, Retry-After, WWW-Authenticate and X-RateLimit-*). Sequential mode: mode:"sequential", sequence:[additional response objects with status/body/format/delay/headers], repeat:false (hold last; true loops); 1–5 additional steps. Intermittent mode: mode:"intermittent", probability:30 (integer 0–100), failure:{status,body,format,delay,headers}. Static is default. Maximum '+MAX_ENDPOINTS+' routes and 16 KiB combined bodies. Example: '+JSON.stringify([{method:'GET',path:'/machines',status:503,body:{error:'unavailable'},mode:'sequential',sequence:[{status:200,body:'{broken',format:'text',headers:{'Content-Type':'application/json'}},{status:200,body:{machines:[]},delay:12000}],repeat:false}]);
 const AI_PROMPT = BASIC_PROMPT+'\n\n'+ADVANCED_PROMPT;
 const EXAMPLE = [
   { method: 'GET', path: '/customers', status: 200, body: { customers: [{ id: 1, name: 'Sample Co', status: 'active' }] } },
@@ -48,6 +48,7 @@ function endpointRow(e = {method:'GET',path:'/items',status:200,body:{items:[]}}
   const row = el('div',{className:'endpoint'});
   const method = el('select',{'aria-label':'Method'},...opts(METHODS,e.method));
   const path = el('input',{value:e.path,spellcheck:false,autocomplete:'off','aria-label':'Path',placeholder:'/customers'});
+  const description = el('input',{value:e.description||'',maxLength:MAX_DESCRIPTION,autocomplete:'off','aria-label':'Route description',placeholder:'Description (optional)'});
   const main = responseEditor(e,true);
   const remove = el('button',{type:'button',className:'secondary icon',textContent:'×',title:'Remove endpoint','aria-label':'Remove endpoint'});
   const note=el('p',{className:'field-state'});
@@ -72,10 +73,10 @@ function endpointRow(e = {method:'GET',path:'/items',status:200,body:{items:[]}}
   const details=el('details',{className:'failure-config'},summary,field('Behaviour',mode),main.extra,sequential,intermittent);
   const showMode=()=>{sequential.hidden=mode.value!=='sequential';intermittent.hidden=mode.value!=='intermittent';};
   mode.addEventListener('input',showMode);showMode();
-  row.readEndpoint=()=>({method:method.value,path:path.value.trim(),...main.read(),mode:mode.value,...(mode.value==='sequential'?{sequence:sequence.map(x=>x.editor.read()),repeat:repeat.checked}:mode.value==='intermittent'?{probability:Number(probability.value),failure:failure.read()}: {})});
+  row.readEndpoint=()=>({method:method.value,path:path.value.trim(),description:description.value,...main.read(),mode:mode.value,...(mode.value==='sequential'?{sequence:sequence.map(x=>x.editor.read()),repeat:repeat.checked}:mode.value==='intermittent'?{probability:Number(probability.value),failure:failure.read()}: {})});
   row.updateSummary=()=>{let text='Failure Simulation';try {const v=row.readEndpoint();const flags=indicators(v);if(flags.length)text+=' · '+flags.join(' · ');}catch{}summary.textContent=text;};
   row.addEventListener('input',sync);remove.onclick=()=>{row.remove();sync();};
-  row.append(el('div',{className:'line'},method,path,main.status,remove),main.body,details,note);
+  row.append(el('div',{className:'line'},method,path,main.status,remove),description,main.body,details,note);
   row.updateSummary();return row;
 }
 function indicators(e) {
@@ -212,6 +213,7 @@ function list() {
       Object.assign(el('button', { type: 'button', className: 'small', textContent: 'Try' }), { onclick: () => tryIt(e) }),
       Object.assign(el('button', { type: 'button', className: 'small secondary', textContent: 'URL' }), { onclick: () => copy(base() + e.path, 'URL') }),
       Object.assign(el('button', { type: 'button', className: 'small secondary', textContent: 'cURL' }), { onclick: () => copy(curl(e), 'cURL') }),
+      ...(e.description?[el('span',{className:'route-description',textContent:e.description})]:[]),
     ));
   }
 }
