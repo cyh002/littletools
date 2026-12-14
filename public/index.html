@@ -1665,12 +1665,12 @@ ORDER BY total_spend DESC;</textarea>
       <button id="scratch-todo-button" data-scratch-view="todo" type="button" class="secondary small" aria-pressed="false">To-do</button>
     </div>
     <div id="scratch-notes-view">
+      <div class="scratch-name-row"><button id="scratch-note-rename" type="button" class="secondary small" aria-label="Rename current note" title="Rename current note">Rename note</button><input id="scratch-name" type="text" maxlength="40" aria-label="Note name" autocomplete="off" hidden><button id="scratch-note-delete" type="button" class="secondary small" aria-label="Delete current note" title="Delete current note">Delete</button></div>
       <div class="scratch-note-toolbar">
         <div class="scratch-edit-switch" role="group" aria-label="Note mode"><button id="scratch-edit" type="button" class="secondary small" aria-pressed="true">Edit</button><button id="scratch-preview-button" type="button" class="secondary small" aria-pressed="false">Preview</button></div>
         <button id="scratch-beautify" class="secondary small" type="button" title="Format closed code fences">Beautify</button>
         <button id="scratch-copy-note" class="secondary small" type="button" title="Copy this note">Copy</button>
       </div>
-      <div class="scratch-name-row"><button id="scratch-note-rename" type="button" class="secondary small" title="Rename current note">Rename</button><input id="scratch-name" type="text" maxlength="40" aria-label="Note name" autocomplete="off" hidden><button id="scratch-note-delete" type="button" class="secondary small" aria-label="Delete current note" title="Delete current note">Delete</button></div>
       <label for="scratch-notes" class="sr-only">Note content</label><textarea id="scratch-notes" rows="8" maxlength="20000" spellcheck="false" placeholder="Notes, or fenced code: &#96;&#96;&#96;sql" autocomplete="off"></textarea>
       <div id="scratch-preview" class="scratch-preview" aria-label="Markdown preview" hidden></div>
     </div>
