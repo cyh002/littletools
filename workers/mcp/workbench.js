@@ -15,7 +15,7 @@ const obj=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const str=(description,extra={})=>({type:'string',description,...extra});
 const ident=str('Temporary session ID',{pattern:'^[a-f0-9]{32}$'});
 const owner=str('Disposable session owner credential; never a production token',{pattern:'^[a-f0-9]{64}$'});
-const routes={type:'array',minItems:1,maxItems:MAX_ENDPOINTS,items:{type:'object',additionalProperties:false,required:['method','path','status','body'],properties:{method:{enum:['GET','POST','PUT','PATCH','DELETE']},path:str('Literal route path'),status:{enum:[200,201,202,204,400,401,403,404,409,422,429,500,502,503]},body:{}}}};
+const routes={type:'array',minItems:1,maxItems:MAX_ENDPOINTS,items:{type:'object',additionalProperties:false,required:['method','path','status','body'],properties:{method:{enum:['GET','POST','PUT','PATCH','DELETE']},path:str('Literal route path'),description:str('Optional owner-only route description',{maxLength:240}),status:{enum:[200,201,202,204,400,401,403,404,409,422,429,500,502,503]},body:{}}}};
 const method={enum:HOOK_METHODS};
 const schema=(properties,required=[])=>({type:'object',properties,required,additionalProperties:false});
 const tool=(name,description,properties,required,readOnlyHint=false,destructiveHint=false)=>({name,description,inputSchema:schema(properties,required),annotations:{readOnlyHint,destructiveHint,openWorldHint:!name.startsWith('json_')}});
