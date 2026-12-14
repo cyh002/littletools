@@ -1,6 +1,6 @@
 # Mock API resilience
 
-Existing JSON routes and the line importer are unchanged. Each endpoint can optionally set
+Existing four-field routes remain valid. Append `,DESCRIPTION` after a complete JSON body, e.g. `GET,/items,200,{},List items`, or `DELETE,/items,204,,Delete items`. Descriptions are optional single-line text (240 characters), editable in each row and visible in the owner endpoint list; JSON import/export uses `description`. Descriptions are stored with the session, count toward its configuration envelope, and are not returned in HTTP response bodies or AI Help context. Each endpoint can optionally set
 `format` (json, text, html), `delay` (0–30,000 integer milliseconds), `headers`
 (up to eight validated response headers), and `mode` (static, sequential, intermittent).
 JSON bodies are JSON values; raw bodies are literal strings. HTTP 204 always has no body.
@@ -29,7 +29,7 @@ format, delay and headers. Omit repeat or set false to hold the final response.
 Intermittent uses `probability` (integer 0–100) and `failure` (response object).
 Use Failure Simulation or Copy AI prompt. Reset sequence uses an owner-authenticated
 PATCH and one of the existing 50 edits. Unchanged routes retain position during edits;
-changed routes restart. HEAD consumes a GET step; OPTIONS does not. History stores the
+changed responses restart; description-only edits preserve position. HEAD consumes a GET step; OPTIONS does not. History stores the
 last 20 selections, not request bodies, headers or query strings, and expires with the
 session. Refresh manually or wait for the existing 30-second poll.
 
