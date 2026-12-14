@@ -34,3 +34,5 @@ body.embedded main{max-width:none;padding:0 2px 6px}body.embedded header,body.em
 .failure-repeat input{width:auto}
 .history-row{padding:5px 0;border-bottom:1px solid var(--line);font:12px var(--mono);overflow-wrap:anywhere}
 .history{max-height:240px;overflow:auto}
+
+.endpoint > input[aria-label="Route description"]{margin-bottom:6px;font-family:inherit}.route-description{flex-basis:100%;font-size:13px;color:var(--ink);overflow-wrap:anywhere}
