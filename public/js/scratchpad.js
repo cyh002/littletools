@@ -35,9 +35,27 @@ export function scratchText(state){
   const notes=tabs.length===1&&tabs[0].name==='Notes'?tabs[0].text:tabs.filter(n=>n.text).map(n=>'## '+n.name+'\n\n'+n.text).join('\n\n');
   return [notes,s.tasks.map(t=>'- ['+(t.done?'x':' ')+'] '+t.text).join('\n')].filter(Boolean).join('\n\n');
 }
+// Return the minimal replacement and the resulting selection for a four-space indent.
+export function noteIndent(text,start,end,outdent=false){
+  if(!outdent&&start===end)return {from:start,to:end,value:'    ',start:start+4,end:start+4};
+  const from=start===0?0:text.lastIndexOf('\n',start-1)+1;
+  const last=end>start&&text[end-1]==='\n'?end-1:end;
+  const nl=text.indexOf('\n',last),to=nl<0?text.length:nl;
+  const lines=text.slice(from,to).split('\n');
+  let offset=from,newStart=start,newEnd=end;
+  const value=lines.map(line=>{
+    const remove=outdent?(line.match(/^(?:\t| {1,4})/)?.[0].length||0):0;
+    const add=outdent?0:4;
+    const move=pos=>pos>=offset?add-Math.min(remove,pos-offset):0;
+    newStart+=move(start);newEnd+=move(end);
+    offset+=line.length+1;
+    return outdent?line.slice(remove):'    '+line;
+  }).join('\n');
+  return {from,to,value,start:newStart,end:newEnd};
+}
 export function init(){
   const panel=$('scratch-panel'),toggle=$('scratch-toggle'),notes=$('scratch-notes'),remember=$('scratch-remember'),list=$('scratch-list'),entry=$('scratch-new');
-  const noteStrip=$('scratch-note-tabs'),nameInput=$('scratch-name'),preview=$('scratch-preview'),beautify=$('scratch-beautify');
+  const noteStrip=$('scratch-note-tabs'),nameInput=$('scratch-name'),preview=$('scratch-preview'),beautify=$('scratch-beautify'),nameHome=nameInput.parentElement;
   let state=empty(),stored=false,previewing=false,view='notes',previewEpoch=0,formatting=false,renaming=null;
   try{const raw=localStorage.getItem(KEY);if(raw!==null){state=validateScratch(JSON.parse(raw));stored=true;}}catch{}
   remember.checked=stored;
@@ -77,21 +95,38 @@ export function init(){
   }
   function finishRename(save=true){
     if(!renaming)return;
-    if(save&&nameInput.value.trim()){renaming.name=nameInput.value.trim().slice(0,MAX_NAME);persist();}
-    const i=state.noteTabs.indexOf(renaming),button=noteStrip.querySelector('[data-note-index="'+i+'"]');
-    if(button){button.textContent=renaming.name;button.title=renaming.name;}
-    renaming=null;nameInput.hidden=true;$('scratch-note-rename').hidden=false;
+    const note=renaming;renaming=null;
+    if(save&&nameInput.value.trim()){note.name=nameInput.value.trim().slice(0,MAX_NAME);persist();}
+    const i=state.noteTabs.indexOf(note),button=noteStrip.querySelector('[data-note-index="'+i+'"]');
+    if(button){button.textContent=note.name;button.title=note.name+' · Double-click or F2 to rename';button.hidden=false;}
+    nameInput.hidden=true;nameHome.append(nameInput);
+    return button;
   }
-  function startRename(){renaming=current();nameInput.value=renaming.name;nameInput.hidden=false;$('scratch-note-rename').hidden=true;nameInput.focus();nameInput.select();}
-  nameInput.onkeydown=e=>{if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();e.stopPropagation();finishRename(e.key==='Enter');$('scratch-note-rename').focus();}};
+  function startRename(){
+    if(renaming)return;
+    const button=noteStrip.querySelector('[data-note-index="'+state.activeNote+'"]');
+    if(!button)return;
+    renaming=current();nameInput.value=renaming.name;button.before(nameInput);button.hidden=true;nameInput.hidden=false;nameInput.focus();nameInput.select();
+  }
+  nameInput.onkeydown=e=>{if(e.isComposing)return;if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();e.stopPropagation();finishRename(e.key==='Enter')?.focus();}};
   nameInput.onblur=()=>finishRename();
   function renderTabs(){
-    noteStrip.replaceChildren();
+    // Keep existing buttons connected across clicks so the browser can deliver dblclick.
+    const buttons=[...noteStrip.querySelectorAll('[data-note-index]')];
+    if(buttons.length!==state.noteTabs.length){noteStrip.replaceChildren();buttons.length=0;}
     state.noteTabs.forEach((note,i)=>{
-      const b=el('button',note.name,'secondary small scratch-note-tab');b.type='button';b.title=note.name;b.dataset.noteIndex=String(i);
+      let b=buttons[i];
+      if(!b){
+        b=el('button',undefined,'secondary small scratch-note-tab');b.type='button';b.dataset.noteIndex=String(i);
+        const select=()=>{finishRename();state.activeNote=i;setView('notes');persist();b.focus();};
+        b.onclick=select;
+        b.ondblclick=e=>{e.preventDefault();select();startRename();};
+        b.onkeydown=e=>{if(e.key==='F2'){e.preventDefault();select();startRename();}};
+        noteStrip.append(b);
+      }
+      if(b.textContent!==note.name)b.textContent=note.name;
+      b.title=note.name+' · Double-click or F2 to rename';
       b.setAttribute('aria-pressed',String(view==='notes'&&i===state.activeNote));
-      b.onclick=()=>{finishRename();state.activeNote=i;setView('notes');persist();noteStrip.querySelector('[data-note-index="'+i+'"]')?.focus();};
-      noteStrip.append(b);
     });
     const selected=noteStrip.querySelector('[aria-pressed="true"]');selected?.scrollIntoView({block:'nearest',inline:'nearest'});
   }
@@ -119,6 +154,7 @@ export function init(){
     panel.hidden=!on;toggle.setAttribute('aria-expanded',String(on));
     if(on){(view==='history'?$('scratch-history-button'):view==='todo'?entry:previewing?$('scratch-preview-button'):notes).focus({preventScroll:true});}
     else{
+      finishRename();
       const target=previousFocus;previousFocus=null;
       if(target?.isConnected&&target!==document.body&&!target.closest('[hidden]')){
         target.focus({preventScroll:true});
@@ -139,7 +175,6 @@ export function init(){
   panel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();open(false);}});
   $('scratch-todo-button').onclick=()=>{finishRename();setView('todo');entry.focus();};
   $('scratch-note-add').onclick=()=>{finishRename();if(state.noteTabs.length>=MAX_TABS)return;let n=2;while(state.noteTabs.some(t=>t.name==='Note '+n))n++;state.noteTabs.push({name:'Note '+n,text:''});state.activeNote=state.noteTabs.length-1;previewing=false;setView('notes');persist();startRename();};
-  $('scratch-note-rename').onclick=startRename;
   $('scratch-note-delete').onclick=()=>{finishRename();if(state.noteTabs.length<=1||!confirm('Delete note "'+current().name+'"?'))return;state.noteTabs.splice(state.activeNote,1);state.activeNote=Math.min(state.activeNote,state.noteTabs.length-1);setView('notes');persist();};
   $('scratch-edit').onclick=()=>{previewing=false;renderNote();notes.focus();};
   $('scratch-preview-button').onclick=()=>{previewing=true;renderNote();};
@@ -156,6 +191,19 @@ export function init(){
     finally{formatting=false;beautify.textContent='Beautify';counts();}
   };
   notes.oninput=()=>{current().text=notes.value;counts();persist();};
+  notes.onkeydown=e=>{
+    if(e.key!=='Tab'||e.isComposing||e.ctrlKey||e.altKey||e.metaKey)return;
+    e.preventDefault();
+    const r=noteIndent(notes.value,notes.selectionStart,notes.selectionEnd,e.shiftKey);
+    if(notes.value.length-(r.to-r.from)+r.value.length>MAX_NOTES){message('Note limit reached · 20,000 characters.',true);return;}
+    if(notes.value.slice(r.from,r.to)===r.value)return;
+    const direction=notes.selectionDirection;
+    notes.setSelectionRange(r.from,r.to);
+    // Use the native editing command where available to retain the browser undo stack.
+    if(!document.execCommand('insertText',false,r.value)){notes.setRangeText(r.value,r.from,r.to,'end');}
+    notes.setSelectionRange(r.start,r.end,direction);
+    notes.oninput();
+  };
   entry.oninput=counts;
   $('scratch-form').onsubmit=e=>{e.preventDefault();const text=entry.value.trim();if(!text||state.tasks.length>=MAX_TASKS)return;state.tasks.push({text,done:false});entry.value='';renderTasks();persist();entry.focus();};
   $('scratch-clear-done').onclick=()=>{state.tasks=state.tasks.filter(t=>!t.done);renderTasks();persist();entry.focus();};
