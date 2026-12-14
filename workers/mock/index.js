@@ -18,7 +18,7 @@ function json(v, status = 200, extra = {}) {
 const err = (status, message, extra) => json({ error: message }, status, extra);
 const enabled = env => env.PUBLIC_ENABLED === 'true' && !!env.TURNSTILE_SECRET && !!env.TURNSTILE_SITE_KEY;
 const stub = (ns, id) => ns.get(ns.idFromName(id));
-const ASSETS = ['/app.js', '/style.css', '/embed.js', '/endpoints.js', '/http-status.js', '/http-status.css', '/console.js', '/console.css'];
+const ASSETS = ['/app.js', '/style.css', '/embed.js', '/endpoints.js', '/explorer.js', '/http-status.js', '/http-status.css', '/console.js', '/console.css'];
 
 export default {
   async fetch(req, env) {
@@ -134,7 +134,8 @@ export class Mock {
       const c = await tx.get('config');
       if (!c || c.expires <= Date.now() || c.edits >= MAX_EDITS) return null;
       const old = c.endpoints;
-      c.positions = Object.fromEntries(list.filter(e => JSON.stringify(e) === JSON.stringify(old.find(o=>o.method===e.method&&o.path===e.path))).map(e=>[e.method+' '+e.path,c.positions?.[e.method+' '+e.path] || 0]));
+      const responseOnly = e => { if (!e) return undefined; const {description,...rest}=e; return rest; };
+      c.positions = Object.fromEntries(list.filter(e => JSON.stringify(responseOnly(e)) === JSON.stringify(responseOnly(old.find(o=>o.method===e.method&&o.path===e.path)))).map(e=>[e.method+' '+e.path,c.positions?.[e.method+' '+e.path] || 0]));
       c.endpoints = list; c.edits++;
       await tx.put('config', c);
       return c;

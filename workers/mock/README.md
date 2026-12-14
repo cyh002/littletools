@@ -1,12 +1,14 @@
 # Mock API resilience
 
-Existing JSON routes and the line importer are unchanged. Each endpoint can optionally set
+Existing four-field routes remain valid. Append `,DESCRIPTION` after a complete JSON body, e.g. `GET,/items,200,{},List items`, or `DELETE,/items,204,,Delete items`. Descriptions are optional single-line text (240 characters), editable in each row and visible in the owner endpoint list; JSON import/export uses `description`. Descriptions are stored with the session, count toward its configuration envelope, and are not returned in HTTP response bodies or AI Help context. Each endpoint can optionally set
 `format` (json, text, html), `delay` (0–30,000 integer milliseconds), `headers`
 (up to eight validated response headers), and `mode` (static, sequential, intermittent).
 JSON bodies are JSON values; raw bodies are literal strings. HTTP 204 always has no body.
 Content-Type supports non-executable text, JSON, XML and octet-stream types; HTML/XML are
 served as attachments with the existing sandbox CSP. Cookies, caching, CORS, security
 and reserved infrastructure headers cannot be overridden.
+
+Open API Explorer before creation to preview validated draft routes, or after creation for the actual base URL. Routes are grouped by their first path segment and searchable by method, path, description or status. Expand a route to inspect configured response variants, JSON/raw text or tables (top-level arrays, objects and scalar values). Tables distinguish missing fields from null and show up to 100 rows and 40 columns; JSON preserves the full fixture. Python (HTTPX), JavaScript (fetch) and cURL examples use the selected method and URL; POST/PUT/PATCH use an empty JSON object, not an inferred request schema. Copy examples locally. Preview never sends requests or consumes quota. No relationship inference or OpenAPI generation.
 
 Advanced configurations import/export as JSON arrays. Example:
 
@@ -29,7 +31,7 @@ format, delay and headers. Omit repeat or set false to hold the final response.
 Intermittent uses `probability` (integer 0–100) and `failure` (response object).
 Use Failure Simulation or Copy AI prompt. Reset sequence uses an owner-authenticated
 PATCH and one of the existing 50 edits. Unchanged routes retain position during edits;
-changed routes restart. HEAD consumes a GET step; OPTIONS does not. History stores the
+changed responses restart; description-only edits preserve position. HEAD consumes a GET step; OPTIONS does not. History stores the
 last 20 selections, not request bodies, headers or query strings, and expires with the
 session. Refresh manually or wait for the existing 30-second poll.
 

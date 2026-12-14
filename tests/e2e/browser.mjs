@@ -715,7 +715,7 @@ try {
     await f.getByRole('button',{name:'Close HTTP status reference'}).click();
     await f.locator('#http-status-reference').waitFor({state:'hidden'});
     await f.locator('#route-editor summary').click();
-    await f.locator('#routes-text').fill('GET,/customers/{\n  "customers":[{"name":"Sample Co","tier":"fixture"}]\n}\nPOST,/orders,201,{"id":"order_fixture"}');
+    await f.locator('#routes-text').fill('GET,/customers/{\n  "customers":[{"name":"Sample Co","tier":"fixture"}]\n}\nPOST,/orders,201,{"id":"order_fixture"},Create fixture order');
     await f.locator('#routes-apply').click();
     await f.locator('#routes-status', { hasText: 'Loaded 2 endpoints' }).waitFor();
     await f.locator('#routes-text').fill('GET,/invalid,{"body":}');
@@ -724,7 +724,9 @@ try {
     assert.equal(await f.locator('.endpoint').count(), 2);
     await f.locator('#routes-load').click();
     assert.match(await f.locator('#routes-text').inputValue(), /POST,\/orders,201,\{"id":"order_fixture"\}/);
+    assert.equal(await f.getByRole('textbox',{name:'Route description'}).nth(1).inputValue(),'Create fixture order');
     const firstTwo = await f.locator('#routes-text').inputValue();
+    assert.match(firstTwo,/Create fixture order/);
     const thirty = [firstTwo, ...Array.from({length:28}, (_,i)=>'GET,/extra'+i+',200,{"ok":true}')].join('\n');
     await f.locator('#routes-text').fill(thirty);
     await f.locator('#routes-apply').click();
@@ -735,9 +737,42 @@ try {
     await f.locator('#routes-apply').click();
     await f.locator('#routes-status', {hasText:'1 to 30 endpoints'}).waitFor();
     assert.equal(await f.locator('.endpoint').count(),30);
+    await f.locator('#draft-explorer > summary').click();
+    const draft = f.locator('#draft-explorer');
+    await draft.getByRole('searchbox',{name:'Filter API routes'}).fill('fixture order');
+    await draft.locator('.explorer-route:visible').waitFor();
+    assert.equal(await draft.locator('.explorer-route:visible').count(),1);
+    const draftOrder=draft.locator('.explorer-route:visible');
+    await draftOrder.locator('summary').click();
+    await draftOrder.getByRole('button',{name:'Python',exact:true}).click();
+    assert.match(await draftOrder.locator('.explorer-output').innerText(),/YOUR_MOCK_ID\/orders/);
+    assert.match(await draftOrder.locator('.explorer-output').innerText(),/json=\{\}/);
+    await draftOrder.getByRole('button',{name:'JavaScript',exact:true}).click();
+    assert.match(await draftOrder.locator('.explorer-output').innerText(),/method: "POST"/);
+    await draftOrder.getByRole('button',{name:'cURL',exact:true}).click();
+    assert.match(await draftOrder.locator('.explorer-output').innerText(),/curl -i -X POST/);
+    await f.locator('#draft-explorer > summary').click();
     await f.locator('#create').click();
     await f.locator('#session:not([hidden])').waitFor();
     const base = await f.locator('#base').inputValue();
+    await f.locator('#session-explorer > summary').click();
+    const explorer=f.locator('#session-explorer');
+    const customer=explorer.locator('.explorer-route',{hasText:'/customers'});
+    await customer.locator('summary').click();
+    await customer.locator('.explorer-table').waitFor();
+    assert.match(await customer.locator('.explorer-table').innerText(),/Sample Co/);
+    assert.match(await customer.locator('.explorer-table').innerText(),/tier/);
+    await customer.getByRole('button',{name:'JSON',exact:true}).click();
+    await customer.locator('.console-structured').waitFor();
+    await customer.getByRole('button',{name:'Python',exact:true}).click();
+    assert.match(await customer.locator('.explorer-output').innerText(),new RegExp(base+'/customers'));
+    await customer.getByRole('button',{name:'JSON',exact:true}).click();
+    await customer.locator('.console-structured').waitFor();
+    await customer.getByRole('button',{name:'Table',exact:true}).click();
+    await customer.locator('.explorer-table').waitFor();
+    assert.match(await f.locator('#meta').innerText(),/^0 \/ 100 requests/);
+    await f.locator('#session-explorer > summary').click();
+    assert.match(await f.locator('.item',{hasText:'/orders'}).innerText(),/Create fixture order/);
     assert.match(base, /^https:\/\/mock\.chriscyanya\.com\/m\/[a-f0-9]{32}$/);
     await f.locator('.item', { hasText: '/customers' }).getByRole('button', { name: 'Try' }).click();
     await f.locator('#preview', { hasText: 'HTTP 200' }).waitFor();
@@ -751,8 +786,10 @@ try {
     await f.locator('#edit').click();
     await f.locator('.endpoint').first().locator('select').nth(1).selectOption('503');
     await f.locator('.endpoint').first().getByRole('textbox',{name:'JSON response',exact:true}).fill('{"error":"maintenance"}');
+    await f.getByRole('textbox',{name:'Route description'}).first().fill('Maintenance fixture');
     await f.locator('#save').click();
     await f.locator('#state', { hasText: 'Saved.' }).waitFor();
+    assert.match(await f.locator('.item',{hasText:'/customers'}).innerText(),/Maintenance fixture/);
     // A visitor's own app (here: the LittleTools page, a different origin) can call it.
     const r = await page.evaluate(async u => { const x = await fetch(u + '/customers'); return { s: x.status, b: await x.json() }; }, base);
     assert.deepEqual(r, { s: 503, b: { error: 'maintenance' } });
@@ -1285,6 +1322,17 @@ try {
       if (['mock','webhook','paste'].includes(tab)) await p.waitForFunction(t => document.querySelector('.frame-status[data-for="' + t + '"]').hidden, tab);
       const wide = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
       assert.equal(wide, false, tab + ' overflows');
+      if(tab==='mock'){
+        const f=frameOf(p,'mock.chriscyanya.com');
+        await f.locator('#draft-explorer > summary').click();
+        const route=f.locator('#draft-explorer .explorer-route').first();
+        await route.locator('summary').click();
+        await route.locator('.explorer-table').waitFor();
+        assert.equal(await route.evaluate(n=>n.ownerDocument.documentElement.scrollWidth>n.ownerDocument.defaultView.innerWidth+1),false,'Mock Explorer overflows frame');
+        await route.getByRole('button',{name:'JavaScript',exact:true}).click();
+        assert.match(await route.locator('.explorer-output').innerText(),/fetch\(/);
+        await p.screenshot({path:'.wrangler/e2e/phone-mock-explorer.png',fullPage:true});
+      }
       await p.screenshot({ path: '.wrangler/e2e/phone-' + tab + '.png', fullPage: true });
     }
     await p.goto(TOOLS+'#generate');await p.click('#scratch-toggle');
