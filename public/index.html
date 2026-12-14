@@ -1659,13 +1659,13 @@ ORDER BY total_spend DESC;</textarea>
     <button id="scratch-resize" type="button" class="scratch-resize" aria-label="Resize scratchpad: drag, or use arrow keys. Double-click to reset." title="Drag to resize · double-click to reset"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 12L12 2M2 7L7 2"/></svg></button>
     <div class="panel-head"><h2 id="scratch-title">Scratchpad</h2><button id="scratch-close" type="button" class="secondary small" aria-label="Close scratchpad">×</button></div>
     <div id="scratch-tabs" class="scratch-tabs scratch-tab-bar" role="group" aria-label="Notes and to-do">
-      <div id="scratch-note-tabs" class="scratch-note-strip" role="group" aria-label="Note tabs"></div>
+      <div id="scratch-note-tabs" class="scratch-note-strip" role="group" aria-label="Note tabs (double-click or F2 to rename)"></div>
       <button id="scratch-note-add" type="button" class="secondary small" aria-label="Add note (up to 10)" title="Add note (up to 10)">+</button>
       <button id="scratch-history-button" data-scratch-view="history" type="button" class="secondary small" aria-pressed="false" title="Everything you copied in this tab">History <span id="scratch-history-badge" class="scratch-count" hidden>0</span></button>
       <button id="scratch-todo-button" data-scratch-view="todo" type="button" class="secondary small" aria-pressed="false">To-do</button>
     </div>
     <div id="scratch-notes-view">
-      <div class="scratch-name-row"><button id="scratch-note-rename" type="button" class="secondary small" aria-label="Rename current note" title="Rename current note">Rename note</button><input id="scratch-name" type="text" maxlength="40" aria-label="Note name" autocomplete="off" hidden><button id="scratch-note-delete" type="button" class="secondary small" aria-label="Delete current note" title="Delete current note">Delete</button></div>
+      <div class="scratch-name-row"><input id="scratch-name" class="scratch-note-tab" size="10" type="text" maxlength="40" aria-label="Note name" autocomplete="off" hidden><button id="scratch-note-delete" type="button" class="secondary small" aria-label="Delete current note" title="Delete current note">Delete</button></div>
       <div class="scratch-note-toolbar">
         <div class="scratch-edit-switch" role="group" aria-label="Note mode"><button id="scratch-edit" type="button" class="secondary small" aria-pressed="true">Edit</button><button id="scratch-preview-button" type="button" class="secondary small" aria-pressed="false">Preview</button></div>
         <button id="scratch-beautify" class="secondary small" type="button" title="Format closed code fences">Beautify</button>
