@@ -467,10 +467,14 @@ try {
     assert.equal(await page.locator('#scratch-preview img').count(),0);assert.equal(await page.evaluate(()=>window.scratchInjected),undefined);
     await page.locator('[data-note-index="0"]').click();await page.click('#scratch-edit');assert.equal(await page.inputValue('#scratch-notes'),'Legacy note');
     await page.locator('[data-note-index="1"]').click();assert.equal(await page.inputValue('#scratch-notes'),formatted);
-    await page.click('#scratch-note-rename');await page.fill('#scratch-name','Factory API');await page.locator('#scratch-name').press('Enter');
+    await page.locator('[data-note-index="1"]').dblclick();await page.fill('#scratch-name','Factory API');await page.locator('#scratch-name').press('Enter');
     assert.equal(await page.locator('[data-note-index="1"]').textContent(),'Factory API');assert.equal(await page.inputValue('#scratch-notes'),formatted);
-    await page.click('#scratch-note-rename');await page.fill('#scratch-name','Cancelled');await page.locator('#scratch-name').press('Escape');
+    await page.locator('[data-note-index="1"]').press('F2');await page.fill('#scratch-name','Cancelled');await page.locator('#scratch-name').press('Escape');
     assert.equal(await page.locator('[data-note-index="1"]').textContent(),'Factory API');assert.equal(await page.locator('#scratch-panel').isVisible(),true);
+    await page.fill('#scratch-notes','one\ntwo');await page.locator('#scratch-notes').selectText();
+    await page.locator('#scratch-notes').press('Tab');assert.equal(await page.inputValue('#scratch-notes'),'    one\n    two');
+    await page.locator('#scratch-notes').press('Shift+Tab');assert.equal(await page.inputValue('#scratch-notes'),'one\ntwo');
+    await page.fill('#scratch-notes',formatted);
     await page.reload();await page.click('#scratch-toggle');assert.equal(await page.inputValue('#scratch-notes'),formatted);
     assert.equal(await page.locator('[data-note-index="1"]').textContent(),'Factory API');
     await page.uncheck('#scratch-remember');await page.click('#scratch-close');await page.reload();
@@ -1296,7 +1300,7 @@ try {
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1),false);
     await p.click('#scratch-note-add');await p.fill('#scratch-name','Long note title for testing mobile');await p.locator('#scratch-name').press('Enter');
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1),false);
-    await p.click('#scratch-note-rename');await p.fill('#scratch-name','Mobile renamed');await p.locator('#scratch-name').press('Enter');
+    await p.locator('[data-note-index="1"]').dblclick();await p.fill('#scratch-name','Mobile renamed');await p.locator('#scratch-name').press('Enter');
     assert.equal(await p.locator('[data-note-index="1"]').textContent(),'Mobile renamed');
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1),false);
     await p.screenshot({path:'.wrangler/e2e/phone-scratchpad.png',fullPage:true});
