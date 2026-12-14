@@ -1,5 +1,5 @@
 export const MAX_BYTES = 16384;      // all response bodies together
-export const MAX_ENDPOINTS = 10;
+export const MAX_ENDPOINTS = 30;
 export const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 export const STATUSES = [200, 201, 202, 204, 400, 401, 403, 404, 409, 422, 429, 500, 502, 503];
 const encoder = new TextEncoder();

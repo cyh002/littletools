@@ -282,7 +282,7 @@ print("Ready")</pre><button type="button" class="secondary small" data-copy="not
   <!-- Mock API -->
   <section id="mock" class="doc">
     <div class="doc-head"><h2><kbd>6</kbd> Mock API</h2><span class="tag remote">temporary</span></div>
-    <p><a class="try" href="/#mock">Open Mock API →</a> Under HTTP → Receive, choose API, <a href="#mcp">MCP</a> or <a href="#webhook">Webhooks</a>. API mode makes a fake API that returns the synthetic response you choose (JSON by default). Point an integration, an agent tool or curl at it before the real API exists, or to force errors like <code>429</code> and <code>500</code>.</p>
+    <p><a class="try" href="/#mock">Open Mock API →</a> Under HTTP → Receive, choose API, <a href="#mcp">MCP</a> or <a href="#webhook">Webhooks</a>. API mode supports up to 30 routes and makes a fake API that returns the synthetic response you choose (JSON by default). Point an integration, an agent tool or curl at it before the real API exists, or to force errors like <code>429</code> and <code>500</code>.</p>
     <div class="flow">
       <span>You define <code>GET /customers</code> → 200 + JSON</span>
       <span>You get a random base URL</span>
@@ -624,7 +624,7 @@ POST,/orders,201,{"id":"ord_demo_001","status":"created"}</pre><button class="se
       <li><a href="/#sql">SQL</a>: status says <b>Done in … ms</b> and 5 rows appear. (If it says the engine failed to load, the build step didn't run.)</li>
       <li><a href="/#json">JSON</a>: the right side is formatted and says <b>17 keys</b>.</li>
       <li><a href="/#decode">Decode</a>: the sample says <b>Looks like JWT</b>.</li>
-      <li><a href="/#mock">Mock API</a>: create, then <b>Try</b> shows <b>HTTP 200</b>. Expand Failure Simulation and test malformed JSON, HTML, delay, sequence reset, probabilities 0/100, selection history and import/export.</li>
+      <li><a href="/#mock">Mock API</a>: import 30 routes, verify a 31st is rejected, create, then <b>Try</b> shows <b>HTTP 200</b>. Expand Failure Simulation and test malformed JSON, HTML, delay, sequence reset, probabilities 0/100, selection history and import/export.</li>
       <li><a href="/#webhook">Webhooks</a>: create, then <b>Send sample</b> shows a request.</li>
       <li><a href="/#calc">Calc</a>: the sample's last line shows <b>$1,640.49</b>.</li>
       <li><a href="/#vram">VRAM</a>: the grid shows <b>10/15</b> models on one H100, the default 70B says <b>Doesn't fit</b> and suggests <b>4× H100</b>, and opening AI-assisted setup and pasting <code>{}</code> gives a numbered error list.</li>

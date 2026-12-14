@@ -33,7 +33,7 @@ changed routes restart. HEAD consumes a GET step; OPTIONS does not. History stor
 last 20 selections, not request bodies, headers or query strings, and expires with the
 session. Refresh manually or wait for the existing 30-second poll.
 
-Limits: 10 endpoints; 16 KiB aggregate serialized response bodies including all steps;
+Limits: 30 endpoints; 16 KiB aggregate serialized response bodies including all steps;
 24 KiB request envelope; 100 requests per session. Three delayed admissions per session
 with expiring leases and a one-second safety margin; overload is HTTP 429 and does not
 advance a sequence. No new service, binding or migration. Existing TTL and creation

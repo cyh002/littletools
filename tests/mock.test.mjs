@@ -39,7 +39,11 @@ test('paths normalise and reject traversal or odd characters', () => {
 test('endpoint validation enforces limits', () => {
   assert.equal(endpoints(sample)[1].path, '/orders');
   assert.throws(() => endpoints([]));
-  assert.throws(() => endpoints(Array.from({ length: 11 }, (_, i) => ({ method: 'GET', path: '/x' + i, status: 200, body: {} }))));
+  const max = Array.from({ length: 30 }, (_, i) => ({ method: 'GET', path: '/x' + i, status: 200, body: {} }));
+  assert.equal(endpoints(max).length, 30);
+  assert.equal(parseRoutes(formatRoutes(max)).length, 30);
+  assert.equal(parseRoutes(JSON.stringify(max)).length, 30);
+  assert.throws(() => endpoints([...max, { method: 'GET', path: '/overflow', status: 200, body: {} }]), /1 to 30 endpoints/);
   assert.throws(() => endpoints([{ method: 'TRACE', path: '/x', status: 200, body: {} }]));
   assert.throws(() => endpoints([{ method: 'GET', path: '/x', status: 302, body: {} }]));
   assert.throws(() => endpoints([{ method: 'GET', path: '/x', status: 200 }]));

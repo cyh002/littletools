@@ -10,7 +10,7 @@ A small developer workbench at **https://tools.chriscyanya.com**, reached from t
 | Python | Twelve-document workspace for Python projects and independent Jupyter notebooks, syntax highlighting, notebook Source view, checkpoints, local files, raw Console and optional Formatted JSON/XML output cards and compatible PyPI packages | Isolated static origin (Pyodide WASM) |
 | Inspect → JSON / XML | Color-coded input and output; JSON formatting, paths and tree; XML formatting, minification, well-formedness validation, XPath, tree and raw export (UTF-8, 1 MiB, no DTD) | Browser |
 | Decode | JWTs, Base64/Base64URL, URLs, percent-encoding, timestamps; URL builder with editable query parameters | Browser |
-| HTTP → Receive → API / MCP | Paste or edit up to 10 synthetic routes and serve them at a temporary URL; MCP mode provides tool schemas, fault injection and live traces | `littletools-mock` Worker, embedded |
+| HTTP → Receive → API / MCP | Paste or edit up to 30 synthetic routes and serve them at a temporary URL; MCP mode provides tool schemas, fault injection and live traces | `littletools-mock` Worker, embedded |
 | HTTP → Receive → Webhooks | Temporary URL, editable JSON samples and live captures with collapsible JSON | `littletools-live-webhook` Worker, embedded |
 | HTTP → Request (Endpoint Lab) | OpenAI-compatible model, REST and MCP diagnostics, conditional authentication and request fields, color-coded JSON, gateway comparison; load check that ramps parallel requests and flags what breaks, from the browser or `node loadcheck.mjs` | Browser (direct requests); terminal |
 | Transfer | Text (64 KiB) and/or one file (25 MiB), encrypted in the browser, picked up once with a six-digit code within 5 minutes | `littletools-paste` Worker, embedded |
@@ -159,7 +159,7 @@ See [the Mock MCP guide](workers/mcp/README.md) for setup, auth, safety and comp
 | Verification | Turnstile on create | Turnstile on create | Turnstile on send and receive | Turnstile on create |
 | Lifetime | 24 hours | 24 hours | 5 minutes | 24 hours |
 | Use per session | 100 calls, 50 edits | 50 requests | received once, then deleted | 100 requests, 30 edits |
-| Size | 10 endpoints, 16 KiB of JSON in total | 8 KiB body, 16 KiB headers | 25 MiB file + 64 KiB text; 1 GiB active in total | 20 tools, 32 KiB config, 8 KiB request, max 2 s delay |
+| Size | 30 endpoints, 16 KiB of JSON in total | 8 KiB body, 16 KiB headers | 25 MiB file + 64 KiB text; 1 GiB active in total | 20 tools, 32 KiB config, 8 KiB request, max 2 s delay |
 | What the server keeps | your mock responses and last 20 selection records, until expiry | session config only; incoming requests are never stored | ciphertext only, in 1 MiB chunks, until received or expired | session config and credential hashes; no stored request traffic |
 | Creations | 5 per IP per hour, 300 per day, 100 active | 10 per IP per hour, 300 per day, 100 active | 10 per IP per hour, 300 per day, 100 active; 5 wrong codes per IP per 5 minutes | 5 per IP per hour, 100 per day, 30 active reservations |
 | Owner access | per-session token, only in the creator's tab | per-session listener token, only in the creator's tab | whoever has the code | separate temporary owner and client tokens; live owner inspector required |
