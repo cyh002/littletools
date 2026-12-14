@@ -1,4 +1,5 @@
 import {renderConsole} from './console.js';
+import {renderExplorer} from './explorer.js?v=1';
 // Mock API page. The owner token lives only in this tab's memory.
 import { METHODS, STATUSES, MAX_BYTES, MAX_ENDPOINTS, MAX_DESCRIPTION, MAX_SEQUENCE, endpoints, responseBytes, parseRoutes, formatRoutes } from './endpoints.js?v=5';
 
@@ -115,8 +116,21 @@ function sync() {
   $('save').disabled = busy || !!r.error;
   $('routes-apply').disabled = busy;
   $('routes-load').disabled = busy;
+  if ($('draft-explorer').open) updateDraftExplorer(r);
   return r;
 }
+
+let draftExplorerKey;
+function updateDraftExplorer(r = read()) {
+  const url=session?base():location.origin+'/m/YOUR_MOCK_ID';
+  const key=JSON.stringify([url,r.list||r.error]);
+  if(key===draftExplorerKey)return;
+  draftExplorerKey=key;
+  if(r.error) $('draft-explorer-content').textContent='Fix the endpoint configuration to preview: '+r.error;
+  else renderExplorer($('draft-explorer-content'),r.list,url);
+}
+$('draft-explorer').addEventListener('toggle',()=>{if($('draft-explorer').open)updateDraftExplorer();});
+$('session-explorer').addEventListener('toggle',()=>{if($('session-explorer').open&&session)renderExplorer($('session-explorer-content'),session.endpoints,base());});
 
 function routesStatus(message, isError = false) {
   say('routes-status', message);
@@ -244,6 +258,7 @@ function show() {
   $('editor').hidden = true; $('session').hidden = false;
   $('base').value = base();
   list(); meta(); history(); say('state', '');
+  if ($('session-explorer').open) renderExplorer($('session-explorer-content'),session.endpoints,base());
   clearInterval(timer); clearInterval(poll);
   timer = setInterval(meta, 1000);
   poll = setInterval(refresh, 30000);
@@ -251,6 +266,7 @@ function show() {
 function end(message) {
   clearInterval(timer); clearInterval(poll);
   session = null; deleteArmed = false;
+  $('session-explorer').open=false; $('session-explorer-content').replaceChildren();
   $('session').hidden = true; $('editor').hidden = false;
   $('create-box').hidden = false; $('save-box').hidden = true;
   say('editor-title', 'Endpoints');
