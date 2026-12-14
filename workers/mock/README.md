@@ -8,6 +8,8 @@ Content-Type supports non-executable text, JSON, XML and octet-stream types; HTM
 served as attachments with the existing sandbox CSP. Cookies, caching, CORS, security
 and reserved infrastructure headers cannot be overridden.
 
+Open API Explorer before creation to preview validated draft routes, or after creation for the actual base URL. Routes are grouped by their first path segment and searchable by method, path, description or status. Expand a route to inspect configured response variants, JSON/raw text or tables (top-level arrays, objects and scalar values). Tables distinguish missing fields from null and show up to 100 rows and 40 columns; JSON preserves the full fixture. Python (HTTPX), JavaScript (fetch) and cURL examples use the selected method and URL; POST/PUT/PATCH use an empty JSON object, not an inferred request schema. Copy examples locally. Preview never sends requests or consumes quota. No relationship inference or OpenAPI generation.
+
 Advanced configurations import/export as JSON arrays. Example:
 
 ```json
