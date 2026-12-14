@@ -4,11 +4,11 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
 <meta name="color-scheme" content="dark">
 <title>Mock API · littletools</title>
-<link rel="stylesheet" href="/style.css?v=3">
+<link rel="stylesheet" href="/style.css?v=4">
 <link rel="stylesheet" href="/http-status.css?v=1">
 <script defer src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></script>
 <link rel="stylesheet" href="/console.css?v=1">
-<script type="module" src="/app.js?v=7"></script>
+<script type="module" src="/app.js?v=8"></script>
 <script type="module" src="/embed.js?v=1"></script>
 </head>
 <body><main>
@@ -20,8 +20,8 @@
   <details id="route-editor">
     <summary>Paste routes</summary>
     <label for="routes-text">Route definitions</label>
-    <p class="muted" id="routes-format">Use <code>METHOD,/path,STATUS,JSON</code> for each route or paste a JSON array of endpoints. JSON responses can span multiple lines. Use a JSON array for failure simulation; Copy AI prompt includes the schema. AI output should use a plain-text code block with no trailing backslashes.</p>
-    <textarea id="routes-text" rows="7" spellcheck="false" autocomplete="off" aria-describedby="routes-format" placeholder='GET,/customers,200,{"customers":[]}&#10;POST,/orders,201,{"id":"ord_demo_001"}'></textarea>
+    <p class="muted" id="routes-format">Use <code>METHOD,/path,STATUS,JSON[,DESCRIPTION]</code> for each route or paste a JSON array of endpoints. JSON responses can span multiple lines. Add an optional plain-text description after the JSON (240 characters); for 204 use <code>DELETE,/items,204,,Delete items</code>. Use a JSON array for failure simulation; Copy AI prompt includes the schema. AI output should use a plain-text code block with no trailing backslashes.</p>
+    <textarea id="routes-text" rows="7" spellcheck="false" autocomplete="off" aria-describedby="routes-format" placeholder='GET,/customers,200,{"customers":[]},List customers&#10;POST,/orders,201,{"id":"ord_demo_001"}'></textarea>
     <div class="actions">
       <button id="routes-apply" type="button">Replace endpoint rows</button>
       <button id="routes-load" class="secondary" type="button">Load current rows as text</button>
