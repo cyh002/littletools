@@ -36,3 +36,31 @@ body.embedded main{max-width:none;padding:0 2px 6px}body.embedded header,body.em
 .history{max-height:240px;overflow:auto}
 
 .endpoint > input[aria-label="Route description"]{margin-bottom:6px;font-family:inherit}.route-description{flex-basis:100%;font-size:13px;color:var(--ink);overflow-wrap:anywhere}
+
+.api-explorer{margin:12px 0;padding:10px;border:1px solid var(--line-hi);border-radius:.4rem;min-width:0}
+.api-explorer>summary{cursor:pointer;color:var(--gold-text);font-weight:600}
+.explorer-search{margin:12px 0 0}
+.explorer-group h3{font-size:13px;text-transform:uppercase;letter-spacing:.04em;margin:14px 0 6px}
+.explorer-route{border:1px solid var(--line-hi);border-radius:.4rem;margin:6px 0;background:var(--bg);min-width:0}
+.explorer-summary{cursor:pointer;padding:8px;display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:4px 8px;list-style:none}
+.explorer-summary::-webkit-details-marker{display:none}
+.explorer-summary:before{content:'▸';grid-column:3;grid-row:1;color:var(--gold-text);justify-self:end}
+.explorer-route[open]>.explorer-summary:before{content:'▾'}
+.explorer-summary>.method{grid-column:1;grid-row:1}
+.explorer-path{grid-column:2;grid-row:1;overflow-wrap:anywhere;font:13px var(--mono)}
+.explorer-ok,.explorer-error{grid-column:3;grid-row:1;padding-right:18px;font:12px var(--mono)}
+.explorer-ok{color:#8fb5a0}.explorer-error{color:var(--bad)}
+.explorer-description{grid-column:2/-1;font-size:13px;overflow-wrap:anywhere;color:var(--ink)}
+.explorer-detail{border-top:1px solid var(--line);padding:10px;min-width:0}
+.explorer-detail select{max-width:100%}
+.explorer-detail p{overflow-wrap:anywhere;margin:6px 0}
+.explorer-toolbar{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+.explorer-toolbar button[aria-pressed=true]{border-color:var(--gold);color:var(--gold-text)}
+.explorer-output{min-width:0;overflow-wrap:anywhere}
+.explorer-table-wrap{overflow:auto;max-height:340px;max-width:100%;border:1px solid var(--line-hi)}
+.explorer-table{border-collapse:collapse;width:100%;font:12px/1.5 var(--mono)}
+.explorer-table th,.explorer-table td{padding:6px 8px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere;min-width:64px;max-width:240px}
+.explorer-table th{position:sticky;top:0;background:var(--panel-hi);color:var(--gold-text)}
+.explorer-table-name{margin:8px 0 4px;font-size:13px}
+.missing-value{color:var(--muted);font-style:italic}
+@media(max-width:520px){.api-explorer{padding:6px}.explorer-detail{padding:6px}.explorer-description{grid-column:1/-1}}
