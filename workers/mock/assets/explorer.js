@@ -71,7 +71,7 @@ function tablePreview(target,body){
   }
   if(record(body)&&Object.values(body).some(Array.isArray))target.append(el('p','muted','Tables show top-level arrays; JSON includes all other fields.'));
 }
-function detailsFor(e,base,notify){
+function detailsFor(e,base){
   const d=el('details','explorer-route'),sum=el('summary','explorer-summary');
   sum.append(el('span','method m-'+e.method.toLowerCase(),e.method),el('code','explorer-path',e.path),el('span',e.status>=400?'explorer-error':'explorer-ok',String(e.status)));
   if(e.description)sum.append(el('span','explorer-description',e.description));
@@ -106,7 +106,7 @@ function detailsFor(e,base,notify){
       out.replaceChildren();copyStatus.textContent='';
       copyBtn.hidden=tab==='Table'||(tab==='JSON'&&r.status===204);
       if(tab==='Table')tablePreview(out,r.body);
-      else if(tab==='JSON'&&r.status!==204&&isJson)renderConsole(out,raw(),false,'Example response');
+      else if(tab==='JSON'&&r.status!==204&&isJson){const tree=el('div','structured-output');out.append(tree);renderConsole(tree,raw(),false,'Example response');}
       else out.append(el('pre','',tab==='JSON'&&r.status===204?'(empty body)':raw()));
     }
     for(const name of ['Table','JSON','Python','JavaScript','cURL']){
