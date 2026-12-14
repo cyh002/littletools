@@ -67,6 +67,35 @@ test('pasted routes preserve multiline JSON, explicit statuses and JSON literals
   assert.throws(() => parseRoutes('GET,/a,{}\nPOST,/bad,{"id":}'), /Line 2: POST \/bad/);
   assert.throws(() => parseRoutes('GET,/a,{}\nGET,/a/,[]'), /Duplicate endpoint GET \/a/);
 });
+test('descriptions round-trip without changing JSON or empty 204 responses', () => {
+  const list = parseRoutes('GET,/a,200,{"message":"a,b","nested":[1,2]},Read a, including nested fields\nGET,/b,200,"comma, inside",Read string\nDELETE,/a,204,,Delete a\nGET,/c,200,42');
+  assert.equal(list[0].description, 'Read a, including nested fields');
+  assert.deepEqual(list[0].body, {message:'a,b',nested:[1,2]});
+  assert.equal(list[1].body,'comma, inside');
+  assert.equal(list[2].body,null);
+  assert.equal(list[2].description,'Delete a');
+  assert.equal(list[3].description,undefined);
+  assert.deepEqual(parseRoutes(formatRoutes(list)),list);
+  assert.deepEqual(parseRoutes(JSON.stringify(list)),list);
+  assert.throws(()=>parseRoutes('GET,/bad,200,{"x":},Broken'),/valid JSON/);
+  assert.throws(()=>parseRoutes('GET,/a,200,{},'+'x'.repeat(241)),/Description/);
+  assert.throws(()=>endpoints([{...sample[0],description:'a\nb'}]),/Description/);
+  assert.throws(()=>endpoints([{...sample[0],description:42}]),/Description/);
+  const advanced = [{...list[0],delay:10}];
+  assert.deepEqual(parseRoutes(formatRoutes(advanced)),advanced);
+});
+test('owner descriptions survive creation and edit but are never served in response', async () => {
+  const e=env();
+  const list=parseRoutes('GET,/a,200,{"ok":true},Read data');
+  const {status,data}=await create(e,list);
+  assert.equal(status,201);
+  assert.equal(data.endpoints[0].description,'Read data');
+  const path='/api/session/'+data.id;
+  const updated=await call(e,path,{method:'PUT',body:{endpoints:[{...list[0],description:'Changed'}]},headers:owner(data.token)});
+  assert.equal(updated.status,200);
+  assert.equal((await (await call(e,path,{headers:owner(data.token)})).json()).endpoints[0].description,'Changed');
+  assert.deepEqual(await (await call(e,'/m/'+data.id+'/a')).json(),{ok:true});
+});
 test('switched off by default and before secrets exist', async () => {
   for (const over of [{ PUBLIC_ENABLED: 'false' }, { PUBLIC_ENABLED: undefined }, { TURNSTILE_SECRET: '' }, { TURNSTILE_SITE_KEY: '' }]) {
     const e = env(over);
