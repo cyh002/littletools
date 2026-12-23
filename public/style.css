@@ -1520,16 +1520,26 @@ button.wc-rank[aria-pressed=true] .wc-rank-label{font-weight:700;text-decoration
 /* Python owns its scrolling so the workspace controls stay in the viewport. */
 .tool-frame[data-lab=python]{height:max(360px,calc(100dvh - 120px))}
 
-/* Scratchpad table tabs: controls wrap, while only the grid scrolls horizontally. */
-.scratch-table-toolbar{display:flex;gap:.3rem;align-items:center;flex-wrap:wrap;margin:.4rem 0}
-.scratch-table-toolbar button{flex:0 0 auto}
-.scratch-table-grid{max-width:100%;max-height:34dvh;overflow:auto;border:1px solid var(--line);border-radius:5px;background:var(--field)}
-.scratch-table-grid table{width:max-content;min-width:100%;border-collapse:separate;border-spacing:0;font:12px var(--mono)}
-.scratch-table-grid th{position:sticky;top:0;background:var(--panel-hi);color:var(--muted);padding:.35rem;z-index:1;text-align:center}
-.scratch-table-grid tbody th{left:0;z-index:1;min-width:2rem}
-.scratch-table-grid thead th:first-child{left:0;z-index:2}
-.scratch-table-grid td{padding:0;border:1px solid var(--line)}
-.scratch-table-grid textarea{display:block;width:8rem;min-width:8rem;min-height:2.1rem;height:2.1rem;margin:0;padding:.35rem;border:0;border-radius:0;background:var(--field);color:var(--ink);font:12px/1.4 var(--mono);resize:none}
+/* Scratchpad table tabs: compact controls and an independently scrolling grid. */
+#scratch-table{min-width:0;max-width:100%}
+.scratch-table-toolbar,.scratch-table-context{display:flex;gap:.3rem;align-items:center;flex-wrap:wrap;margin:.35rem 0}
+.scratch-table-toolbar .scratch-edit-switch{margin-right:0;flex:0 0 auto}
+.scratch-table-control-group{display:flex;gap:.2rem;align-items:center;flex:0 0 auto}
+.scratch-table-context{font:12px var(--mono);padding:.3rem;background:var(--field);border-radius:5px}
+.scratch-table-toolbar button,.scratch-table-context button{flex:0 0 auto}
+.scratch-table-grid{width:100%;max-width:100%;max-height:34dvh;overflow:auto;border:1px solid var(--line);border-radius:5px;background:var(--field)}
+.scratch-table-grid table{min-width:0;max-width:none;table-layout:fixed;border-collapse:collapse;font:12px var(--mono);margin:0}
+.scratch-table-grid th,.scratch-table-grid td{padding:0;border:1px solid var(--line);max-width:none;min-width:0}
+.scratch-table-grid th{position:sticky;top:0;background:var(--panel-hi);color:var(--muted);z-index:2;text-align:center}
+.scratch-table-grid tbody th,.scratch-table-grid tfoot th{position:sticky;top:auto;left:0;z-index:1}
+.scratch-table-grid thead th:first-child{left:0;z-index:3}
+.scratch-table-grid .scratch-grid-header{display:block;width:100%;min-width:0;border:0;border-radius:0;background:transparent;color:var(--muted);box-shadow:none;min-height:28px;padding:.2rem 0;font:12px var(--mono)}
+.scratch-table-grid .scratch-grid-header[aria-pressed=true]{color:var(--gold-text);background:var(--panel);box-shadow:inset 0 -2px var(--gold)}
+.scratch-table-grid th>button.secondary{padding:.15rem .35rem;border:0;background:transparent;box-shadow:none;color:var(--gold-text)}
+.scratch-col-resize{position:absolute;right:0;top:0;bottom:0;width:8px;cursor:col-resize;touch-action:none;z-index:4}
+.scratch-col-resize:hover,.scratch-col-resize:focus-visible{background:var(--gold);outline:none}
+.scratch-table-grid textarea{display:block;width:100%;min-width:0;max-width:100%;min-height:30px;height:30px;margin:0;padding:5px 6px;border:0;border-radius:0;background:var(--field);color:var(--ink);font:12px/1.4 var(--mono);resize:none;box-sizing:border-box}
+.scratch-table-grid textarea.scratch-cell-selected{outline:2px solid var(--gold);outline-offset:-2px;background:var(--panel-hi)}
 .scratch-table-grid textarea:focus{outline:2px solid var(--gold);outline-offset:-2px;background:var(--panel-hi)}
 .scratch-table-raw{width:100%;min-height:8rem;font:12px/1.5 var(--mono);resize:vertical}
 .scratch-table-stats{margin:.35rem 0;font-size:11px}
