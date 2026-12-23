@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="/http-status.css?v=2">
   <link rel="stylesheet" href="/console.css?v=1">
   <link rel="stylesheet" href="/ai-help.css?v=3">
-  <script type="module" src="/js/app.js?v=131"></script>
+  <script type="module" src="/js/app.js?v=132"></script>
 </head>
 <body>
 <header class="top">
@@ -1660,13 +1660,12 @@ ORDER BY total_spend DESC;</textarea>
     <div class="panel-head"><h2 id="scratch-title">Scratchpad</h2><button id="scratch-close" type="button" class="secondary small" aria-label="Close scratchpad">×</button></div>
     <div id="scratch-tabs" class="scratch-tabs scratch-tab-bar" role="group" aria-label="Notes and to-do">
       <div id="scratch-note-tabs" class="scratch-note-strip" role="group" aria-label="Note tabs (double-click or F2 to rename)"></div>
-      <button id="scratch-note-add" type="button" class="secondary small" aria-label="New scratchpad tab (up to 10)" title="New tab" aria-expanded="false" aria-controls="scratch-new-menu">+</button>
+      <button id="scratch-note-add" type="button" class="secondary small" aria-label="New scratchpad tab (up to 10)" title="New note · use .csv to open a table">+</button>
       <button id="scratch-history-button" data-scratch-view="history" type="button" class="secondary small" aria-pressed="false" title="Everything you copied in this tab">History <span id="scratch-history-badge" class="scratch-count" hidden>0</span></button>
       <button id="scratch-todo-button" data-scratch-view="todo" type="button" class="secondary small" aria-pressed="false">To-do</button>
     </div>
-    <div id="scratch-new-menu" class="scratch-table-toolbar" hidden><button id="scratch-add-text" class="secondary small" type="button">Text note</button><button id="scratch-add-table" class="secondary small" type="button">▦ Table</button></div>
     <div id="scratch-notes-view">
-      <div class="scratch-name-row"><input id="scratch-name" class="scratch-note-tab" size="10" type="text" maxlength="40" aria-label="Note name" autocomplete="off" hidden><button id="scratch-note-delete" type="button" class="secondary small" aria-label="Delete current note" title="Delete current note">Delete</button></div>
+      <div class="scratch-name-row"><input id="scratch-name" class="scratch-note-tab" size="10" type="text" maxlength="40" aria-label="Note name" title="Use a .csv filename for a table" autocomplete="off" hidden><button id="scratch-note-delete" type="button" class="secondary small" aria-label="Delete current note" title="Delete current note">Delete</button></div>
       <div id="scratch-note-toolbar" class="scratch-note-toolbar">
         <div class="scratch-edit-switch" role="group" aria-label="Note mode"><button id="scratch-edit" type="button" class="secondary small" aria-pressed="true">Edit</button><button id="scratch-preview-button" type="button" class="secondary small" aria-pressed="false">Preview</button></div>
         <button id="scratch-beautify" class="secondary small" type="button" title="Format closed code fences">Beautify</button>

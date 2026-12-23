@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {tableRows,rawCSV,pasteCells,spreadsheetTSV,markdownTable,blankTable,normalizeTable} from '../public/js/scratch-table.js';
-import {validateScratch,scratchText} from '../public/js/scratchpad.js';
+import {validateScratch,scratchText,isCSVNote} from '../public/js/scratchpad.js';
 import {toCSV,parseCSV} from '../public/js/csv.js';
 test('raw CSV round trips quoted cells, whitespace, zeros, empty cells and multiline values',()=>{
   const rows=[['A,B','He said "yes"','0001'],['line\nnext','  space  ',''],['','','']];
@@ -30,8 +30,19 @@ test('spreadsheet exports protect formulas but preserve raw representation',()=>
   assert.match(markdownTable(rows),/a\\\|b/);
 });
 test('legacy notes and table tab storage coexist; Copy all includes fenced CSV',()=>{
-  const s=validateScratch({noteTabs:[{name:'Notes',text:'legacy'},{name:'Table 1',kind:'table',text:'a,b'}],activeNote:1});
+  const s=validateScratch({noteTabs:[{name:'Notes',text:'legacy'},{name:'orders.CSV',text:'a,b'}],activeNote:1});
   assert.deepEqual(s.noteTabs[0],{name:'Notes',text:'legacy'});
-  assert.equal(s.noteTabs[1].kind,'table');
-  assert.match(scratchText(s),/\x60\x60\x60csv Table_1\na,b/);
+  assert.equal(isCSVNote(s.noteTabs[1]),true);
+  assert.match(scratchText(s),/\x60\x60\x60csv orders.CSV\na,b/);
+});
+
+test('CSV suffix alone selects the editor; renaming does not rewrite content',()=>{
+  const note={name:'notes.txt',text:'a,b\n1,2'};
+  assert.equal(isCSVNote(note),false);
+  note.name='notes.csv';assert.equal(isCSVNote(note),true);
+  assert.deepEqual(tableRows(note.text),[['a','b'],['1','2']]);
+  note.name='notes.CsV';assert.equal(isCSVNote(note),true);
+  note.name='notes.csv.txt';assert.equal(isCSVNote(note),false);
+  assert.equal(note.text,'a,b\n1,2');
+  assert.equal(isCSVNote({name:'csv',kind:'table'}),false);
 });
