@@ -25,10 +25,10 @@ import * as prompts from './labs/prompts.js?v=2';
 import * as har from './labs/har.js?v=4';
 
 import * as cronPlan from './labs/cron-plan.js?v=7';
-import * as quick from './labs/quick.js?v=12';
-import * as algorithms from './labs/algorithms.js?v=9';
+import * as quick from './labs/quick.js?v=14';
+import * as algorithms from './labs/algorithms.js?v=11';
 import * as instagram from './labs/instagram.js?v=2';
-import * as scratchpad from './scratchpad.js?v=7';
+import * as scratchpad from './scratchpad.js?v=9';
 import * as aiHelp from './ai-help.js?v=6';
 import * as files from './labs/files.js?v=8';
 import {jsonEditor} from './pretty-json.js?v=3';

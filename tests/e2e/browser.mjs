@@ -452,6 +452,43 @@ try {
     await page.reload();await page.click('#scratch-toggle');assert.equal(await page.inputValue('#scratch-notes'),'');await page.click('#scratch-close');
   });
 
+  await check('Scratchpad: table tabs, spreadsheet paste, raw CSV, clipboard and storage', async () => {
+    await page.goto(TOOLS+'#generate');
+    await page.evaluate(()=>localStorage.removeItem('littletools.scratchpad.v1'));await page.reload();
+    await page.click('#scratch-toggle');await page.fill('#scratch-notes','Original note');
+    await page.click('#scratch-note-add');
+    await page.fill('#scratch-name','Orders.csv');await page.locator('#scratch-name').press('Enter');
+    const root=page.locator('#scratch-table'),cell=(r,c)=>root.locator('[data-cell="'+r+','+c+'"]'),btn=name=>root.getByRole('button',{name,exact:true});
+    await cell(0,0).focus();
+    await page.evaluate(()=>navigator.clipboard.writeText('Name\tPrice\r\nCoffee, iced\t0012'));
+    await page.keyboard.press('Control+v');
+    assert.equal(await cell(1,0).inputValue(),'Coffee, iced');assert.equal(await cell(1,1).inputValue(),'0012');
+    await cell(0,0).fill('Item');await cell(0,0).press('Tab');
+    assert.equal(await page.evaluate(()=>document.activeElement.dataset.cell),'0,1');
+    await btn('+ Row').click();assert.equal(await root.locator('[data-cell]').count(),6);
+    await btn('Undo').click();assert.equal(await root.locator('[data-cell]').count(),4);
+    await btn('Redo').click();assert.equal(await root.locator('[data-cell]').count(),6);
+    await cell(2,0).focus();await btn('− Row').click();assert.equal(await root.locator('[data-cell]').count(),4);
+    await btn('+ Col').click();assert.equal(await root.locator('[data-cell]').count(),6);
+    await cell(0,2).focus();await btn('− Col').click();assert.equal(await root.locator('[data-cell]').count(),4);
+    await btn('Copy CSV').click();assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/"Coffee, iced","0012"/);
+    await btn('Copy TSV').click();assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/Coffee, iced\t0012/);
+    await btn('Raw CSV').click();const raw=root.getByRole('textbox',{name:'Raw CSV'}),good=await raw.inputValue();
+    await page.locator('[data-note-index="1"]').press('F2');await page.fill('#scratch-name','Orders.txt');await page.locator('#scratch-name').press('Enter');
+    assert.equal(await page.inputValue('#scratch-notes'),good);
+    await page.locator('[data-note-index="1"]').press('F2');await page.fill('#scratch-name','Orders.CSV');await page.locator('#scratch-name').press('Enter');
+    assert.equal(await cell(1,1).inputValue(),'0012');
+    await btn('Raw CSV').click();
+    await raw.fill('"oops');await btn('Table').click();assert.equal(await raw.inputValue(),'"oops');assert.ok(await raw.isVisible());
+    await raw.fill(Array.from({length:100},()=>Array(10).fill('x').join(',')).join('\n'));
+    await btn('Table').click();assert.equal(await root.locator('[data-cell]').count(),1000);
+    await btn('Raw CSV').click();await raw.fill(good);await btn('Table').click();
+    await page.locator('[data-note-index="0"]').click();assert.equal(await page.inputValue('#scratch-notes'),'Original note');
+    await page.locator('[data-note-index="1"]').click();await page.check('#scratch-remember');await page.reload();await page.click('#scratch-toggle');
+    assert.equal(await cell(1,1).inputValue(),'0012');
+    await page.uncheck('#scratch-remember');await page.click('#scratch-close');await page.reload();
+  });
+
   await check('Scratchpad: note tabs, highlighted Markdown, local beautification and migration', async () => {
     await page.goto(TOOLS+'#generate');
     await page.evaluate(()=>localStorage.setItem('littletools.scratchpad.v1',JSON.stringify({notes:'Legacy note',tasks:[]})));
@@ -1303,6 +1340,9 @@ try {
     await p.locator('[data-note-index="1"]').dblclick();await p.fill('#scratch-name','Mobile renamed');await p.locator('#scratch-name').press('Enter');
     assert.equal(await p.locator('[data-note-index="1"]').textContent(),'Mobile renamed');
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1),false);
+    await p.click('#scratch-note-add');await p.fill('#scratch-name','mobile.csv');await p.locator('#scratch-name').press('Enter');
+    await p.locator('#scratch-table [data-cell="0,0"]').fill('Mobile');
+    assert.equal(await p.locator('#scratch-table [data-cell="0,0"]').inputValue(),'Mobile');
     await p.screenshot({path:'.wrangler/e2e/phone-scratchpad.png',fullPage:true});
     await p.click('#ai-help-toggle');assert.equal(await p.locator('#scratch-panel').isVisible(),false);
     assert.equal(await p.locator('#ai-help-panel').isVisible(),true);

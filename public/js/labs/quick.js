@@ -4,7 +4,7 @@ import {toCSV} from '../csv.js?v=3';
 import {highlight} from '../pretty-json.js?v=3';
 import {profileTable,tokenCounts,plainCSV,KINDS,DEFAULT_TOKENS} from './profile-core.js?v=2';
 import {fmt} from './sql-chart.js?v=3';
-import {bindScratchSelect} from '../scratchpad.js?v=7';
+import {bindScratchSelect} from '../scratchpad.js?v=9';
 
 const value=id=>$(id).value;
 const set=(id,v)=>{$(id).value=v;};

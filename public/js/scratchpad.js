@@ -1,6 +1,7 @@
 import {$,el,copyWithFeedback,status,onCopy} from './ui.js?v=4';
 import {beautifyFences,previewNote} from './scratch-code.js?v=2';
 import {dataBlocks,withBlock,addHistory,clock,blockName,DATA_LANGS} from './scratch-blocks.js?v=3';
+import {mountTable,tableRows} from './scratch-table.js?v=1';
 const KEY='littletools.scratchpad.v1',MAX_NOTES=20000,MAX_TABS=10,MAX_NAME=40,MAX_TASKS=100,MAX_TASK=300;
 const MIN_W=320,MIN_H=320;
 const empty=()=>({noteTabs:[{name:'Notes',text:''}],activeNote:0,size:null,tasks:[]});
@@ -22,6 +23,8 @@ export function bindScratchSelect(select,onPick){
   fill();select.addEventListener('focus',fill);select.addEventListener('pointerdown',fill);
   select.addEventListener('change',()=>{if(select.value==='')return;const b=blocks[Number(select.value)];select.value='';if(b)onPick(b);});
 }
+// The filename is the single source of truth for the editor type.
+export const isCSVNote = note => /\.csv$/i.test(note.name);
 export function validateScratch(raw){
   if(!raw||typeof raw!=='object')return empty();
   const noteTabs=Array.isArray(raw.noteTabs)?raw.noteTabs.filter(n=>n&&typeof n.text==='string').slice(0,MAX_TABS).map((n,i)=>({name:typeof n.name==='string'&&n.name.trim()?n.name.trim().slice(0,MAX_NAME):i?'Note '+(i+1):'Notes',text:n.text.slice(0,MAX_NOTES)})):[];
@@ -32,7 +35,8 @@ export function validateScratch(raw){
 }
 export function scratchText(state){
   const s=validateScratch(state),tabs=s.noteTabs;
-  const notes=tabs.length===1&&tabs[0].name==='Notes'?tabs[0].text:tabs.filter(n=>n.text).map(n=>'## '+n.name+'\n\n'+n.text).join('\n\n');
+  const body=n=>isCSVNote(n)?withBlock('', 'csv',blockName(n.name),n.text).text:n.text;
+  const notes=tabs.length===1&&tabs[0].name==='Notes'&&!isCSVNote(tabs[0])?tabs[0].text:tabs.filter(n=>n.text).map(n=>'## '+n.name+'\n\n'+body(n)).join('\n\n');
   return [notes,s.tasks.map(t=>'- ['+(t.done?'x':' ')+'] '+t.text).join('\n')].filter(Boolean).join('\n\n');
 }
 // Return the minimal replacement and the resulting selection for a four-space indent.
@@ -60,6 +64,8 @@ export function init(){
   try{const raw=localStorage.getItem(KEY);if(raw!==null){state=validateScratch(JSON.parse(raw));stored=true;}}catch{}
   remember.checked=stored;
   const current=()=>state.noteTabs[state.activeNote];
+  const tableRoot=$('scratch-table');
+  const tabLabel=note=>isCSVNote(note)?'▦ '+note.name:note.name;
   const message=(s,error=false)=>status('scratch-status',s,error);
   function persist(){
     try{
@@ -96,10 +102,12 @@ export function init(){
   function finishRename(save=true){
     if(!renaming)return;
     const note=renaming;renaming=null;
+    const wasCSV=isCSVNote(note);
     if(save&&nameInput.value.trim()){note.name=nameInput.value.trim().slice(0,MAX_NAME);persist();}
     const i=state.noteTabs.indexOf(note),button=noteStrip.querySelector('[data-note-index="'+i+'"]');
-    if(button){button.textContent=note.name;button.title=note.name+' · Double-click or F2 to rename';button.hidden=false;}
+    if(button){button.textContent=tabLabel(note);button.title=note.name+' · Double-click or F2 to rename (.csv opens a table)';button.hidden=false;}
     nameInput.hidden=true;nameHome.append(nameInput);
+    if(wasCSV!==isCSVNote(note)&&note===current()){previewing=false;renderNote();}
     return button;
   }
   function startRename(){
@@ -124,8 +132,8 @@ export function init(){
         b.onkeydown=e=>{if(e.key==='F2'){e.preventDefault();select();startRename();}};
         noteStrip.append(b);
       }
-      if(b.textContent!==note.name)b.textContent=note.name;
-      b.title=note.name+' · Double-click or F2 to rename';
+      if(b.textContent!==tabLabel(note))b.textContent=tabLabel(note);
+      b.title=note.name+' · Double-click or F2 to rename (.csv opens a table)';
       b.setAttribute('aria-pressed',String(view==='notes'&&i===state.activeNote));
     });
     const selected=noteStrip.querySelector('[aria-pressed="true"]');selected?.scrollIntoView({block:'nearest',inline:'nearest'});
@@ -137,6 +145,15 @@ export function init(){
     catch{if(epoch===previewEpoch){preview.replaceChildren(el('pre',text));message('Preview unavailable. Raw text preserved.',true);}}
   }
   function renderNote(){
+    const isTable=isCSVNote(current());
+    $('scratch-note-toolbar').hidden=isTable;
+    tableRoot.hidden=!isTable;
+    if(isTable){
+      notes.hidden=preview.hidden=true;previewEpoch++;preview.replaceChildren();
+      if(view==='notes')mountTable(tableRoot,current(),()=>{counts();persist();},message);
+      counts();return;
+    }
+    tableRoot.replaceChildren();
     notes.value=current().text;notes.hidden=previewing;preview.hidden=!previewing;
     $('scratch-edit').setAttribute('aria-pressed',String(!previewing));$('scratch-preview-button').setAttribute('aria-pressed',String(previewing));
     if(previewing&&view==='notes')showPreview();else{previewEpoch++;preview.replaceChildren();}
@@ -152,7 +169,7 @@ export function init(){
     if(on===!panel.hidden)return;
     if(on)previousFocus=document.activeElement;
     panel.hidden=!on;toggle.setAttribute('aria-expanded',String(on));
-    if(on){(view==='history'?$('scratch-history-button'):view==='todo'?entry:previewing?$('scratch-preview-button'):notes).focus({preventScroll:true});}
+    if(on){(view==='history'?$('scratch-history-button'):view==='todo'?entry:isCSVNote(current())?tableRoot.querySelector('button'):previewing?$('scratch-preview-button'):notes).focus({preventScroll:true});}
     else{
       finishRename();
       const target=previousFocus;previousFocus=null;
@@ -174,7 +191,12 @@ export function init(){
   },true);
   panel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();open(false);}});
   $('scratch-todo-button').onclick=()=>{finishRename();setView('todo');entry.focus();};
-  $('scratch-note-add').onclick=()=>{finishRename();if(state.noteTabs.length>=MAX_TABS)return;let n=2;while(state.noteTabs.some(t=>t.name==='Note '+n))n++;state.noteTabs.push({name:'Note '+n,text:''});state.activeNote=state.noteTabs.length-1;previewing=false;setView('notes');persist();startRename();};
+  $('scratch-note-add').onclick=()=>{
+    finishRename();if(state.noteTabs.length>=MAX_TABS)return;
+    let n=2;while(state.noteTabs.some(t=>t.name==='Note '+n))n++;
+    state.noteTabs.push({name:'Note '+n,text:''});
+    state.activeNote=state.noteTabs.length-1;previewing=false;setView('notes');persist();startRename();
+  };
   $('scratch-note-delete').onclick=()=>{finishRename();if(state.noteTabs.length<=1||!confirm('Delete note "'+current().name+'"?'))return;state.noteTabs.splice(state.activeNote,1);state.activeNote=Math.min(state.activeNote,state.noteTabs.length-1);setView('notes');persist();};
   $('scratch-edit').onclick=()=>{previewing=false;renderNote();notes.focus();};
   $('scratch-preview-button').onclick=()=>{previewing=true;renderNote();};
@@ -183,7 +205,7 @@ export function init(){
     if(formatting)return;const note=current(),original=note.text,owner=state;formatting=true;counts();beautify.textContent='Formatting…';
     try{
       const r=await beautifyFences(original);
-      if(state!==owner||!state.noteTabs.includes(note)||note.text!==original){message('Note changed while formatting; nothing overwritten.',true);return;}
+      if(state!==owner||!state.noteTabs.includes(note)||note.text!==original||isCSVNote(note)){message('Note changed while formatting; nothing overwritten.',true);return;}
       if(r.text.length>MAX_NOTES){message('Formatted note exceeds 20,000 characters; unchanged.',true);return;}
       if(r.changed){note.text=r.text;if(current()===note)renderNote();persist();}
       message(r.total?r.changed+' formatted · '+r.failed+' failed · '+r.skipped+' skipped':'No closed code fences to format.',r.failed>0);
@@ -248,12 +270,16 @@ export function init(){
   bridge={
     blocks:()=>[
       ...history.filter(h=>!h.tooLarge&&DATA_LANGS.includes(h.lang)).map(h=>({group:'Copy history',lang:h.lang,body:h.text,name:'',label:clock(h.time)+' · '+h.source+' · '+h.lang})),
-      ...state.noteTabs.flatMap((n,i)=>dataBlocks(n.text).map((b,k)=>({group:'Notes',lang:b.lang,name:b.name,body:b.body,note:n.name,noteIndex:i,label:(b.name||n.name+' block '+(k+1))+' · '+b.lang+' · '+n.name})))
+      ...state.noteTabs.flatMap((n,i)=>{
+        if(isCSVNote(n)){try{tableRows(n.text);return [{group:'Notes',lang:'csv',name:n.name,body:n.text,note:n.name,noteIndex:i,label:n.name+' · table'}];}catch{return [];}}
+        return dataBlocks(n.text).map((b,k)=>({group:'Notes',lang:b.lang,name:b.name,body:b.body,note:n.name,noteIndex:i,label:(b.name||n.name+' block '+(k+1))+' · '+b.lang+' · '+n.name}));
+      })
     ],
     save(lang,name,body){
       finishRename();
-      let i=state.noteTabs.findIndex(n=>dataBlocks(n.text).some(b=>b.lang===lang&&b.name===name));
-      if(i<0)i=state.activeNote;
+      let i=state.noteTabs.findIndex(n=>!isCSVNote(n)&&dataBlocks(n.text).some(b=>b.lang===lang&&b.name===name));
+      if(i<0)i=isCSVNote(current())?state.noteTabs.findIndex(n=>!isCSVNote(n)):state.activeNote;
+      if(i<0){if(state.noteTabs.length>=MAX_TABS)throw Error('Create a text note to keep this block.');i=state.noteTabs.length;state.noteTabs.push({name:'Notes',text:''});renderTabs();}
       const note=state.noteTabs[i],r=withBlock(note.text,lang,name,body);
       if(r.text.length>MAX_NOTES)throw Error('Too large for a note (20,000 characters). Download it instead.');
       note.text=r.text;
