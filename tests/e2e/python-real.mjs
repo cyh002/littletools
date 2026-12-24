@@ -214,6 +214,8 @@ try {
   assert.match(await page.locator('#diff .diff-remove').textContent(),/recovered/);
   assert.match(await page.locator('#diff .diff-add').textContent(),/changed/);
   await version.getByRole('button',{name:'Restore'}).click();await page.locator('#decision-ok').click();
+  await page.locator('#decision').waitFor({state:'hidden'});
+  await page.waitForFunction(()=>document.querySelector('#code .cm-content')?.innerText.includes('recovered'));
   assert.match(await code.innerText(),/recovered/);
   await page.locator('#new-script').click();
   await code.fill('import time\ntime.sleep(2)\nprint("first independent run")');await run.click();
