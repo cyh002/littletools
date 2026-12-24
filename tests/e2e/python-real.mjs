@@ -198,10 +198,24 @@ try {
   await page.locator('#tabs [role=tab]').first().click();
   await page.locator('#checkpoint').click();await page.getByLabel('Checkpoint name').fill('Known working');await page.locator('#decision-ok').click();
   await page.locator('#decision').waitFor({state:'hidden'});
-  await code.fill('print("changed")');await page.locator('#history').click();
+  // The native dialog's close event resolves the checkpoint asynchronously. Wait for its save,
+  // then observe the named version before editing (otherwise the edited source can be checkpointed).
+  await page.waitForFunction(()=>document.querySelector('#save-status').textContent==='Saved locally');
+  await page.locator('#history').click();
   const version=page.locator('.version-row').filter({hasText:'Known working'});
-  await version.getByRole('button',{name:'Compare'}).click();assert.match(await page.locator('#diff').textContent(),/changed/);
+  await version.waitFor({state:'visible'});
+  await page.locator('#close-history').click();
+  // Use actual keyboard input so CodeMirror processes the edit, rather than only changing its DOM.
+  await code.click();await code.press('Control+a');await page.keyboard.insertText('print("changed")');
+  await page.waitForFunction(()=>document.querySelector('#code .cm-content')?.innerText==='print("changed")');
+  await page.waitForFunction(()=>document.querySelector('#save-status').textContent==='Saved locally');
+  await page.locator('#history').click();
+  await version.getByRole('button',{name:'Compare'}).click();
+  assert.match(await page.locator('#diff .diff-remove').textContent(),/recovered/);
+  assert.match(await page.locator('#diff .diff-add').textContent(),/changed/);
   await version.getByRole('button',{name:'Restore'}).click();await page.locator('#decision-ok').click();
+  await page.locator('#decision').waitFor({state:'hidden'});
+  await page.waitForFunction(()=>document.querySelector('#code .cm-content')?.innerText.includes('recovered'));
   assert.match(await code.innerText(),/recovered/);
   await page.locator('#new-script').click();
   await code.fill('import time\ntime.sleep(2)\nprint("first independent run")');await run.click();
