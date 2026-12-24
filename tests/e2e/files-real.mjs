@@ -75,8 +75,14 @@ async function dataProfile(page){
   const dropped=await download();assert.equal(dropped.length,complete+1);assert.deepEqual(dropped[0],cols);assert.ok(dropped.slice(1).every(r=>r.length===20&&r.every(v=>v&&!['NA','null','-'].includes(v))));
   await page.click('[data-p-mode="fill"]');await page.locator('#dx-p-summary',{hasText:'Missing cells0'}).waitFor();
   const filled=await download();assert.equal(filled.length,10001);assert.ok(filled.slice(1).every(r=>r.every(v=>v&&!['NA','null','-'].includes(v))));
+  // Chromium headless needs explicit clipboard permission; bring the page back into focus after downloads.
+  await page.bringToFront();
   await page.click('#dx-p-copy');
   await page.locator('#dx-p-copy',{hasText:'Copied'}).waitFor();
+  if(await page.evaluate(()=>!navigator.userAgent.includes('Firefox/'))){
+    const copied=await page.evaluate(()=>navigator.clipboard.readText());
+    assert.deepEqual(copied.split('\n').map(line=>line.split(',')),filled);
+  }
   await page.fill('#dx-input','name,plan,spend\nAlice,pro,10\nBob,NA,20\nCara,free,\nDan,free,40');await page.click('#dx-load');
   await page.click('[data-p-mode="drop"]');await page.click('#dx-p-copy');
   await page.goto(origin+'/#algorithms');await page.locator('#al-gallery [data-mode="split"]').click();await page.locator('#al-from').focus();
@@ -166,7 +172,7 @@ async function treeProject(page){
 try{
   for(const [name,engine] of [['chromium',chromium],['firefox',firefox]]){
     if(process.env.FILE_BROWSER&&name!==process.env.FILE_BROWSER)continue;
-    const browser=await engine.launch({headless:true});const ctx=await browser.newContext({acceptDownloads:true});const page=await ctx.newPage();const errors=[],uploads=[];
+    const browser=await engine.launch({headless:true});const ctx=await browser.newContext({acceptDownloads:true,...(name==='chromium'?{permissions:['clipboard-read','clipboard-write']}:{})});const page=await ctx.newPage();const errors=[],uploads=[];
     page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});page.on('request',r=>{if(!r.url().startsWith(origin+'/')&&!r.url().startsWith('blob:')&&!r.url().startsWith('data:'))uploads.push(r.url());if(!['GET','HEAD'].includes(r.method()))uploads.push(r.method()+' '+r.url());});
     try{
       await page.goto(origin+'/#files');const max=name==='firefox'?2048:500;await page.locator('#fi-capability',{hasText:name==='firefox'?'Large local downloads: up to 2.00 GiB':'Large local downloads: up to 500.00 MiB'}).waitFor({timeout:30000});
